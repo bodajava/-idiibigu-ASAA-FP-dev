@@ -3,6 +3,23 @@ dist/
 build/
 .next/
 
+# Desktop Wrapper build artifacts
+DesktopWrapper/bin/
+DesktopWrapper/obj/
+
+# Installer output
+installer/dist/
+dist/
+
+# Runtime bundles (downloaded during build)
+runtime/node/
+runtime/mariadb/
+mariadb/
+
+# App config files with secrets
+app.config.json
+*.key
+
 .env*
 
 .agent/

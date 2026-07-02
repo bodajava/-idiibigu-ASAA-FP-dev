@@ -13,6 +13,7 @@ import {
   Param,
   UploadedFile,
   UseInterceptors,
+  UseGuards,
   HttpCode,
   HttpStatus,
   BadRequestException,
@@ -27,6 +28,8 @@ import type { Response } from 'express';
 import { ExcelIntegrationService } from './excel-integration.service';
 import { ClientWorkbookImportService } from './client-workbook-import.service';
 import { TemplateGeneratorService } from './template-generator.service';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../common/guards/roles.guard';
 import {
   WorkbookAnalysis,
   ErpModuleMapping,
@@ -208,6 +211,7 @@ export class ExcelIntegrationController {
   /* ─── POST /import — Full pipeline: analyze + map + validate + import ── */
 
   @Post('import')
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @UseInterceptors(FileInterceptor('file', multerConfig()))
   @HttpCode(HttpStatus.OK)
   async import(
@@ -265,6 +269,7 @@ export class ExcelIntegrationController {
   /* ─── POST /client-workbook/preview — Preview client workbook import ── */
 
   @Post('client-workbook/preview')
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @UseInterceptors(FileInterceptor('file', multerConfig()))
   async previewClientWorkbook(@UploadedFile() file: MulterFile) {
     if (!file) {
@@ -277,6 +282,7 @@ export class ExcelIntegrationController {
   /* ─── POST /client-workbook/import — Import client workbook data ───── */
 
   @Post('client-workbook/import')
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @UseInterceptors(FileInterceptor('file', multerConfig()))
   @HttpCode(HttpStatus.OK)
   async importClientWorkbook(
@@ -293,8 +299,10 @@ export class ExcelIntegrationController {
       throw new BadRequestException('x-company-id header is required');
     }
 
-    // Resolve user ID from request, fallback to admin (ID 4) if not found in auth context
-    const userId = req.user?.id ? BigInt(req.user.id) : BigInt(4);
+    if (!req.user?.id) {
+      throw new BadRequestException('Authenticated user is required');
+    }
+    const userId = BigInt(req.user.id);
 
     return this.clientWorkbookImport.importWorkbook(
       file.buffer,

@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "Bl87nSLDDdY=",
+  "success": true,
+  "projectFilePath": "F:\\idiibi fpa\\ASAA-FP-A\\DesktopWrapper\\DesktopWrapper.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\matta\\.nuget\\packages\\microsoft.web.webview2\\1.0.4022.49\\microsoft.web.webview2.1.0.4022.49.nupkg.sha512"
+  ],
+  "logs": []
+}

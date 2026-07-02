@@ -1,0 +1,216 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Net.Http;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Reflection;
+
+namespace DesktopWrapper;
+
+public partial class SplashWindow : Window
+{
+    private Process? _nodeProcess;
+    private Process? _dbProcess;
+    private const int AppPort = 3001;
+
+    public SplashWindow()
+    {
+        InitializeComponent();
+        Loaded += OnLoaded;
+    }
+
+    private async void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
+        VersionText.Text = $"Version {version}";
+
+        await InitializeApp();
+    }
+
+    private async Task InitializeApp()
+    {
+        try
+        {
+            SetStatus("Checking for updates...", 5);
+            await CheckForUpdates();
+
+            SetStatus("Initializing database...", 20);
+            await StartDatabase();
+
+            SetStatus("Starting application server...", 50);
+            await StartNodeServer();
+
+            SetStatus("Waiting for server to be ready...", 70);
+            await WaitForServer();
+
+            SetStatus("Launching application...", 95);
+            await Task.Delay(300);
+
+            var main = new MainWindow(_nodeProcess, _dbProcess, AppPort);
+            main.Show();
+            Close();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Failed to start Harvest ERP:\n\n{ex.Message}\n\nPlease check the installation and try again.",
+                "Startup Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            Application.Current.Shutdown(1);
+        }
+    }
+
+    private void SetStatus(string message, int progress)
+    {
+        Dispatcher.Invoke(() =>
+        {
+            StatusText.Text = message;
+            ProgressBar.Value = progress;
+        });
+    }
+
+    private async Task CheckForUpdates()
+    {
+        try
+        {
+            var updater = new AutoUpdater();
+            var updateInfo = await updater.CheckForUpdateAsync();
+            if (updateInfo != null)
+            {
+                var result = MessageBox.Show(
+                    $"A new version ({updateInfo.Version}) is available.\n\nWould you like to update now?",
+                    "Update Available", MessageBoxButton.YesNo, MessageBoxImage.Information);
+
+                if (result == MessageBoxResult.Yes)
+                {
+                    await updater.DownloadAndInstallAsync(updateInfo);
+                    Application.Current.Shutdown();
+                    return;
+                }
+            }
+        }
+        catch
+        {
+            // Update check failure is non-fatal
+        }
+    }
+
+    private async Task StartDatabase()
+    {
+        string dbPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "mariadb", "bin", "mariadbd.exe");
+        if (!File.Exists(dbPath)) return;
+
+        string dataDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "mariadb", "data");
+        string myIni = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "mariadb", "my.ini");
+
+        if (!Directory.Exists(dataDir) || !Directory.GetFiles(dataDir).Length.Equals(0) == false)
+        {
+            // Initialize DB if data dir doesn't exist
+            await RunProcess(
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "mariadb", "bin", "mysql_install_db.exe"),
+                $"--datadir=\"{dataDir}\" --user=root");
+        }
+
+        var psi = new ProcessStartInfo
+        {
+            FileName = dbPath,
+            Arguments = $"--defaults-file=\"{myIni}\" --console",
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        _dbProcess = Process.Start(psi);
+        await Task.Delay(2000);
+    }
+
+    private async Task StartNodeServer()
+    {
+        string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+        string nodePath = Path.Combine(baseDir, "runtime", "node.exe");
+        string serverPath = Path.Combine(baseDir, "backend", "dist", "src", "main.js");
+
+        if (!File.Exists(nodePath)) nodePath = "node";
+        if (!File.Exists(serverPath))
+            throw new FileNotFoundException("Backend server not found. Please reinstall the application.", serverPath);
+
+        string dataDir = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "HarvestERP", "data");
+        Directory.CreateDirectory(dataDir);
+
+        string dbUrl = $"mysql://root:harvest2024@localhost:3306/harvest_db";
+
+        var psi = new ProcessStartInfo
+        {
+            FileName = nodePath,
+            Arguments = $"\"{serverPath}\"",
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            WorkingDirectory = Path.Combine(baseDir, "backend")
+        };
+
+        psi.EnvironmentVariables["NODE_ENV"] = "production";
+        psi.EnvironmentVariables["PORT"] = AppPort.ToString();
+        psi.EnvironmentVariables["DATABASE_URL"] = dbUrl;
+        psi.EnvironmentVariables["JWT_SECRET"] = GetOrCreateJwtSecret();
+        psi.EnvironmentVariables["ENCRYPTION_KEY"] = GetOrCreateEncryptionKey();
+        psi.EnvironmentVariables["FRONTEND_URL"] = $"http://localhost:{AppPort}";
+
+        _nodeProcess = Process.Start(psi);
+
+        if (_nodeProcess == null)
+            throw new Exception("Failed to start the application server.");
+    }
+
+    private async Task WaitForServer(int maxAttempts = 30)
+    {
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
+        for (int i = 0; i < maxAttempts; i++)
+        {
+            try
+            {
+                var resp = await http.GetAsync($"http://localhost:{AppPort}/api/health");
+                if (resp.IsSuccessStatusCode) return;
+            }
+            catch { }
+
+            SetStatus($"Waiting for server... ({i + 1}/{maxAttempts})", 70 + (i * 25 / maxAttempts));
+            await Task.Delay(1000);
+        }
+        throw new TimeoutException("Server did not start in time. Please try restarting the application.");
+    }
+
+    private static async Task RunProcess(string exe, string args)
+    {
+        if (!File.Exists(exe)) return;
+        var psi = new ProcessStartInfo(exe, args) { UseShellExecute = false, CreateNoWindow = true };
+        var p = Process.Start(psi);
+        if (p != null) await p.WaitForExitAsync();
+    }
+
+    private static string GetOrCreateJwtSecret()
+    {
+        string keyFile = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "HarvestERP", "jwt.key");
+        if (File.Exists(keyFile)) return File.ReadAllText(keyFile).Trim();
+        var key = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+        Directory.CreateDirectory(Path.GetDirectoryName(keyFile)!);
+        File.WriteAllText(keyFile, key);
+        return key;
+    }
+
+    private static string GetOrCreateEncryptionKey()
+    {
+        string keyFile = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "HarvestERP", "enc.key");
+        if (File.Exists(keyFile)) return File.ReadAllText(keyFile).Trim();
+        var key = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+        Directory.CreateDirectory(Path.GetDirectoryName(keyFile)!);
+        File.WriteAllText(keyFile, key);
+        return key;
+    }
+}

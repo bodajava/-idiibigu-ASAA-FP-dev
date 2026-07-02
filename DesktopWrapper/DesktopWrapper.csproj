@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>HarvestERP</AssemblyName>
+    <RootNamespace>DesktopWrapper</RootNamespace>
+    <ApplicationIcon>Resources\app.ico</ApplicationIcon>
+    <AssemblyTitle>Harvest ERP</AssemblyTitle>
+    <AssemblyDescription>Harvest ERP - Financial Planning and Analysis</AssemblyDescription>
+    <AssemblyCompany>ASAA</AssemblyCompany>
+    <AssemblyProduct>Harvest ERP</AssemblyProduct>
+    <AssemblyCopyright>Copyright © 2024 ASAA</AssemblyCopyright>
+    <Version>1.0.0</Version>
+    <FileVersion>1.0.0.0</FileVersion>
+    <InformationalVersion>1.0.0</InformationalVersion>
+    <PublishSingleFile>false</PublishSingleFile>
+    <SelfContained>false</SelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4022.49" />
+    <PackageReference Include="Hardcodet.NotifyIcon.Wpf" Version="2.0.1" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Resources\app.ico" Condition="Exists('Resources\app.ico')" />
+    <Resource Include="Resources\tray.ico" Condition="Exists('Resources\tray.ico')" />
+    <Resource Include="Resources\splash.png" Condition="Exists('Resources\splash.png')" />
+  </ItemGroup>
+
+</Project>

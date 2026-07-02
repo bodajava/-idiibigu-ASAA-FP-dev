@@ -601,7 +601,8 @@ export class ImportsService {
     const validRows: RowData[] = [];
     let failCount = 0;
 
-    for (const rawRow of rows) {
+    for (let i = 0; i < rows.length; i++) {
+      const rawRow = rows[i];
       const normalized = this.normalizeKeys(rawRow, mod);
       const errors: string[] = [];
       const resolved = await this.resolveTransactionReferences(
@@ -609,7 +610,7 @@ export class ImportsService {
         mod,
         companyId,
         errors,
-        0,
+        i + 1,
       );
       await this.validateRow(mod, resolved, companyId, tenantId, errors);
       if (errors.length === 0) {

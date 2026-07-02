@@ -1,6 +1,8 @@
 import { Module, NestModule, MiddlewareConsumer } from '@nestjs/common';
 import { APP_INTERCEPTOR, APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { ServeStaticModule } from '@nestjs/serve-static';
+import { join } from 'path';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PrismaModule } from './prisma.module';
@@ -51,6 +53,10 @@ import { CommonModule } from './common/common.module';
 
 @Module({
   imports: [
+    ServeStaticModule.forRoot({
+      rootPath: process.env.FRONTEND_PATH || join(__dirname, '..', '..', 'frontend', 'out'),
+      exclude: ['/api/(.*)'],
+    }),
     ThrottlerModule.forRoot([{ ttl: 60000, limit: 100 }]),
     PrismaModule,
     CommonModule,
