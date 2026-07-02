@@ -55,7 +55,7 @@ import { CommonModule } from './common/common.module';
   imports: [
     ServeStaticModule.forRoot({
       rootPath: process.env.FRONTEND_PATH || join(__dirname, '..', '..', 'frontend', 'out'),
-      exclude: ['/api/(.*)'],
+      exclude: ['/api/*path'],
     }),
     ThrottlerModule.forRoot([{ ttl: 60000, limit: 100 }]),
     PrismaModule,
