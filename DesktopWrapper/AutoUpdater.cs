@@ -18,7 +18,7 @@ public class UpdateInfo
 
 public class AutoUpdater
 {
-    private const string GithubOwner = "bodajava";
+    private const string GithubOwner = "idiibigu";
     private const string GithubRepo = "ASAA-FP-A";
     private const string ApiUrl = $"https://api.github.com/repos/{GithubOwner}/{GithubRepo}/releases/latest";
 
