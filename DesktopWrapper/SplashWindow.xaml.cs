@@ -127,7 +127,21 @@ public partial class SplashWindow : Window
     {
         string baseDir = AppDomain.CurrentDomain.BaseDirectory;
         string nodePath = Path.Combine(baseDir, "runtime", "node.exe");
+
+        // Production path
         string serverPath = Path.Combine(baseDir, "backend", "dist", "src", "main.js");
+
+        // Development fallback: walk up from exe to find backend
+        if (!File.Exists(serverPath))
+        {
+            var dir = new DirectoryInfo(baseDir);
+            while (dir != null)
+            {
+                var candidate = Path.Combine(dir.FullName, "backend", "dist", "src", "main.js");
+                if (File.Exists(candidate)) { serverPath = candidate; break; }
+                dir = dir.Parent;
+            }
+        }
 
         if (!File.Exists(nodePath)) nodePath = "node";
         if (!File.Exists(serverPath))
@@ -138,7 +152,10 @@ public partial class SplashWindow : Window
             "HarvestERP", "data");
         Directory.CreateDirectory(dataDir);
 
-        string dbUrl = $"mysql://root:harvest2024@localhost:3306/harvest_db";
+        // Find the backend's working directory (where prisma and node_modules live)
+        string backendWorkDir = Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(serverPath)))!; // backend/
+
+        string dbUrl = $"mysql://root:@localhost:3306/harvest_db";
 
         var psi = new ProcessStartInfo
         {
@@ -152,7 +169,7 @@ public partial class SplashWindow : Window
         };
 
         // Write .env file to backend dir so --env-file picks it up
-        string envFile = Path.Combine(baseDir, "backend", ".env");
+        string envFile = Path.Combine(backendWorkDir, ".env");
         File.WriteAllText(envFile, $"""
             DATABASE_URL={dbUrl}
             PORT={AppPort}
@@ -165,6 +182,7 @@ public partial class SplashWindow : Window
 
         // Use --env-file so all env vars are loaded reliably
         psi.Arguments = $"--env-file \"{envFile}\" \"{serverPath}\"";
+        psi.WorkingDirectory = backendWorkDir;
 
         _nodeProcess = Process.Start(psi);
 
