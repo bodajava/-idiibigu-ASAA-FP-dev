@@ -151,12 +151,20 @@ public partial class SplashWindow : Window
             WorkingDirectory = Path.Combine(baseDir, "backend")
         };
 
-        psi.EnvironmentVariables["NODE_ENV"] = "production";
-        psi.EnvironmentVariables["PORT"] = AppPort.ToString();
-        psi.EnvironmentVariables["DATABASE_URL"] = dbUrl;
-        psi.EnvironmentVariables["JWT_SECRET"] = GetOrCreateJwtSecret();
-        psi.EnvironmentVariables["ENCRYPTION_KEY"] = GetOrCreateEncryptionKey();
-        psi.EnvironmentVariables["FRONTEND_URL"] = $"http://localhost:{AppPort}";
+        // Write .env file to backend dir so --env-file picks it up
+        string envFile = Path.Combine(baseDir, "backend", ".env");
+        File.WriteAllText(envFile, $"""
+            DATABASE_URL={dbUrl}
+            PORT={AppPort}
+            NODE_ENV=production
+            JWT_SECRET={GetOrCreateJwtSecret()}
+            JWT_REFRESH_SECRET={GetOrCreateKey("jwt_refresh.key")}
+            ENCRYPTION_KEY={GetOrCreateEncryptionKey()}
+            FRONTEND_URL=http://localhost:{AppPort}
+            """);
+
+        // Use --env-file so all env vars are loaded reliably
+        psi.Arguments = $"--env-file \"{envFile}\" \"{serverPath}\"";
 
         _nodeProcess = Process.Start(psi);
 
@@ -202,11 +210,13 @@ public partial class SplashWindow : Window
         return key;
     }
 
-    private static string GetOrCreateEncryptionKey()
+    private static string GetOrCreateEncryptionKey() => GetOrCreateKey("enc.key");
+
+    private static string GetOrCreateKey(string filename)
     {
         string keyFile = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "HarvestERP", "enc.key");
+            "HarvestERP", filename);
         if (File.Exists(keyFile)) return File.ReadAllText(keyFile).Trim();
         var key = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
         Directory.CreateDirectory(Path.GetDirectoryName(keyFile)!);
