@@ -6,342 +6,701 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --bg:#0f172a;--surface:#1e293b;--surface2:#273449;--border:#334155;
-  --accent:#10b981;--danger:#ef4444;--warn:#f59e0b;
-  --text:#f1f5f9;--muted:#94a3b8;--radius:12px;
+  --bg:#0b1120;--surface:#141e30;--surface2:#1c2940;--surface3:#243350;
+  --border:#1e3050;--border2:#243a5e;
+  --accent:#10b981;--accent2:#059669;
+  --blue:#3b82f6;--blue2:#2563eb;
+  --danger:#ef4444;--danger2:#dc2626;
+  --warn:#f59e0b;--warn2:#d97706;
+  --text:#e8f0f8;--muted:#64829e;--muted2:#8aa5be;
+  --radius:10px;--radius-sm:6px;
 }
-body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;overflow:hidden;user-select:none;}
+body{
+  font-family:'Segoe UI',system-ui,sans-serif;
+  background:var(--bg);color:var(--text);
+  height:100vh;display:flex;flex-direction:column;
+  overflow:hidden;user-select:none;
+  font-size:13px;
+}
 
-/* Titlebar */
-#titlebar{height:40px;background:#0a1120;display:flex;align-items:center;-webkit-app-region:drag;padding:0 12px;gap:10px;flex-shrink:0;border-bottom:1px solid var(--border);}
-.tb-logo{width:22px;height:22px;background:var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;-webkit-app-region:no-drag;}
-.tb-title{font-size:12px;font-weight:600;color:var(--muted);flex:1;}
-.win-btns{display:flex;gap:6px;-webkit-app-region:no-drag;}
-.win-btns button{width:14px;height:14px;border-radius:50%;border:none;cursor:pointer;font-size:0;}
+/* ── Titlebar ── */
+#titlebar{
+  height:42px;background:#080e1c;
+  display:flex;align-items:center;
+  -webkit-app-region:drag;
+  padding:0 14px;gap:10px;flex-shrink:0;
+  border-bottom:1px solid var(--border);
+}
+.tb-logo{
+  width:24px;height:24px;
+  background:linear-gradient(135deg,var(--accent),var(--blue));
+  border-radius:7px;display:flex;align-items:center;justify-content:center;
+  font-size:14px;font-weight:900;color:#fff;
+  -webkit-app-region:no-drag;flex-shrink:0;
+}
+.tb-title{font-size:12px;font-weight:600;color:var(--muted2);flex:1;}
+.tb-version{font-size:10px;color:var(--muted);padding:2px 8px;background:var(--surface2);border-radius:20px;border:1px solid var(--border);}
+.win-btns{display:flex;gap:7px;-webkit-app-region:no-drag;margin-left:8px;}
+.win-btns button{width:13px;height:13px;border-radius:50%;border:none;cursor:pointer;font-size:0;transition:opacity .15s;}
+.win-btns button:hover{opacity:.8;}
 .btn-min{background:#f59e0b;}.btn-max{background:#10b981;}.btn-cls{background:#ef4444;}
 
-/* Layout */
+/* ── Layout ── */
 #app{display:flex;flex:1;overflow:hidden;}
 
-/* Sidebar */
-#sidebar{width:200px;background:#0a1120;border-right:1px solid var(--border);display:flex;flex-direction:column;padding:16px 0;flex-shrink:0;}
-.nav-item{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;font-size:13px;color:var(--muted);border-left:3px solid transparent;transition:all .15s;}
+/* ── Sidebar ── */
+#sidebar{
+  width:210px;background:#080e1c;
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  padding:10px 0;flex-shrink:0;
+}
+.nav-section{padding:6px 14px 4px;font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:9px 14px;cursor:pointer;
+  color:var(--muted2);border-left:2px solid transparent;
+  transition:all .15s;margin:1px 0;
+}
 .nav-item:hover{background:var(--surface);color:var(--text);}
-.nav-item.active{border-left-color:var(--accent);color:var(--accent);background:rgba(16,185,129,.08);}
-.nav-ico{width:16px;height:16px;flex-shrink:0;}
+.nav-item.active{border-left-color:var(--accent);color:var(--accent);background:rgba(16,185,129,.07);}
+.nav-ico{width:16px;height:16px;flex-shrink:0;opacity:.8;}
+.nav-item.active .nav-ico{opacity:1;}
 .sb-spacer{flex:1;}
-.lic-badge{margin:12px;padding:8px 10px;background:var(--surface);border-radius:8px;font-size:10px;color:var(--muted);border:1px solid var(--border);}
-.lic-badge .plan{color:var(--accent);font-weight:700;font-size:11px;}
 
-/* Content */
-#content{flex:1;overflow-y:auto;padding:24px;}
-.page{display:none;animation:fadeIn .2s ease;}
+.lic-badge{
+  margin:10px 12px;padding:10px 12px;
+  background:var(--surface);border-radius:8px;
+  font-size:10px;color:var(--muted2);
+  border:1px solid var(--border);
+}
+.lic-plan{
+  display:inline-flex;align-items:center;gap:5px;
+  color:var(--accent);font-weight:700;font-size:11px;margin-bottom:4px;
+}
+.lic-plan::before{content:'';width:6px;height:6px;background:var(--accent);border-radius:50%;display:inline-block;}
+.srv-badge{
+  margin:0 12px 10px;padding:7px 10px;
+  background:var(--surface);border-radius:6px;
+  border:1px solid var(--border);
+  display:flex;align-items:center;gap:7px;font-size:11px;
+}
+.srv-dot-sm{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.srv-dot-sm.on{background:var(--accent);box-shadow:0 0 5px var(--accent);}
+.srv-dot-sm.off{background:#374151;}
+
+/* ── Content ── */
+#content{flex:1;overflow-y:auto;padding:22px 24px;}
+#content::-webkit-scrollbar{width:5px;}
+#content::-webkit-scrollbar-track{background:transparent;}
+#content::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+
+.page{display:none;animation:fadeIn .18s ease;}
 .page.active{display:block;}
-@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 
-h1{font-size:20px;font-weight:700;margin-bottom:4px;}
-.sub{font-size:13px;color:var(--muted);margin-bottom:24px;}
+.page-header{margin-bottom:22px;}
+.page-header h1{font-size:20px;font-weight:700;letter-spacing:-.3px;}
+.page-header p{font-size:12px;color:var(--muted2);margin-top:3px;}
 
-/* Cards */
-.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:16px;}
-.card-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:16px;display:flex;align-items:center;gap:8px;}
-.card-title svg{width:14px;height:14px;}
+/* ── Cards ── */
+.card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:18px;margin-bottom:14px;
+}
+.card-title{
+  font-size:10px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.07em;color:var(--muted);margin-bottom:14px;
+  display:flex;align-items:center;gap:7px;
+}
+.card-title svg{width:13px;height:13px;color:var(--muted2);}
+.card.danger-zone{border-color:rgba(239,68,68,.3);}
+.card.danger-zone .card-title{color:var(--danger);}
 
-/* Buttons */
-.btn{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border-radius:8px;border:none;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;}
+/* ── Buttons ── */
+.btn{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:8px 16px;border-radius:7px;border:none;
+  font-size:12px;font-weight:600;cursor:pointer;
+  transition:all .15s;white-space:nowrap;
+}
 .btn:disabled{opacity:.4;cursor:not-allowed;}
-.btn-primary{background:var(--accent);color:#fff;}.btn-primary:hover:not(:disabled){background:#059669;}
-.btn-danger{background:var(--danger);color:#fff;}.btn-danger:hover:not(:disabled){background:#dc2626;}
-.btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border);}.btn-secondary:hover:not(:disabled){background:var(--border);}
+.btn-primary{background:var(--accent);color:#fff;}
+.btn-primary:hover:not(:disabled){background:var(--accent2);}
+.btn-blue{background:var(--blue);color:#fff;}
+.btn-blue:hover:not(:disabled){background:var(--blue2);}
+.btn-danger{background:var(--danger);color:#fff;}
+.btn-danger:hover:not(:disabled){background:var(--danger2);}
+.btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border2);}
+.btn-secondary:hover:not(:disabled){background:var(--surface3);}
 .btn-warn{background:var(--warn);color:#000;}
-.btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
-.btn-lg{padding:12px 24px;font-size:14px;}
+.btn-warn:hover:not(:disabled){background:var(--warn2);}
+.btn-sm{padding:5px 11px;font-size:11px;}
+.btn-lg{padding:11px 22px;font-size:14px;}
+.btn-full{width:100%;justify-content:center;}
+.btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
 
-/* Status */
-.status-dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex-shrink:0;}
-.status-dot.on{background:var(--accent);box-shadow:0 0 8px var(--accent);}
-.status-dot.off{background:#475569;}
-.status-row{display:flex;align-items:center;gap:10px;font-size:14px;margin-bottom:16px;}
+/* ── Status ── */
+.status-row{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+.status-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.status-dot.on{background:var(--accent);box-shadow:0 0 8px rgba(16,185,129,.6);animation:pulse 2s infinite;}
+.status-dot.off{background:#374151;}
+@keyframes pulse{0%,100%{box-shadow:0 0 6px rgba(16,185,129,.4);}50%{box-shadow:0 0 12px rgba(16,185,129,.8);}}
+.status-label{font-size:15px;font-weight:700;}
+.status-info{font-size:11px;color:var(--muted2);margin-right:auto;}
 
-/* Toggle */
-.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;}
-.toggle-label{font-size:13px;font-weight:600;}
-.toggle-desc{font-size:11px;color:var(--muted);margin-top:2px;}
-.toggle{position:relative;width:40px;height:22px;}
+/* ── Toggle ── */
+.toggle-row{
+  display:flex;align-items:center;
+  justify-content:space-between;padding:11px 0;
+}
+.toggle-row+.toggle-row{border-top:1px solid var(--border);}
+.toggle-text .lbl{font-size:12px;font-weight:600;}
+.toggle-text .desc{font-size:11px;color:var(--muted2);margin-top:2px;}
+.toggle{position:relative;width:38px;height:21px;flex-shrink:0;}
 .toggle input{opacity:0;width:0;height:0;}
-.toggle-slider{position:absolute;top:0;left:0;right:0;bottom:0;background:#334155;border-radius:22px;cursor:pointer;transition:.2s;}
-.toggle-slider:before{content:'';position:absolute;width:16px;height:16px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;}
+.toggle-slider{
+  position:absolute;top:0;left:0;right:0;bottom:0;
+  background:#374151;border-radius:21px;cursor:pointer;transition:.2s;
+}
+.toggle-slider:before{
+  content:'';position:absolute;
+  width:15px;height:15px;left:3px;top:3px;
+  background:#fff;border-radius:50%;transition:.2s;
+}
 .toggle input:checked+.toggle-slider{background:var(--accent);}
-.toggle input:checked+.toggle-slider:before{transform:translateX(18px);}
+.toggle input:checked+.toggle-slider:before{transform:translateX(17px);}
 
-/* Alert */
-.alert{padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
-.alert-success{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3);color:#6ee7b7;}
-.alert-error{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);color:#fca5a5;}
-.alert-warn{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);color:#fcd34d;}
+/* ── Alerts ── */
+.alert{
+  padding:9px 13px;border-radius:7px;font-size:12px;
+  margin-bottom:12px;display:flex;align-items:flex-start;gap:8px;line-height:1.4;
+}
+.alert-success{background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.25);color:#6ee7b7;}
+.alert-error{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);color:#fca5a5;}
+.alert-warn{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);color:#fcd34d;}
+.alert-info{background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.25);color:#93c5fd;}
 
-/* Activation screen */
-#screen-activate{display:flex;align-items:center;justify-content:center;flex:1;padding:24px;}
-.act-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:40px;width:100%;max-width:520px;}
-.act-logo{width:60px;height:60px;background:var(--accent);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;color:#fff;margin:0 auto 20px;}
-.act-box h2{font-size:22px;margin-bottom:6px;text-align:center;}
-.act-box>.sub{text-align:center;}
+/* ── Activation Screen ── */
+#screen-activate{
+  display:flex;align-items:center;justify-content:center;
+  flex:1;padding:24px;
+  background:radial-gradient(ellipse at center, #0d1b2e 0%, var(--bg) 70%);
+}
+.act-box{
+  background:var(--surface);border:1px solid var(--border2);
+  border-radius:16px;padding:36px;width:100%;max-width:500px;
+}
+.act-logo{
+  width:64px;height:64px;
+  background:linear-gradient(135deg,var(--accent),var(--blue));
+  border-radius:18px;display:flex;align-items:center;justify-content:center;
+  font-size:30px;font-weight:900;color:#fff;
+  margin:0 auto 20px;
+  box-shadow:0 8px 24px rgba(16,185,129,.3);
+}
+.act-box h2{font-size:22px;font-weight:700;margin-bottom:5px;text-align:center;}
+.act-box .sub{text-align:center;font-size:12px;color:var(--muted2);margin-bottom:24px;}
 
-/* HWID box */
-.hwid-box{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin-bottom:20px;}
-.hwid-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px;}
+.hwid-box{
+  background:var(--bg);border:1px solid var(--border2);
+  border-radius:8px;padding:12px 14px;margin-bottom:18px;
+}
+.hwid-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:7px;}
 .hwid-row{display:flex;align-items:center;gap:8px;}
-.hwid-val{font-family:monospace;font-size:12px;color:var(--text);flex:1;word-break:break-all;}
-.copy-btn{padding:4px 10px;font-size:11px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--muted);cursor:pointer;flex-shrink:0;}
-.copy-btn:hover{color:var(--text);}
+.hwid-val{font-family:'Cascadia Code','Consolas',monospace;font-size:11px;color:var(--accent);flex:1;word-break:break-all;}
+.copy-btn{
+  padding:4px 10px;font-size:10px;
+  background:var(--surface2);border:1px solid var(--border2);
+  border-radius:5px;color:var(--muted2);cursor:pointer;
+  flex-shrink:0;transition:all .15s;
+}
+.copy-btn:hover{color:var(--text);background:var(--surface3);}
+.copy-btn.copied{color:var(--accent);border-color:var(--accent);}
 
-/* License textarea */
-.lic-area{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;color:var(--text);font-size:12px;font-family:monospace;resize:none;outline:none;height:100px;transition:border .15s;}
+.lic-area{
+  width:100%;background:var(--bg);border:1px solid var(--border2);
+  border-radius:8px;padding:11px 13px;
+  color:var(--text);font-size:11px;
+  font-family:'Cascadia Code','Consolas',monospace;
+  resize:none;outline:none;height:90px;transition:border .15s;line-height:1.5;
+}
 .lic-area:focus{border-color:var(--accent);}
 .lic-area.error{border-color:var(--danger);}
 
-/* Modal */
-.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:100;}
-.modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px;width:400px;max-width:90vw;}
-.modal h3{font-size:17px;margin-bottom:8px;}
-.modal p{font-size:13px;color:var(--muted);margin-bottom:16px;line-height:1.5;}
-.modal-btns{display:flex;gap:10px;justify-content:flex-end;}
-.confirm-type{font-family:monospace;background:rgba(239,68,68,.1);border:1px dashed var(--danger);border-radius:6px;padding:4px 10px;color:var(--danger);font-size:13px;margin-bottom:14px;display:inline-block;}
-.modal input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--text);font-size:14px;outline:none;}
+/* ── Modal ── */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.75);
+  display:flex;align-items:center;justify-content:center;z-index:100;
+}
+.modal{
+  background:var(--surface);border:1px solid var(--border2);
+  border-radius:var(--radius);padding:26px;width:420px;max-width:90vw;
+}
+.modal h3{font-size:16px;font-weight:700;margin-bottom:8px;}
+.modal p{font-size:12px;color:var(--muted2);margin-bottom:12px;line-height:1.5;}
+.modal-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;}
+.confirm-word{
+  font-family:monospace;background:rgba(239,68,68,.1);
+  border:1px dashed var(--danger);border-radius:5px;
+  padding:2px 8px;color:var(--danger);font-size:12px;
+}
+.modal input{
+  width:100%;background:var(--bg);border:1px solid var(--border2);
+  border-radius:7px;padding:9px 13px;color:var(--text);font-size:13px;outline:none;
+  margin-bottom:4px;
+}
 .modal input:focus{border-color:var(--danger);}
 
-/* Info rows */
-.info-row{display:flex;justify-content:space-between;padding:7px 0;font-size:13px;border-bottom:1px solid rgba(255,255,255,.04);}
-.info-row .lbl{color:var(--muted);}
-.info-row .val{font-weight:600;}
+/* ── Info rows ── */
+.info-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:8px 0;font-size:12px;border-bottom:1px solid rgba(255,255,255,.04);
+}
+.info-row:last-child{border-bottom:none;}
+.info-row .lbl{color:var(--muted2);}
+.info-row .val{font-weight:600;text-align:right;}
 
-/* Log */
-.log-area{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;font-family:monospace;font-size:11px;color:var(--muted);height:100px;overflow-y:auto;margin-top:10px;}
-.log-ok{color:var(--accent);}.log-err{color:var(--danger);}
+/* ── Log ── */
+.log-wrap{position:relative;}
+.log-area{
+  background:#050c17;border:1px solid var(--border);
+  border-radius:8px;padding:11px 13px;
+  font-family:'Cascadia Code','Consolas',monospace;
+  font-size:10.5px;color:var(--muted2);
+  height:160px;overflow-y:auto;margin-top:10px;line-height:1.6;
+}
+.log-area::-webkit-scrollbar{width:4px;}
+.log-area::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+.log-ok{color:#34d399;}.log-err{color:#f87171;}.log-warn{color:#fbbf24;}
+.log-time{color:#374a60;font-size:9.5px;margin-left:4px;}
+.log-clear{
+  position:absolute;top:18px;right:10px;
+  font-size:10px;color:var(--muted);cursor:pointer;
+  padding:2px 7px;background:var(--surface2);
+  border:1px solid var(--border);border-radius:4px;
+}
+.log-clear:hover{color:var(--text);}
 
-/* Backup list */
-.backup-item{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;background:var(--bg);border-radius:6px;margin-bottom:5px;font-size:11px;color:var(--muted);font-family:monospace;}
+/* ── Server URL bar ── */
+.url-bar{
+  display:flex;align-items:center;gap:8px;
+  background:var(--bg);border:1px solid var(--border2);
+  border-radius:7px;padding:8px 12px;margin-bottom:12px;
+}
+.url-bar span{font-size:11px;font-family:monospace;color:var(--muted2);flex:1;}
+.url-bar .url-live{color:var(--accent);}
 
-/* Spinner */
-.spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;display:inline-block;}
+/* ── Backup list ── */
+.backup-item{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 11px;background:var(--bg);
+  border-radius:6px;margin-bottom:5px;
+  border:1px solid var(--border);
+}
+.backup-name{font-size:10.5px;color:var(--muted2);font-family:monospace;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.backup-size{font-size:10px;color:var(--muted);margin-left:8px;flex-shrink:0;}
+
+/* ── Path input ── */
+.path-input-wrap{display:flex;gap:7px;align-items:center;}
+.path-input{
+  flex:1;background:var(--bg);border:1px solid var(--border2);
+  border-radius:7px;padding:8px 11px;color:var(--muted2);
+  font-size:11px;font-family:monospace;outline:none;
+}
+
+/* ── Spinner ── */
+.spin{
+  width:13px;height:13px;
+  border:2px solid rgba(255,255,255,.25);
+  border-top-color:#fff;border-radius:50%;
+  animation:spin .6s linear infinite;display:inline-block;flex-shrink:0;
+}
 @keyframes spin{to{transform:rotate(360deg)}}
 
-.divider{height:1px;background:var(--border);margin:14px 0;}
+.divider{height:1px;background:var(--border);margin:12px 0;}
 
+/* ── How it works steps ── */
 .steps{counter-reset:step;list-style:none;padding:0;}
-.steps li{counter-increment:step;padding:10px 0 10px 38px;position:relative;font-size:13px;color:var(--muted);border-bottom:1px solid rgba(255,255,255,.04);}
+.steps li{
+  counter-increment:step;padding:10px 0 10px 36px;
+  position:relative;font-size:12px;color:var(--muted2);
+  border-bottom:1px solid rgba(255,255,255,.04);line-height:1.5;
+}
 .steps li:last-child{border-bottom:none;}
-.steps li::before{content:counter(step);position:absolute;left:0;top:50%;transform:translateY(-50%);width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;}
+.steps li::before{
+  content:counter(step);position:absolute;left:0;top:50%;transform:translateY(-50%);
+  width:22px;height:22px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),var(--blue));
+  color:#fff;font-size:10px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;
+}
 .steps li strong{color:var(--text);}
+
+/* ── Uptime chip ── */
+.uptime-chip{
+  background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.2);
+  color:var(--accent);border-radius:20px;
+  padding:2px 9px;font-size:11px;font-weight:600;
+}
+
+/* ── Grid cards ── */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px;}
+.stat-card{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:8px;padding:12px 14px;text-align:center;
+}
+.stat-val{font-size:20px;font-weight:800;margin-bottom:2px;}
+.stat-lbl{font-size:10px;color:var(--muted2);text-transform:uppercase;letter-spacing:.05em;}
 </style>
 </head>
 <body>
 
-<!-- Titlebar -->
+<!-- ── Titlebar ── -->
 <div id="titlebar">
   <div class="tb-logo">i</div>
-  <span class="tb-title">idiibi FPA Launcher — v1.0.0</span>
+  <span class="tb-title">idiibi FPA Launcher</span>
+  <span class="tb-version" id="tb-ver">v1.1.0</span>
   <div class="win-btns">
-    <button class="btn-min" onclick="api.minimize()"></button>
-    <button class="btn-max" onclick="api.maximize()"></button>
-    <button class="btn-cls" onclick="api.close()"></button>
+    <button class="btn-min" title="Minimize" onclick="api.minimize()"></button>
+    <button class="btn-max" title="Maximize" onclick="api.maximize()"></button>
+    <button class="btn-cls" title="Close to tray" onclick="api.close()"></button>
   </div>
 </div>
 
-<!-- ══════════════════ ACTIVATION SCREEN ══════════════════ -->
+<!-- ══════════ ACTIVATION SCREEN ══════════ -->
 <div id="screen-activate" style="display:none;">
   <div class="act-box">
     <div class="act-logo">i</div>
     <h2>idiibi FPA pro</h2>
-    <p class="sub" style="margin-bottom:24px;">This software requires a license tied to this machine.</p>
+    <p class="sub">This software requires a license tied to this machine.<br>Works completely offline — no internet needed.</p>
 
     <div id="act-alert" style="display:none;margin-bottom:14px;"></div>
 
-    <!-- Step 1: Show HWID -->
     <div class="hwid-box">
-      <div class="hwid-label">Step 1 — Send this Device ID to idiibi team</div>
+      <div class="hwid-label">Step 1 — Copy your Device ID and send to idiibi team</div>
       <div class="hwid-row">
         <span class="hwid-val" id="hwid-val">Loading…</span>
-        <button class="copy-btn" onclick="copyHwid()" id="copy-btn">Copy</button>
+        <button class="copy-btn" id="copy-hwid-btn" onclick="copyHwid()">Copy</button>
       </div>
     </div>
 
-    <!-- Step 2: Paste license -->
     <div style="margin-bottom:14px;">
-      <div class="hwid-label" style="margin-bottom:8px;">Step 2 — Paste the license key you received</div>
-      <textarea class="lic-area" id="lic-input" placeholder="Paste your license key here…&#10;(The key is a long string sent by idiibi team)"></textarea>
+      <div class="hwid-label" style="margin-bottom:7px;">Step 2 — Paste the license key received from idiibi</div>
+      <textarea class="lic-area" id="lic-input"
+        placeholder="Paste your license key here…&#10;(long string provided by idiibi team)"></textarea>
     </div>
 
-    <button class="btn btn-primary btn-lg" style="width:100%;" id="btn-activate" onclick="doActivate()">
-      Activate
+    <button class="btn btn-primary btn-lg btn-full" id="btn-activate" onclick="doActivate()">
+      Activate License
     </button>
 
-    <p style="margin-top:16px;text-align:center;font-size:11px;color:var(--muted);">
-      Works completely offline. License is locked to this machine only.<br>
+    <p style="margin-top:14px;text-align:center;font-size:10px;color:var(--muted);">
       Contact <strong style="color:var(--accent)">idiibi team</strong> for a license key.
+      The key is locked to this machine only.
     </p>
   </div>
 </div>
 
-<!-- ══════════════════ MAIN APP ══════════════════ -->
+<!-- ══════════ MAIN APP ══════════ -->
 <div id="screen-main" style="display:none;flex:1;overflow:hidden;">
   <div id="app">
 
     <!-- Sidebar -->
     <div id="sidebar">
-      <div class="nav-item active" data-pg="server"   onclick="nav('server')">
-        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+      <div class="nav-section">Control</div>
+
+      <div class="nav-item active" data-pg="server" onclick="nav('server')">
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/>
+          <line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/>
+        </svg>
         Server
       </div>
       <div class="nav-item" data-pg="database" onclick="nav('database')">
-        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <ellipse cx="12" cy="5" rx="9" ry="3"/>
+          <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+          <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+        </svg>
         Database
       </div>
       <div class="nav-item" data-pg="update" onclick="nav('update')">
-        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.48"/></svg>
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="1 4 1 10 7 10"/>
+          <path d="M3.51 15a9 9 0 1 0 .49-3.48"/>
+        </svg>
         Updates
       </div>
+
+      <div class="nav-section" style="margin-top:6px;">System</div>
+      <div class="nav-item" data-pg="settings" onclick="nav('settings')">
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        Settings
+      </div>
       <div class="nav-item" data-pg="license" onclick="nav('license')">
-        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="11" width="18" height="11" rx="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
         License
       </div>
 
       <div class="sb-spacer"></div>
 
+      <!-- Server status mini -->
+      <div class="srv-badge">
+        <div class="srv-dot-sm off" id="sb-srv-dot"></div>
+        <span id="sb-srv-label" style="color:var(--muted2);">Server Stopped</span>
+      </div>
+
+      <!-- License badge -->
       <div class="lic-badge">
-        <div class="plan" id="sb-plan">PRO</div>
-        <div id="sb-customer" style="margin-top:2px;"></div>
-        <div id="sb-expiry" style="margin-top:4px;font-size:9px;"></div>
+        <div class="lic-plan" id="sb-plan">PRO</div>
+        <div id="sb-customer" style="font-size:11px;color:var(--text);font-weight:600;margin-bottom:2px;"></div>
+        <div id="sb-expiry" style="font-size:10px;color:var(--muted);"></div>
       </div>
     </div>
 
-    <!-- Content -->
+    <!-- Content area -->
     <div id="content">
 
-      <!-- SERVER -->
+      <!-- ── SERVER ── -->
       <div id="pg-server" class="page active">
-        <h1>Server Control</h1>
-        <p class="sub">Start, stop and configure the backend server</p>
+        <div class="page-header">
+          <h1>Server Control</h1>
+          <p>Start, stop and monitor the backend server</p>
+        </div>
 
+        <!-- Status card -->
         <div class="card">
-          <div class="card-title">Status</div>
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Status
+          </div>
           <div class="status-row">
             <span class="status-dot off" id="srv-dot"></span>
-            <span id="srv-label" style="font-weight:700;">Stopped</span>
-            <span id="srv-port" style="color:var(--muted);font-size:12px;"></span>
+            <span class="status-label" id="srv-label">Stopped</span>
+            <span class="uptime-chip" id="srv-uptime" style="display:none;">00:00:00</span>
+            <span class="status-info" id="srv-port"></span>
+          </div>
+          <div class="url-bar" id="srv-url-bar" style="display:none;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <span class="url-live" id="srv-url">http://localhost:3001</span>
+            <button class="btn btn-sm btn-secondary" onclick="api.openApp()">Open ↗</button>
           </div>
           <div class="btn-grid">
-            <button class="btn btn-primary" id="btn-start" onclick="doStart()">▶ Start Server</button>
-            <button class="btn btn-secondary" id="btn-stop"  onclick="doStop()" disabled>■ Stop Server</button>
+            <button class="btn btn-primary" id="btn-start" onclick="doStart()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              Start Server
+            </button>
+            <button class="btn btn-secondary" id="btn-stop" onclick="doStop()" disabled>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12"/></svg>
+              Stop Server
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick actions -->
+        <div class="card">
+          <div class="card-title">Quick Actions</div>
+          <div class="btn-grid">
+            <button class="btn btn-blue btn-full" onclick="api.openApp()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              Open in Browser
+            </button>
+            <button class="btn btn-secondary btn-full" onclick="nav('database')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+              Database Tools
+            </button>
+          </div>
+        </div>
+
+        <!-- Log -->
+        <div class="card">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            Server Log
+          </div>
+          <div class="log-wrap">
+            <span class="log-clear" onclick="clearLog()">Clear</span>
+            <div class="log-area" id="srv-log"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── DATABASE ── -->
+      <div id="pg-database" class="page">
+        <div class="page-header">
+          <h1>Database</h1>
+          <p>Backup, export, restore and manage your database</p>
+        </div>
+
+        <div id="db-alert" style="display:none;margin-bottom:12px;"></div>
+
+        <div class="card">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Backup & Restore
+          </div>
+          <div class="btn-grid" style="margin-bottom:9px;">
+            <button class="btn btn-primary" id="btn-bk" onclick="doBackup()">💾 Full Backup</button>
+            <button class="btn btn-blue" id="btn-exp" onclick="doExport()">📤 Export SQL</button>
+          </div>
+          <button class="btn btn-secondary btn-full" id="btn-rst" onclick="doRestore()">📥 Restore from File</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 8 12 12 14 14"/></svg>
+            Recent Backups
+          </div>
+          <div id="backup-list"><span style="font-size:12px;color:var(--muted);">No backups yet</span></div>
+          <button class="btn btn-secondary btn-sm" style="margin-top:10px;" onclick="api.openBackupDir()">
+            📁 Open Backup Folder
+          </button>
+        </div>
+
+        <div class="card danger-zone">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+            </svg>
+            Danger Zone
+          </div>
+          <p style="font-size:12px;color:var(--muted2);margin-bottom:13px;line-height:1.5;">
+            Delete <strong style="color:var(--text);">ALL data</strong> from the database and reset to a clean state.
+            A backup is created automatically before deletion.
+          </p>
+          <button class="btn btn-danger" onclick="showDelModal()">🗑️ Delete All Data</button>
+        </div>
+      </div>
+
+      <!-- ── UPDATES ── -->
+      <div id="pg-update" class="page">
+        <div class="page-header">
+          <h1>Updates</h1>
+          <p>Check for new versions of idiibi FPA pro</p>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-val" id="upd-current" style="color:var(--blue);font-size:16px;">—</div>
+            <div class="stat-lbl">Current</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" id="upd-latest" style="color:var(--accent);font-size:16px;">—</div>
+            <div class="stat-lbl">Latest</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" id="upd-status-icon" style="font-size:22px;">—</div>
+            <div class="stat-lbl" id="upd-status-lbl">Status</div>
           </div>
         </div>
 
         <div class="card">
-          <div class="card-title">Settings</div>
+          <div class="card-title">Version Check</div>
+          <button class="btn btn-secondary" id="btn-chk" onclick="doCheckUpdate()" style="margin-bottom:12px;">
+            🔍 Check for Updates
+          </button>
+          <div id="upd-alert" style="display:none;"></div>
+        </div>
+
+        <div class="card" id="upd-notes-card" style="display:none;border-color:var(--accent);">
+          <div class="card-title" style="color:var(--accent);">Release Notes</div>
+          <div style="font-size:12px;color:var(--muted2);white-space:pre-line;max-height:140px;overflow-y:auto;line-height:1.6;" id="upd-notes"></div>
+          <div class="btn-grid" style="margin-top:12px;">
+            <button class="btn btn-primary" onclick="api.openUrl(window._updUrl)">Download ↗</button>
+            <button class="btn btn-secondary" onclick="document.getElementById('upd-notes-card').style.display='none'">Dismiss</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── SETTINGS ── -->
+      <div id="pg-settings" class="page">
+        <div class="page-header">
+          <h1>Settings</h1>
+          <p>Configure backend path and application preferences</p>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Backend Directory</div>
+          <p style="font-size:12px;color:var(--muted2);margin-bottom:10px;line-height:1.5;">
+            Path to the NestJS backend folder (must contain <code style="color:var(--accent)">dist/src/main.js</code>)
+          </p>
+          <div class="path-input-wrap">
+            <input class="path-input" id="backend-dir-input" readonly placeholder="Auto-detected…"/>
+            <button class="btn btn-secondary btn-sm" onclick="pickBackend()">Browse…</button>
+          </div>
+          <div id="backend-status" style="margin-top:8px;font-size:11px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Startup</div>
           <div class="toggle-row">
-            <div>
-              <div class="toggle-label">Start with Windows</div>
-              <div class="toggle-desc">Launch this app automatically on Windows startup</div>
+            <div class="toggle-text">
+              <div class="lbl">Start with Windows</div>
+              <div class="desc">Launch this app when Windows starts</div>
             </div>
             <label class="toggle">
               <input type="checkbox" id="tog-autostart" onchange="api.setAutoStart(this.checked)"/>
               <span class="toggle-slider"></span>
             </label>
           </div>
-          <div class="divider"></div>
           <div class="toggle-row">
-            <div>
-              <div class="toggle-label">Open App in Browser</div>
-              <div class="toggle-desc">Open idiibi FPA pro at http://localhost:3000</div>
+            <div class="toggle-text">
+              <div class="lbl">Auto-start Server on Launch</div>
+              <div class="desc">Start backend server when this app opens</div>
             </div>
-            <button class="btn btn-secondary" onclick="api.openApp()" style="padding:7px 14px;font-size:12px;">Open ↗</button>
+            <label class="toggle">
+              <input type="checkbox" id="tog-autoserver" onchange="saveAutoServer(this.checked)"/>
+              <span class="toggle-slider"></span>
+            </label>
           </div>
         </div>
 
         <div class="card">
-          <div class="card-title">Server Log</div>
-          <div class="log-area" id="srv-log"><span class="log-ok">Ready.</span></div>
-        </div>
-      </div>
-
-      <!-- DATABASE -->
-      <div id="pg-database" class="page">
-        <h1>Database</h1>
-        <p class="sub">Backup, export, restore and manage the database</p>
-
-        <div id="db-alert" style="display:none;"></div>
-
-        <div class="card">
-          <div class="card-title">Backup & Restore</div>
-          <div class="btn-grid" style="margin-bottom:10px;">
-            <button class="btn btn-primary" id="btn-bk" onclick="doBackup()">💾 Full Backup</button>
-            <button class="btn btn-secondary" id="btn-exp" onclick="doExport()">📤 Export SQL</button>
-          </div>
-          <button class="btn btn-secondary" style="width:100%;" id="btn-rst" onclick="doRestore()">📥 Restore from File</button>
-        </div>
-
-        <div class="card">
-          <div class="card-title">Recent Backups</div>
-          <div id="backup-list"><span style="font-size:12px;color:var(--muted);">No backups yet</span></div>
-        </div>
-
-        <div class="card" style="border-color:rgba(239,68,68,.4);">
-          <div class="card-title" style="color:var(--danger);">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
-            Danger Zone
-          </div>
-          <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">Delete ALL data from the database and reset to a clean state. A backup is taken automatically first.</p>
-          <button class="btn btn-danger" onclick="showDelModal()">🗑 Delete All Data</button>
-        </div>
-      </div>
-
-      <!-- UPDATES -->
-      <div id="pg-update" class="page">
-        <h1>Updates</h1>
-        <p class="sub">Check for new versions of idiibi FPA pro</p>
-        <div class="card">
-          <div class="card-title">Current Version</div>
-          <div class="info-row"><span class="lbl">Version</span><span class="val">v1.0.0</span></div>
-          <div class="info-row"><span class="lbl">Status</span><span class="val" id="upd-status" style="color:var(--muted);">—</span></div>
-          <div style="margin-top:16px;">
-            <button class="btn btn-secondary" id="btn-chk" onclick="doCheckUpdate()">🔍 Check for Updates</button>
-          </div>
-        </div>
-        <div id="upd-card" class="card" style="display:none;border-color:var(--accent);">
-          <div class="card-title" style="color:var(--accent);">New Version Available</div>
-          <div class="info-row"><span class="lbl">Latest</span><span class="val" id="upd-ver"></span></div>
-          <div style="font-size:12px;color:var(--muted);white-space:pre-line;max-height:120px;overflow-y:auto;margin:12px 0;" id="upd-notes"></div>
-          <div class="btn-grid">
-            <button class="btn btn-primary" onclick="api.openUrl(window._updUrl)">Download ↗</button>
-            <button class="btn btn-secondary" onclick="document.getElementById('upd-card').style.display='none'">Dismiss</button>
+          <div class="card-title">About</div>
+          <div class="info-row"><span class="lbl">Application</span><span class="val">idiibi FPA Launcher</span></div>
+          <div class="info-row"><span class="lbl">Version</span><span class="val" id="about-ver">—</span></div>
+          <div class="info-row"><span class="lbl">Platform</span><span class="val">Windows x64</span></div>
+          <div class="info-row"><span class="lbl">Repository</span>
+            <button class="btn btn-secondary btn-sm" onclick="api.openUrl('https://github.com/idiibigu/ASAA-FP-A')">GitHub ↗</button>
           </div>
         </div>
       </div>
 
-      <!-- LICENSE -->
+      <!-- ── LICENSE ── -->
       <div id="pg-license" class="page">
-        <h1>License</h1>
-        <p class="sub">This license is locked to this machine and works offline</p>
+        <div class="page-header">
+          <h1>License</h1>
+          <p>Offline license — locked to this machine</p>
+        </div>
 
         <div class="card">
           <div class="card-title">License Details</div>
-          <div id="lic-info"><span style="color:var(--muted);font-size:13px;">Loading…</span></div>
+          <div id="lic-info"><span style="color:var(--muted);font-size:12px;">Loading…</span></div>
         </div>
 
         <div class="card">
           <div class="card-title">How It Works</div>
           <ol class="steps">
-            <li><strong>Share Device ID</strong> — You send your Device ID (HWID) to idiibi team</li>
-            <li><strong>Key Generated</strong> — idiibi generates a license key specifically for your machine</li>
-            <li><strong>Paste & Activate</strong> — You paste the key once and it's stored locally</li>
-            <li><strong>Offline Forever</strong> — No internet check. The key only works on this exact machine</li>
+            <li><strong>Share Device ID</strong> — You send your unique Device ID to idiibi team</li>
+            <li><strong>Key Generated</strong> — idiibi creates a license key for your machine only</li>
+            <li><strong>Paste & Activate</strong> — Enter the key once and it's stored locally</li>
+            <li><strong>Offline Forever</strong> — No internet check needed. Works only on this machine</li>
           </ol>
         </div>
 
-        <div class="card" style="border-color:rgba(239,68,68,.3);">
-          <div class="card-title" style="color:var(--danger);">Deactivate License</div>
-          <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">Remove the license from this machine. You will need to enter the key again to use the app.</p>
-          <button class="btn btn-danger" onclick="doDeactivate()">Deactivate</button>
+        <div class="card danger-zone">
+          <div class="card-title">Deactivate License</div>
+          <p style="font-size:12px;color:var(--muted2);margin-bottom:13px;line-height:1.5;">
+            Remove the license from this machine. You will need to re-enter your key to use the app again.
+          </p>
+          <button class="btn btn-danger" onclick="doDeactivate()">Deactivate This Machine</button>
         </div>
       </div>
 
@@ -349,16 +708,15 @@ h1{font-size:20px;font-weight:700;margin-bottom:4px;}
   </div><!-- /app -->
 </div><!-- /screen-main -->
 
-<!-- Delete confirm modal -->
+<!-- Delete modal -->
 <div class="modal-overlay" id="modal-del" style="display:none;">
   <div class="modal">
     <h3>⚠️ Delete All Data</h3>
-    <p>This will permanently erase ALL business data. A backup will be created first at <em>Documents/idiibi-backups/</em>.</p>
-    <p>Type <span class="confirm-type">delete</span> to confirm:</p>
-    <div style="margin-bottom:14px;">
-      <input type="text" id="del-confirm" placeholder="Type: delete"
-        oninput="document.getElementById('btn-del-ok').disabled=this.value!=='delete'"/>
-    </div>
+    <p>This will erase <strong style="color:var(--danger);">ALL business data</strong> from the database.
+       A backup is created automatically in <em>Documents/idiibi-backups/</em> first.</p>
+    <p>Type <span class="confirm-word">delete</span> to confirm:</p>
+    <input type="text" id="del-confirm" placeholder="Type: delete" autocomplete="off"
+      oninput="document.getElementById('btn-del-ok').disabled = this.value !== 'delete'"/>
     <div class="modal-btns">
       <button class="btn btn-secondary" onclick="hideDelModal()">Cancel</button>
       <button class="btn btn-danger" id="btn-del-ok" disabled onclick="doDelete()">Delete Everything</button>
@@ -367,40 +725,57 @@ h1{font-size:20px;font-weight:700;margin-bottom:4px;}
 </div>
 
 <script>
-// ─── Globals ─────────────────────────────────────────────────────────────────
+// ─── Globals ────────────────────────────────────────────────────────────────
 let license = null;
 let logLines = [];
+let uptimeInterval = null;
+let serverRunning = false;
+let serverStartedAt = 0;
 window._updUrl = '';
 
-function h(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function h(s){ return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
-function showAlert(id,msg,type){
-  const el=document.getElementById(id);
-  el.innerHTML=`<div class="alert alert-${type}">${h(msg)}</div>`;
-  el.style.display='block';
-  setTimeout(()=>el.style.display='none',7000);
+function fmt(bytes){
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB';
+  return (bytes/1024/1024).toFixed(2) + ' MB';
 }
 
-function addLog(msg,cls=''){
-  logLines.push({msg,cls});
-  if(logLines.length>60)logLines.shift();
-  const el=document.getElementById('srv-log');
-  el.innerHTML=logLines.map(l=>`<div class="${l.cls}">${h(l.msg)}</div>`).join('');
-  el.scrollTop=el.scrollHeight;
+function showAlert(id, msg, type){
+  const el = document.getElementById(id);
+  el.innerHTML = `<div class="alert alert-${type}">${h(msg)}</div>`;
+  el.style.display = 'block';
+  if (type !== 'warn') setTimeout(() => el.style.display = 'none', 7000);
 }
 
-// ─── Navigation ───────────────────────────────────────────────────────────────
+function now(){ return new Date().toTimeString().slice(0,8); }
+
+function addLog(msg, cls = ''){
+  logLines.push({ msg, cls, t: now() });
+  if (logLines.length > 120) logLines.shift();
+  const el = document.getElementById('srv-log');
+  el.innerHTML = logLines.map(l =>
+    `<div><span class="log-time">[${l.t}]</span> <span class="${l.cls}">${h(l.msg)}</span></div>`
+  ).join('');
+  el.scrollTop = el.scrollHeight;
+}
+
+function clearLog(){ logLines = []; document.getElementById('srv-log').innerHTML = ''; }
+
+// ─── Navigation ──────────────────────────────────────────────────────────────
 function nav(name){
-  document.querySelectorAll('#content .page').forEach(p=>p.classList.remove('active'));
-  document.querySelectorAll('#sidebar .nav-item').forEach(n=>n.classList.remove('active'));
-  document.getElementById('pg-'+name).classList.add('active');
+  document.querySelectorAll('#content .page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('#sidebar .nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('pg-' + name).classList.add('active');
   document.querySelector(`[data-pg="${name}"]`).classList.add('active');
-  if(name==='database')loadBackups();
-  if(name==='license')loadLicInfo();
+  if (name === 'database') loadBackups();
+  if (name === 'license')  loadLicInfo();
+  if (name === 'settings') loadSettings();
 }
 
-// ─── Activation ───────────────────────────────────────────────────────────────
-let currentHwid='';
+// ─── Activation ──────────────────────────────────────────────────────────────
+let currentHwid = '';
+
 async function initActivation(){
   currentHwid = await api.getHwid();
   document.getElementById('hwid-val').textContent = currentHwid;
@@ -408,180 +783,305 @@ async function initActivation(){
 
 async function copyHwid(){
   await api.copyText(currentHwid);
-  const b=document.getElementById('copy-btn');
-  b.textContent='Copied!';
-  setTimeout(()=>b.textContent='Copy',1500);
+  const b = document.getElementById('copy-hwid-btn');
+  b.textContent = 'Copied!'; b.classList.add('copied');
+  setTimeout(() => { b.textContent = 'Copy'; b.classList.remove('copied'); }, 1800);
 }
 
 async function doActivate(){
-  const lic=document.getElementById('lic-input').value.trim();
-  if(!lic){showActAlert('Please paste your license key','error');return;}
-  const btn=document.getElementById('btn-activate');
-  btn.innerHTML='<span class="spin"></span> Verifying…';btn.disabled=true;
+  const lic = document.getElementById('lic-input').value.trim();
+  if (!lic){
+    document.getElementById('lic-input').classList.add('error');
+    showActAlert('Please paste your license key first', 'error');
+    return;
+  }
+  document.getElementById('lic-input').classList.remove('error');
+  const btn = document.getElementById('btn-activate');
+  btn.innerHTML = '<span class="spin"></span> Verifying…'; btn.disabled = true;
 
-  const r=await api.activateLicense(lic);
-  if(r.valid){
-    license=r.license;
+  const r = await api.activateLicense(lic);
+  if (r.valid){
+    license = r.license;
     showMainApp();
   } else {
-    showActAlert(r.reason||'Invalid license','error');
-    btn.innerHTML='Activate';btn.disabled=false;
+    showActAlert(r.reason || 'Invalid license key — check it and try again', 'error');
+    document.getElementById('lic-input').classList.add('error');
+    btn.innerHTML = 'Activate License'; btn.disabled = false;
   }
 }
 
-function showActAlert(msg,type){
-  const el=document.getElementById('act-alert');
-  el.innerHTML=`<div class="alert alert-${type}">${h(msg)}</div>`;
-  el.style.display='block';
+function showActAlert(msg, type){
+  const el = document.getElementById('act-alert');
+  el.innerHTML = `<div class="alert alert-${type}">${h(msg)}</div>`;
+  el.style.display = 'block';
 }
 
-// ─── Startup ──────────────────────────────────────────────────────────────────
+// ─── Startup ─────────────────────────────────────────────────────────────────
 async function init(){
+  const ver = await api.getAppVersion();
+  document.getElementById('tb-ver').textContent = 'v' + ver;
+  document.getElementById('about-ver').textContent = 'v' + ver;
+  document.getElementById('upd-current').textContent = 'v' + ver;
+
   const r = await api.loadAndVerifyLicense();
-  if(r.valid){
-    license=r.license;
+  if (r.valid){
+    license = r.license;
     showMainApp();
   } else {
     await initActivation();
-    document.getElementById('screen-activate').style.display='flex';
+    document.getElementById('screen-activate').style.display = 'flex';
   }
 }
 
-function showMainApp(){
-  document.getElementById('screen-activate').style.display='none';
-  document.getElementById('screen-main').style.display='flex';
+async function showMainApp(){
+  document.getElementById('screen-activate').style.display = 'none';
+  document.getElementById('screen-main').style.display = 'flex';
 
   // Sidebar badge
-  if(license){
-    document.getElementById('sb-plan').textContent=(license.plan||'pro').toUpperCase();
-    document.getElementById('sb-customer').textContent=license.customerName||'';
-    document.getElementById('sb-expiry').textContent=license.expiresAt
-      ? 'Expires: '+new Date(license.expiresAt).toLocaleDateString()
-      : 'Lifetime license';
+  if (license){
+    document.getElementById('sb-plan').textContent = (license.plan || 'pro').toUpperCase();
+    document.getElementById('sb-customer').textContent = license.customerName || '';
+    document.getElementById('sb-expiry').textContent = license.expiresAt
+      ? 'Expires: ' + new Date(license.expiresAt).toLocaleDateString()
+      : 'Lifetime';
   }
 
-  // Server status
-  api.onServerStatus(d=>{
-    updateSrv(d.running, d.port);
-    addLog(d.running ? `✓ Server running on port ${d.port||3001}` : '■ Server stopped', d.running?'log-ok':'log-err');
-    // Re-enable start button when status comes back
-    if (!d.running) { document.getElementById('btn-start').innerHTML='▶ Start Server'; document.getElementById('btn-start').disabled=false; }
-  });
-  api.onServerLog(d=>{ addLog(d.msg, d.level==='ok'?'log-ok': d.level==='err'?'log-err':''); });
-  api.serverStatus().then(s=>updateSrv(s.running,s.port));
-  api.getAutoStart().then(on=>{ document.getElementById('tog-autostart').checked=on; });
+  // Attach IPC listeners once only
+  const already = await api.getListenersAttached();
+  if (!already){
+    api.onServerStatus(d => {
+      serverRunning = d.running;
+      if (d.running && !serverStartedAt) serverStartedAt = Date.now();
+      if (!d.running){ serverStartedAt = 0; stopUptimeTimer(); }
+      updateSrvUI(d.running, d.port || 3001);
+      if (d.running) startUptimeTimer();
+    });
+    api.onServerLog(d => addLog(d.msg, d.level === 'ok' ? 'log-ok' : d.level === 'err' ? 'log-err' : ''));
+    await api.setListenersAttached();
+  }
+
+  // Load current state
+  const st = await api.serverStatus();
+  serverRunning = st.running;
+  if (st.running){ serverStartedAt = Date.now() - (st.uptime || 0) * 1000; startUptimeTimer(); }
+  updateSrvUI(st.running, st.port || 3001);
+  api.getAutoStart().then(on => { document.getElementById('tog-autostart').checked = on; });
+  addLog('Launcher ready.', 'log-ok');
 }
 
-// ─── Server ───────────────────────────────────────────────────────────────────
-function updateSrv(running,port){
-  document.getElementById('srv-dot').className='status-dot '+(running?'on':'off');
-  document.getElementById('srv-label').textContent=running?'Running':'Stopped';
-  document.getElementById('srv-port').textContent=running?`— port ${port||3001}`:'';
-  document.getElementById('btn-start').disabled=running;
-  document.getElementById('btn-stop').disabled=!running;
+// ─── Server UI ───────────────────────────────────────────────────────────────
+function updateSrvUI(running, port){
+  const dot   = document.getElementById('srv-dot');
+  const label = document.getElementById('srv-label');
+  const pEl   = document.getElementById('srv-port');
+  const url   = document.getElementById('srv-url-bar');
+  const sbDot = document.getElementById('sb-srv-dot');
+  const sbLbl = document.getElementById('sb-srv-label');
+
+  dot.className   = 'status-dot ' + (running ? 'on' : 'off');
+  label.textContent = running ? 'Running' : 'Stopped';
+  pEl.textContent   = running ? `Port ${port}` : '';
+  url.style.display = running ? 'flex' : 'none';
+  document.getElementById('srv-url').textContent = `http://localhost:${port}`;
+
+  document.getElementById('btn-start').disabled = running;
+  document.getElementById('btn-stop').disabled  = !running;
+  if (running){
+    document.getElementById('btn-start').innerHTML =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg> Start Server';
+  }
+
+  sbDot.className = 'srv-dot-sm ' + (running ? 'on' : 'off');
+  sbLbl.textContent = running ? 'Server Running' : 'Server Stopped';
+  sbLbl.style.color = running ? 'var(--accent)' : 'var(--muted2)';
+}
+
+function startUptimeTimer(){
+  stopUptimeTimer();
+  const chip = document.getElementById('srv-uptime');
+  chip.style.display = 'inline-flex';
+  uptimeInterval = setInterval(() => {
+    const sec = Math.floor((Date.now() - serverStartedAt) / 1000);
+    const h = String(Math.floor(sec / 3600)).padStart(2,'0');
+    const m = String(Math.floor((sec % 3600) / 60)).padStart(2,'0');
+    const s = String(sec % 60).padStart(2,'0');
+    chip.textContent = `${h}:${m}:${s}`;
+  }, 1000);
+}
+
+function stopUptimeTimer(){
+  if (uptimeInterval){ clearInterval(uptimeInterval); uptimeInterval = null; }
+  document.getElementById('srv-uptime').style.display = 'none';
 }
 
 async function doStart(){
-  const btn=document.getElementById('btn-start');
-  btn.innerHTML='<span class="spin"></span> Starting…';btn.disabled=true;
-  document.getElementById('btn-stop').disabled=true;
-  nav('server');
+  const btn = document.getElementById('btn-start');
+  btn.innerHTML = '<span class="spin"></span> Starting…'; btn.disabled = true;
+  document.getElementById('btn-stop').disabled = true;
+  addLog('Starting server…');
   await api.serverStart();
 }
+
 async function doStop(){
-  const btn=document.getElementById('btn-stop');
-  btn.disabled=true;
+  document.getElementById('btn-stop').disabled = true;
   addLog('Stopping server…');
   await api.serverStop();
 }
 
-// ─── Database ─────────────────────────────────────────────────────────────────
+// ─── Database ────────────────────────────────────────────────────────────────
 async function doBackup(){
-  const btn=document.getElementById('btn-bk');
-  btn.innerHTML='<span class="spin"></span>';btn.disabled=true;
-  const r=await api.dbBackup();
-  btn.innerHTML='💾 Full Backup';btn.disabled=false;
-  if(r.success){showAlert('db-alert','Backup saved: '+r.file,'success');loadBackups();}
-  else showAlert('db-alert','Backup failed: '+r.message,'error');
-}
-async function doExport(){
-  const btn=document.getElementById('btn-exp');
-  btn.innerHTML='<span class="spin"></span>';btn.disabled=true;
-  const r=await api.dbExport();
-  btn.innerHTML='📤 Export SQL';btn.disabled=false;
-  if(r.success)showAlert('db-alert','Exported: '+r.file,'success');
-  else if(r.message!=='Cancelled')showAlert('db-alert','Export failed: '+r.message,'error');
-}
-async function doRestore(){
-  const btn=document.getElementById('btn-rst');
-  btn.innerHTML='<span class="spin"></span>';btn.disabled=true;
-  const r=await api.dbRestore();
-  btn.innerHTML='📥 Restore from File';btn.disabled=false;
-  if(r.success)showAlert('db-alert','Restored successfully','success');
-  else if(r.message!=='Cancelled')showAlert('db-alert','Restore failed: '+r.message,'error');
-}
-async function loadBackups(){
-  const list=await api.listBackups();
-  const el=document.getElementById('backup-list');
-  el.innerHTML=list.length
-    ? list.map(f=>`<div class="backup-item">📁 ${h(f)}</div>`).join('')
-    : '<span style="font-size:12px;color:var(--muted);">No backups yet</span>';
+  const btn = document.getElementById('btn-bk');
+  btn.innerHTML = '<span class="spin"></span>'; btn.disabled = true;
+  const r = await api.dbBackup();
+  btn.innerHTML = '💾 Full Backup'; btn.disabled = false;
+  if (r.success){ showAlert('db-alert', '✅ Backup saved: ' + r.file, 'success'); loadBackups(); }
+  else showAlert('db-alert', '❌ Backup failed: ' + r.message, 'error');
 }
 
-function showDelModal(){ document.getElementById('del-confirm').value=''; document.getElementById('btn-del-ok').disabled=true; document.getElementById('modal-del').style.display='flex'; }
-function hideDelModal(){ document.getElementById('modal-del').style.display='none'; }
+async function doExport(){
+  const btn = document.getElementById('btn-exp');
+  btn.innerHTML = '<span class="spin"></span>'; btn.disabled = true;
+  const r = await api.dbExport();
+  btn.innerHTML = '📤 Export SQL'; btn.disabled = false;
+  if (r.success) showAlert('db-alert', '✅ Exported to: ' + r.file, 'success');
+  else if (r.message !== 'Cancelled') showAlert('db-alert', '❌ ' + r.message, 'error');
+}
+
+async function doRestore(){
+  const btn = document.getElementById('btn-rst');
+  btn.innerHTML = '<span class="spin"></span>'; btn.disabled = true;
+  const r = await api.dbRestore();
+  btn.innerHTML = '📥 Restore from File'; btn.disabled = false;
+  if (r.success) showAlert('db-alert', '✅ Database restored successfully', 'success');
+  else if (r.message !== 'Cancelled') showAlert('db-alert', '❌ ' + r.message, 'error');
+}
+
+async function loadBackups(){
+  const list = await api.listBackups();
+  const el = document.getElementById('backup-list');
+  if (!list.length){
+    el.innerHTML = '<span style="font-size:12px;color:var(--muted);">No backups yet</span>';
+    return;
+  }
+  el.innerHTML = list.map(f =>
+    `<div class="backup-item">
+      <span class="backup-name">📁 ${h(f.name)}</span>
+      <span class="backup-size">${fmt(f.size)}</span>
+    </div>`
+  ).join('');
+}
+
+function showDelModal(){
+  document.getElementById('del-confirm').value = '';
+  document.getElementById('btn-del-ok').disabled = true;
+  document.getElementById('modal-del').style.display = 'flex';
+  setTimeout(() => document.getElementById('del-confirm').focus(), 100);
+}
+function hideDelModal(){ document.getElementById('modal-del').style.display = 'none'; }
+
 async function doDelete(){
   hideDelModal();
-  showAlert('db-alert','Deleting all data…','warn');
-  const r=await api.dbDelete();
-  if(r.success)showAlert('db-alert','All data deleted. Backup at: '+r.backupFile,'success');
-  else showAlert('db-alert','Delete failed: '+r.message,'error');
+  showAlert('db-alert', '⏳ Deleting all data… please wait', 'warn');
+  const r = await api.dbDelete();
+  if (r.success) showAlert('db-alert', '✅ All data deleted. Backup at: ' + r.backupFile, 'success');
+  else showAlert('db-alert', '❌ Delete failed: ' + r.message, 'error');
   loadBackups();
 }
 
-// ─── Updates ──────────────────────────────────────────────────────────────────
+// ─── Updates ─────────────────────────────────────────────────────────────────
 async function doCheckUpdate(){
-  const btn=document.getElementById('btn-chk');
-  btn.innerHTML='<span class="spin"></span>';btn.disabled=true;
-  const r=await api.checkUpdate();
-  btn.innerHTML='🔍 Check for Updates';btn.disabled=false;
-  if(r.hasUpdate){
-    window._updUrl=r.url;
-    document.getElementById('upd-ver').textContent=r.version;
-    document.getElementById('upd-notes').textContent=(r.notes||'').slice(0,400);
-    document.getElementById('upd-card').style.display='block';
-    document.getElementById('upd-status').innerHTML='<span style="color:var(--accent)">Update available!</span>';
+  const btn = document.getElementById('btn-chk');
+  btn.innerHTML = '<span class="spin"></span> Checking…'; btn.disabled = true;
+
+  const r = await api.checkUpdate();
+  btn.innerHTML = '🔍 Check for Updates'; btn.disabled = false;
+
+  document.getElementById('upd-latest').textContent = r.version || '—';
+
+  if (r.hasUpdate){
+    window._updUrl = r.url;
+    document.getElementById('upd-status-icon').textContent = '🆕';
+    document.getElementById('upd-status-lbl').textContent = 'Update!';
+    document.getElementById('upd-notes').textContent = r.notes || '';
+    document.getElementById('upd-notes-card').style.display = 'block';
+    showAlert('upd-alert', `New version ${r.version} is available!`, 'success');
+  } else if (r.version){
+    document.getElementById('upd-status-icon').textContent = '✅';
+    document.getElementById('upd-status-lbl').textContent = 'Up to date';
+    showAlert('upd-alert', 'You are running the latest version.', 'info');
   } else {
-    document.getElementById('upd-status').innerHTML='<span style="color:var(--muted)">You are up to date</span>';
+    document.getElementById('upd-status-icon').textContent = '📡';
+    document.getElementById('upd-status-lbl').textContent = 'Offline';
+    showAlert('upd-alert', 'Could not reach update server (offline?).', 'warn');
   }
 }
 
-// ─── License info ─────────────────────────────────────────────────────────────
+// ─── Settings ────────────────────────────────────────────────────────────────
+async function loadSettings(){
+  const dir = await api.getBackendDir();
+  document.getElementById('backend-dir-input').value = dir || '';
+
+  const ok = dir ? true : false;
+  document.getElementById('backend-status').innerHTML = ok
+    ? `<span style="color:var(--accent)">✅ Backend directory found</span>`
+    : `<span style="color:var(--danger)">❌ Backend not found at this path</span>`;
+
+  const cfg = await api.getConfig();
+  document.getElementById('tog-autoserver').checked = !!cfg.autoStartServer;
+  document.getElementById('tog-autostart').checked = await api.getAutoStart();
+}
+
+async function pickBackend(){
+  const dir = await api.pickBackendDir();
+  if (dir){
+    document.getElementById('backend-dir-input').value = dir;
+    document.getElementById('backend-status').innerHTML =
+      `<span style="color:var(--accent)">✅ Saved: ${h(dir)}</span>`;
+  }
+}
+
+async function saveAutoServer(val){
+  await api.saveConfig({ autoStartServer: val });
+}
+
+// ─── License ─────────────────────────────────────────────────────────────────
 async function loadLicInfo(){
-  const lic=await api.getLicenseInfo();
-  const el=document.getElementById('lic-info');
-  if(!lic){el.innerHTML='<span style="color:var(--muted)">No license</span>';return;}
-  const rows=[
-    ['Customer',lic.customerName],['Email',lic.customerEmail],
-    ['Plan',(lic.plan||'pro').toUpperCase()],
-    ['Issued',lic.issuedAt?new Date(lic.issuedAt).toLocaleDateString():'—'],
-    ['Expires',lic.expiresAt?new Date(lic.expiresAt).toLocaleDateString():'Never (Lifetime)'],
-    ['Machine ID',currentHwid||lic.hwid],
+  if (!currentHwid) currentHwid = await api.getHwid();
+  const lic = await api.getLicenseInfo();
+  const el = document.getElementById('lic-info');
+  if (!lic){ el.innerHTML = '<span style="color:var(--muted);font-size:12px;">No license found</span>'; return; }
+  const rows = [
+    ['Customer', lic.customerName],
+    ['Email', lic.customerEmail],
+    ['Plan', (lic.plan || 'pro').toUpperCase()],
+    ['Issued', lic.issuedAt ? new Date(lic.issuedAt).toLocaleDateString() : '—'],
+    ['Expires', lic.expiresAt ? new Date(lic.expiresAt).toLocaleDateString() : '♾️ Never (Lifetime)'],
+    ['Device ID', currentHwid || lic.hwid],
   ];
-  el.innerHTML=rows.map(([l,v])=>`<div class="info-row"><span class="lbl">${h(l)}</span><span class="val" style="font-size:${l==='Machine ID'?'10px':'13px'};font-family:${l==='Machine ID'?'monospace':'inherit'}">${h(v||'—')}</span></div>`).join('');
+  el.innerHTML = rows.map(([l, v]) =>
+    `<div class="info-row">
+      <span class="lbl">${h(l)}</span>
+      <span class="val" style="${l==='Device ID'?'font-family:monospace;font-size:10px;':''}">
+        ${h(v || '—')}
+        ${l==='Device ID'?`<button class="copy-btn" style="margin-right:6px;" onclick="api.copyText('${h(v||'')}');this.textContent='✓';setTimeout(()=>this.textContent='Copy',1500)">Copy</button>`:''}
+      </span>
+    </div>`
+  ).join('');
 }
 
 async function doDeactivate(){
-  if(!confirm('Remove this license from this machine?'))return;
+  if (!confirm('Remove this license from this machine?\n\nYou will need your license key to activate again.')) return;
   await api.deactivateLicense();
-  license=null;
-  document.getElementById('screen-main').style.display='none';
+  license = null;
+  stopUptimeTimer();
+  document.getElementById('screen-main').style.display = 'none';
   await initActivation();
-  document.getElementById('screen-activate').style.display='flex';
-  document.getElementById('lic-input').value='';
+  document.getElementById('screen-activate').style.display = 'flex';
+  document.getElementById('lic-input').value = '';
+  document.getElementById('act-alert').style.display = 'none';
 }
 
-// ─── Boot ─────────────────────────────────────────────────────────────────────
+// ─── Boot ────────────────────────────────────────────────────────────────────
 init();
 </script>
 </body>
