@@ -13,6 +13,11 @@ contextBridge.exposeInMainWorld('api', {
   deactivateLicense:    ()            => ipcRenderer.invoke('deactivate-license'),
   getLicenseInfo:       ()            => ipcRenderer.invoke('get-license-info'),
 
+  // Components / environment
+  checkComponents:     () => ipcRenderer.invoke('check-components'),
+  installChrome:       () => ipcRenderer.invoke('install-chrome'),
+  openMariaDbDownload: () => ipcRenderer.invoke('open-mariadb-download'),
+
   // Server
   serverStart:  ()           => ipcRenderer.invoke('server-start'),
   serverStop:   ()           => ipcRenderer.invoke('server-stop'),
