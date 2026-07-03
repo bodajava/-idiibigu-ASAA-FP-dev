@@ -2,12 +2,8 @@
   "appId": "com.idiibi.fpa.admin",
   "productName": "idiibi License Manager",
   "copyright": "Copyright © 2026 idiibi team",
-  "extraMetadata": {
-    "main": "dist/admin-main.js"
-  },
-  "directories": {
-    "output": "C:/idiibi-release/admin"
-  },
+  "extraMetadata": { "main": "dist/admin-main.js" },
+  "directories": { "output": "release/admin" },
   "files": [
     "dist/admin-main.js",
     "dist/admin-main.js.map",
@@ -18,8 +14,15 @@
     "!node_modules/electron-builder/**/*"
   ],
   "win": {
-    "target": [
-      { "target": "portable", "arch": ["x64"] }
-    ]
+    "target": [{ "target": "nsis", "arch": ["x64"] }]
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "idiibi License Manager",
+    "runAfterFinish": true,
+    "deleteAppDataOnUninstall": false
   }
 }

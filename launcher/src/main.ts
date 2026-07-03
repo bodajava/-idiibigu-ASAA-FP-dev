@@ -11,7 +11,7 @@ import {
 } from './license-verifier';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-const APP_VERSION   = '1.1.0';
+const APP_VERSION   = '1.2.0';
 const GITHUB_REPO   = 'idiibigu/ASAA-FP-A';
 const SERVER_PORT   = 3001;
 const BACKUP_DIR    = path.join(app.getPath('documents'), 'idiibi-backups');
@@ -38,36 +38,43 @@ function saveConfig(cfg: AppConfig): void {
 
 // ─── Backend path resolution ──────────────────────────────────────────────────
 function resolveBackendDir(): string {
-  // 1. Saved config
+  // 1. Saved config (user override)
   const cfg = loadConfig();
   if (cfg.backendDir && fs.existsSync(path.join(cfg.backendDir, 'package.json'))) {
     return cfg.backendDir;
   }
 
-  // 2. When packaged: look relative to exe location
   if (app.isPackaged) {
+    const candidates: string[] = [];
+
+    // NSIS installer: backend is in resources folder next to app.asar
+    candidates.push(path.join(process.resourcesPath, 'backend'));
+
+    // Portable exe: PORTABLE_EXECUTABLE_DIR = folder of the .exe
+    if (process.env.PORTABLE_EXECUTABLE_DIR) {
+      candidates.push(path.join(process.env.PORTABLE_EXECUTABLE_DIR, 'backend'));
+    }
+
+    // Fallbacks relative to exe
     const exeDir = path.dirname(app.getPath('exe'));
-    const candidates = [
-      path.join(exeDir, '..', '..', '..', 'backend'),  // release/launcher/ → up 3
-      path.join(exeDir, '..', '..', 'backend'),
-      path.join(exeDir, '..', 'backend'),
+    candidates.push(
       path.join(exeDir, 'backend'),
-    ];
+      path.join(exeDir, '..', 'backend'),
+      path.join(exeDir, '..', '..', 'backend'),
+    );
+
     for (const c of candidates) {
       if (fs.existsSync(path.join(c, 'package.json'))) return c;
     }
   }
 
-  // 3. Dev fallback: launcher/dist/main.js → ../../backend
+  // Dev fallback
   return path.join(__dirname, '..', '..', 'backend');
 }
 
 // ─── Node executable ──────────────────────────────────────────────────────────
 function findNodeExe(): string {
-  // In dev, process.execPath IS node.exe
   if (!app.isPackaged) return process.execPath;
-
-  // In packaged app, process.execPath is the Electron exe — use system node
   try {
     const result = child_process.execSync('where node', { shell: 'cmd.exe' })
       .toString().split('\n')[0].trim();
@@ -92,7 +99,7 @@ function createWindow(): void {
     minHeight: 600,
     resizable: true,
     frame: false,
-    backgroundColor: '#0f172a',
+    backgroundColor: '#0b1120',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -199,16 +206,12 @@ function startServer(): void {
     const line = data.toString().trim();
     if (!line) return;
     sendLog(line, 'ok');
-    if (line.includes('successfully started') || line.includes('listening')) {
+    if (line.includes('successfully started') || line.includes('listening') || line.includes('Application is running')) {
       serverStartTime = Date.now();
       sendStatus(true);
       updateTrayMenu();
-
-      // Auto-open browser if configured
-      const cfg = loadConfig();
-      if (cfg.autoStartServer) {
-        shell.openExternal(`http://localhost:${SERVER_PORT}`);
-      }
+      // Open browser automatically when server is ready
+      shell.openExternal(`http://localhost:${SERVER_PORT}`);
     }
   });
 
@@ -226,21 +229,24 @@ function startServer(): void {
   });
 
   serverProcess.on('exit', (code) => {
-    sendLog(`Server stopped (exit ${code ?? '?'})`, code === 0 ? 'info' : 'err');
+    if (code !== null && code !== 0) {
+      sendLog(`Server exited with code ${code}`, 'err');
+    }
     serverProcess = null;
     serverStartTime = null;
     sendStatus(false);
     updateTrayMenu();
   });
 
-  // Optimistic UI after 3s
+  // Optimistic UI after 5s if no stdout signal received
   setTimeout(() => {
     if (serverProcess && !serverProcess.killed && !serverStartTime) {
       serverStartTime = Date.now();
       sendStatus(true);
       updateTrayMenu();
+      shell.openExternal(`http://localhost:${SERVER_PORT}`);
     }
-  }, 3000);
+  }, 5000);
 }
 
 function stopServer(): void {
@@ -254,22 +260,18 @@ function stopServer(): void {
   sendStatus(false);
 }
 
-// ─── Auto-start ───────────────────────────────────────────────────────────────
+// ─── Auto-start with Windows ─────────────────────────────────────────────────
 function setAutoStart(enable: boolean): void {
-  const key = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';
-  if (enable) {
-    const appExe = `"${app.getPath('exe')}"`;
-    child_process.execSync(`reg add "${key}" /v "idiibi FPA Launcher" /t REG_SZ /d ${appExe} /f`, { shell: 'cmd.exe' });
-  } else {
-    try { child_process.execSync(`reg delete "${key}" /v "idiibi FPA Launcher" /f`, { shell: 'cmd.exe' }); } catch {}
-  }
+  app.setLoginItemSettings({
+    openAtLogin: enable,
+    name: 'idiibi FPA Launcher',
+    // Pass --hidden so it starts minimized to tray
+    args: enable ? ['--hidden'] : [],
+  });
 }
 
 function getAutoStart(): boolean {
-  try {
-    child_process.execSync('reg query "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run" /v "idiibi FPA Launcher"', { shell: 'cmd.exe' });
-    return true;
-  } catch { return false; }
+  return app.getLoginItemSettings().openAtLogin;
 }
 
 // ─── Database ─────────────────────────────────────────────────────────────────
@@ -496,12 +498,14 @@ app.whenReady().then(() => {
   createWindow();
   createTray();
 
-  // Auto-start server if configured
+  const isHidden = process.argv.includes('--hidden');
+
   mainWindow?.webContents.on('did-finish-load', () => {
-    const cfg = loadConfig();
-    if (cfg.autoStartServer) {
-      setTimeout(() => startServer(), 1500);
-    }
+    // Auto-start server (always — server should run on launch)
+    setTimeout(() => startServer(), 1500);
+
+    // Hide window if started from login item (--hidden flag)
+    if (isHidden) mainWindow?.hide();
   });
 });
 

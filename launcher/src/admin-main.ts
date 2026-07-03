@@ -6,12 +6,27 @@ import * as crypto from 'crypto';
 // Admin tool — idiibi internal use only
 // Requires idiibi-private.pem to generate keys
 
-const PRIVATE_KEY_PATH = path.join(__dirname, '..', 'idiibi-private.pem');
+// Pem search order: appData folder → next to exe → dev root
+function findPemPath(): string {
+  const candidates = app.isPackaged
+    ? [
+        path.join(app.getPath('appData'), 'idiibi-admin', 'idiibi-private.pem'),
+        path.join(path.dirname(app.getPath('exe')), 'idiibi-private.pem'),
+      ]
+    : [path.join(__dirname, '..', 'idiibi-private.pem')];
+  return candidates.find(p => fs.existsSync(p)) ?? candidates[0];
+}
+
+const PRIVATE_KEY_PATH = findPemPath();
+const LOG_DIR  = app.isPackaged
+  ? path.join(app.getPath('appData'), 'idiibi-admin')
+  : path.join(__dirname, '..', 'tools');
+const LOG_FILE = path.join(LOG_DIR, 'issued-licenses.json');
 const PUBLIC_KEY_PEM = `-----BEGIN PUBLIC KEY-----
 MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAENdiD3kroveTwEPwJKOnxpuFW3p5B
 fk+4tQSyLoJC9SzWVY/OAdA6AqCgpBDDf+XE/ZnjvIlVCFLw+Jg/pe9yUg==
 -----END PUBLIC KEY-----`;
-const LOG_FILE = path.join(__dirname, '..', 'tools', 'issued-licenses.json');
+fs.mkdirSync(LOG_DIR, { recursive: true });
 
 let win: BrowserWindow | null = null;
 

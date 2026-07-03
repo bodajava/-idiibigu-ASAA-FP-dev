@@ -2,12 +2,8 @@
   "appId": "com.idiibi.fpa.launcher",
   "productName": "idiibi FPA Launcher",
   "copyright": "Copyright © 2026 idiibi team",
-  "extraMetadata": {
-    "main": "dist/main.js"
-  },
-  "directories": {
-    "output": "C:/idiibi-release/launcher"
-  },
+  "extraMetadata": { "main": "dist/main.js" },
+  "directories": { "output": "release/launcher" },
   "files": [
     "dist/main.js",
     "dist/main.js.map",
@@ -18,9 +14,31 @@
     "node_modules/**/*",
     "!node_modules/electron-builder/**/*"
   ],
+  "extraResources": [
+    {
+      "from": "../backend",
+      "to": "backend",
+      "filter": [
+        "dist/**",
+        "node_modules/**",
+        "package.json",
+        ".env",
+        "prisma/**",
+        "!node_modules/.cache/**",
+        "!node_modules/@types/**"
+      ]
+    }
+  ],
   "win": {
-    "target": [
-      { "target": "portable", "arch": ["x64"] }
-    ]
+    "target": [{ "target": "nsis", "arch": ["x64"] }]
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "idiibi FPA Launcher",
+    "runAfterFinish": true,
+    "deleteAppDataOnUninstall": false
   }
 }
