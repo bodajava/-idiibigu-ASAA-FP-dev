@@ -16,8 +16,24 @@
   ],
   "extraResources": [
     {
-      "from": "backend-release",
-      "to": "backend"
+      "from": "backend-release/dist",
+      "to": "backend/dist"
+    },
+    {
+      "from": "backend-release/frontend",
+      "to": "backend/frontend"
+    },
+    {
+      "from": "backend-release/prisma",
+      "to": "backend/prisma"
+    },
+    {
+      "from": "backend-release/package.json",
+      "to": "backend/package.json"
+    },
+    {
+      "from": "backend-release/node_modules",
+      "to": "backend/node_modules"
     }
   ],
   "win": {

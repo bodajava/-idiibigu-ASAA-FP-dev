@@ -178,22 +178,38 @@ function startServer(): void {
 
   sendLog('Starting server…');
 
-  // Ensure user env file exists (copy default from resources on first run)
+  // Generate env file on first run with secure random secrets
   if (!fs.existsSync(ENV_FILE)) {
-    const defaultEnv = path.join(backendDir, '.env');
-    if (fs.existsSync(defaultEnv)) {
-      fs.copyFileSync(defaultEnv, ENV_FILE);
+    const crypto = require('crypto');
+    const rand = (n: number) => crypto.randomBytes(n).toString('hex');
+
+    // Read DATABASE_URL from bundled .env if present (dev default)
+    let dbUrl = 'mysql://root:@localhost:3306/idiibi_fpa';
+    const bundledEnv = path.join(backendDir, '.env');
+    if (fs.existsSync(bundledEnv)) {
+      const m = fs.readFileSync(bundledEnv, 'utf8').match(/DATABASE_URL=([^\r\n]+)/);
+      if (m) dbUrl = m[1].trim();
     }
+
+    const envContent = [
+      `DATABASE_URL=${dbUrl}`,
+      `PORT=${SERVER_PORT}`,
+      `NODE_ENV=production`,
+      `JWT_SECRET=${rand(32)}`,
+      `JWT_REFRESH_SECRET=${rand(32)}`,
+      `ENCRYPTION_KEY=${rand(32)}`,
+      `FRONTEND_URL=http://localhost:${SERVER_PORT}`,
+    ].join('\n');
+    fs.mkdirSync(path.dirname(ENV_FILE), { recursive: true });
+    fs.writeFileSync(ENV_FILE, envContent, 'utf8');
+    sendLog('Created backend.env with secure secrets', 'ok');
   }
 
-  // Load env: user config takes priority
+  // Load env vars
   const extraEnv: Record<string, string> = {};
-  for (const envPath of [path.join(backendDir, '.env'), ENV_FILE]) {
-    if (!fs.existsSync(envPath)) continue;
-    for (const line of fs.readFileSync(envPath, 'utf8').split('\n')) {
-      const m = line.match(/^([A-Z_][A-Z0-9_]*)=(.*)$/);
-      if (m) extraEnv[m[1]] = m[2].replace(/^["']|["']$/g, '').trim();
-    }
+  for (const line of fs.readFileSync(ENV_FILE, 'utf8').split('\n')) {
+    const m = line.match(/^([A-Z_][A-Z0-9_]*)=(.*)$/);
+    if (m) extraEnv[m[1]] = m[2].replace(/^["']|["']$/g, '').trim();
   }
 
   // Set frontend path to the bundled frontend (next to backend in resources)
