@@ -16,6 +16,7 @@ const GITHUB_REPO   = 'idiibigu/ASAA-FP-A';
 const SERVER_PORT   = 3001;
 const BACKUP_DIR    = path.join(app.getPath('documents'), 'idiibi-backups');
 const CONFIG_FILE   = path.join(app.getPath('userData'), 'config.json');
+const ENV_FILE      = path.join(app.getPath('userData'), 'backend.env');
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 interface AppConfig {
@@ -177,14 +178,28 @@ function startServer(): void {
 
   sendLog('Starting server…');
 
-  // Read .env
-  const envPath = path.join(backendDir, '.env');
-  const extraEnv: Record<string, string> = {};
-  if (fs.existsSync(envPath)) {
-    for (const line of fs.readFileSync(envPath, 'utf8').split('\n')) {
-      const m = line.match(/^([A-Z0-9_]+)=(.*)$/);
-      if (m) extraEnv[m[1]] = m[2].replace(/^["']|["']$/g, '');
+  // Ensure user env file exists (copy default from resources on first run)
+  if (!fs.existsSync(ENV_FILE)) {
+    const defaultEnv = path.join(backendDir, '.env');
+    if (fs.existsSync(defaultEnv)) {
+      fs.copyFileSync(defaultEnv, ENV_FILE);
     }
+  }
+
+  // Load env: user config takes priority
+  const extraEnv: Record<string, string> = {};
+  for (const envPath of [path.join(backendDir, '.env'), ENV_FILE]) {
+    if (!fs.existsSync(envPath)) continue;
+    for (const line of fs.readFileSync(envPath, 'utf8').split('\n')) {
+      const m = line.match(/^([A-Z_][A-Z0-9_]*)=(.*)$/);
+      if (m) extraEnv[m[1]] = m[2].replace(/^["']|["']$/g, '').trim();
+    }
+  }
+
+  // Set frontend path to the bundled frontend (next to backend in resources)
+  const frontendOut = path.join(backendDir, 'frontend');
+  if (fs.existsSync(frontendOut) && !extraEnv['FRONTEND_PATH']) {
+    extraEnv['FRONTEND_PATH'] = frontendOut;
   }
 
   const nodeExe = findNodeExe();

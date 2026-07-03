@@ -115,9 +115,7 @@ public partial class SplashWindow : Window
             FileName = dbPath,
             Arguments = $"--defaults-file=\"{myIni}\" --console",
             UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true
+            CreateNoWindow = true
         };
         _dbProcess = Process.Start(psi);
         await Task.Delay(2000);
@@ -163,10 +161,13 @@ public partial class SplashWindow : Window
             Arguments = $"\"{serverPath}\"",
             UseShellExecute = false,
             CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
             WorkingDirectory = Path.Combine(baseDir, "backend")
         };
+
+        // Locate the frontend static export — either beside the exe (production) or beside backend/ (dev)
+        string frontendOut = Path.Combine(baseDir, "frontend", "out");
+        if (!Directory.Exists(frontendOut))
+            frontendOut = Path.Combine(backendWorkDir, "frontend", "out");
 
         // Write .env file to backend dir so --env-file picks it up
         string envFile = Path.Combine(backendWorkDir, ".env");
@@ -178,6 +179,7 @@ public partial class SplashWindow : Window
             JWT_REFRESH_SECRET={GetOrCreateKey("jwt_refresh.key")}
             ENCRYPTION_KEY={GetOrCreateEncryptionKey()}
             FRONTEND_URL=http://localhost:{AppPort}
+            FRONTEND_PATH={frontendOut}
             """);
 
         // Use --env-file so all env vars are loaded reliably
@@ -190,19 +192,23 @@ public partial class SplashWindow : Window
             throw new Exception("Failed to start the application server.");
     }
 
-    private async Task WaitForServer(int maxAttempts = 30)
+    private async Task WaitForServer(int maxAttempts = 60)
     {
-        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(3) };
         for (int i = 0; i < maxAttempts; i++)
         {
+            // If the node process crashed, fail fast with a useful message
+            if (_nodeProcess != null && _nodeProcess.HasExited)
+                throw new Exception($"Application server crashed (exit code {_nodeProcess.ExitCode}). Check that port {AppPort} is not in use and the database is running.");
+
             try
             {
-                var resp = await http.GetAsync($"http://localhost:{AppPort}/api/health");
+                var resp = await http.GetAsync($"http://127.0.0.1:{AppPort}/api/health");
                 if (resp.IsSuccessStatusCode) return;
             }
             catch { }
 
-            SetStatus($"Waiting for server... ({i + 1}/{maxAttempts})", 70 + (i * 25 / maxAttempts));
+            SetStatus($"Starting server... ({i + 1}/{maxAttempts})", 70 + (i * 25 / maxAttempts));
             await Task.Delay(1000);
         }
         throw new TimeoutException("Server did not start in time. Please try restarting the application.");

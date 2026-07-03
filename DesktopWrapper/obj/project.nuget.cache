@@ -1,10 +1,12 @@
 {
   "version": 2,
-  "dgSpecHash": "Bl87nSLDDdY=",
+  "dgSpecHash": "2x5CrVl1dfw=",
   "success": true,
   "projectFilePath": "F:\\idiibi fpa\\ASAA-FP-A\\DesktopWrapper\\DesktopWrapper.csproj",
   "expectedPackageFiles": [
-    "C:\\Users\\matta\\.nuget\\packages\\microsoft.web.webview2\\1.0.4022.49\\microsoft.web.webview2.1.0.4022.49.nupkg.sha512"
+    "C:\\Users\\matta\\.nuget\\packages\\hardcodet.notifyicon.wpf\\2.0.1\\hardcodet.notifyicon.wpf.2.0.1.nupkg.sha512",
+    "C:\\Users\\matta\\.nuget\\packages\\microsoft.web.webview2\\1.0.4022.49\\microsoft.web.webview2.1.0.4022.49.nupkg.sha512",
+    "C:\\Users\\matta\\.nuget\\packages\\newtonsoft.json\\13.0.3\\newtonsoft.json.13.0.3.nupkg.sha512"
   ],
   "logs": []
 }

@@ -65,3 +65,5 @@ backend/testexcel*.ts
 
 # backend import preview/result dumps
 backend/import*.json
+
+launcher/backend-release/
