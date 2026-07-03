@@ -181,6 +181,7 @@ export type TranslationKey =
   | 'common.budget'
   | 'common.cost'
   | 'common.revenue'
+  | 'common.updateAvailable'
   /* ── Status ──────────────────────────────────────────────────────────── */
   | 'status.success'
   | 'status.warning'
@@ -1785,6 +1786,7 @@ export type TranslationKey =
   | 'nav.supportCenter'
   | 'nav.helpAndSupport'
   | 'nav.contactUs'
+  | 'nav.releases'
   | 'nav.documentation'
   | 'common.openSidebar'
   | 'page.contactUs.title'
@@ -1915,7 +1917,7 @@ export type TranslationKey =
 
 export const translations: Record<Locale, Record<TranslationKey, string>> = {
   en: {
-    'app.name': 'Harvest',
+    'app.name': 'idiibi FPA pro',
     'app.tagline': 'Financial Planning & Analysis',
 
     /* Navigation */
@@ -2097,6 +2099,7 @@ export const translations: Record<Locale, Record<TranslationKey, string>> = {
     'common.budget': 'Budget',
     'common.cost': 'Cost',
     'common.revenue': 'Revenue',
+    'common.updateAvailable': 'Update Available',
 
     /* Status */
     'status.success': 'Success',
@@ -3769,6 +3772,7 @@ export const translations: Record<Locale, Record<TranslationKey, string>> = {
     'nav.supportCenter': 'Support Center',
     'nav.helpAndSupport': 'Help & Support',
     'nav.contactUs': 'Contact Us',
+    'nav.releases': 'Releases & Changelog',
     'nav.documentation': 'Documentation',
     'common.openSidebar': 'Open sidebar',
     'page.contactUs.title': 'Contact Us',
@@ -3901,7 +3905,7 @@ export const translations: Record<Locale, Record<TranslationKey, string>> = {
   },
 
   ar: {
-    'app.name': 'Harvest',
+    'app.name': 'idiibi FPA pro',
     'app.tagline': 'التخطيط والتحليل المالي',
 
     /* Navigation */
@@ -4096,6 +4100,7 @@ export const translations: Record<Locale, Record<TranslationKey, string>> = {
     'common.budget': 'الميزانية',
     'common.cost': 'التكلفة',
     'common.revenue': 'الإيرادات',
+    'common.updateAvailable': 'تحديث متاح',
 
     /* Status */
     'status.success': 'نجاح',
@@ -5755,6 +5760,7 @@ export const translations: Record<Locale, Record<TranslationKey, string>> = {
     'nav.supportCenter': 'مركز الدعم',
     'nav.helpAndSupport': 'المساعدة والدعم',
     'nav.contactUs': 'اتصل بنا',
+    'nav.releases': 'الإصدارات والتغييرات',
     'nav.documentation': 'التوثيق',
     'common.openSidebar': 'فتح القائمة الجانبية',
     'page.contactUs.title': 'اتصل بنا',

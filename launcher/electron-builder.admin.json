@@ -1,0 +1,25 @@
+{
+  "appId": "com.idiibi.fpa.admin",
+  "productName": "idiibi License Manager",
+  "copyright": "Copyright © 2026 idiibi team",
+  "extraMetadata": {
+    "main": "dist/admin-main.js"
+  },
+  "directories": {
+    "output": "C:/idiibi-release/admin"
+  },
+  "files": [
+    "dist/admin-main.js",
+    "dist/admin-main.js.map",
+    "dist/admin-preload.js",
+    "dist/admin-preload.js.map",
+    "renderer/admin.html",
+    "node_modules/**/*",
+    "!node_modules/electron-builder/**/*"
+  ],
+  "win": {
+    "target": [
+      { "target": "portable", "arch": ["x64"] }
+    ]
+  }
+}

@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>idiibi License Manager</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0f172a;--s1:#1e293b;--s2:#273449;--border:#334155;--accent:#10b981;--danger:#ef4444;--warn:#f59e0b;--purple:#818cf8;--text:#f1f5f9;--muted:#94a3b8;--r:10px;}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;overflow:hidden;user-select:none;}
+
+/* ── Titlebar ── */
+#tb{height:44px;background:#060e1a;display:flex;align-items:center;-webkit-app-region:drag;padding:0 16px;gap:12px;flex-shrink:0;border-bottom:1px solid var(--border);}
+.tb-logo{width:26px;height:26px;background:var(--accent);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:#fff;-webkit-app-region:no-drag;}
+.tb-title{font-size:13px;font-weight:700;color:var(--text);flex:1;}
+.tb-sub{font-size:11px;color:var(--muted);}
+.win-btns{display:flex;gap:6px;-webkit-app-region:no-drag;}
+.win-btns button{width:14px;height:14px;border-radius:50%;border:none;cursor:pointer;}
+.w-min{background:#f59e0b;}.w-max{background:#10b981;}.w-cls{background:#ef4444;}
+
+/* ── Layout ── */
+#layout{display:flex;flex:1;overflow:hidden;}
+
+/* ── Sidebar ── */
+#side{width:210px;background:#060e1a;border-right:1px solid var(--border);display:flex;flex-direction:column;padding:12px 0;flex-shrink:0;}
+.nav{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;font-size:13px;color:var(--muted);border-left:3px solid transparent;transition:all .12s;}
+.nav:hover{background:var(--s1);color:var(--text);}
+.nav.on{border-left-color:var(--accent);color:var(--accent);background:rgba(16,185,129,.08);}
+.nav svg{width:15px;height:15px;flex-shrink:0;}
+.side-sep{height:1px;background:var(--border);margin:8px 12px;}
+.key-status{margin:12px;padding:10px;background:var(--s1);border-radius:8px;font-size:10px;}
+.key-status .lbl{color:var(--muted);margin-bottom:4px;}
+.key-ok{color:var(--accent);font-weight:700;}
+.key-err{color:var(--danger);font-weight:700;}
+
+/* ── Content ── */
+#content{flex:1;overflow-y:auto;padding:28px;}
+.page{display:none;}
+.page.on{display:block;animation:fi .18s ease;}
+@keyframes fi{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+
+h1{font-size:20px;font-weight:700;margin-bottom:4px;}
+.sub{font-size:13px;color:var(--muted);margin-bottom:24px;}
+.card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:22px;margin-bottom:18px;}
+.card-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.card-title svg{width:13px;height:13px;}
+
+/* ── Form ── */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+.f{display:flex;flex-direction:column;gap:5px;}
+.f label{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;}
+.f input,.f select,.f textarea{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-size:13px;outline:none;transition:border .12s;font-family:inherit;}
+.f input:focus,.f select:focus,.f textarea:focus{border-color:var(--accent);}
+.f textarea{resize:vertical;height:70px;}
+.f input.mono{font-family:monospace;font-size:11px;}
+
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 18px;border-radius:8px;border:none;font-size:13px;font-weight:600;cursor:pointer;transition:all .12s;white-space:nowrap;}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+.bp{background:var(--accent);color:#fff;}.bp:hover:not(:disabled){background:#059669;}
+.bs{background:var(--s2);color:var(--text);border:1px solid var(--border);}.bs:hover:not(:disabled){background:var(--border);}
+.bd{background:var(--danger);color:#fff;}.bd:hover:not(:disabled){background:#dc2626;}
+.bw{background:var(--warn);color:#000;}.bw:hover:not(:disabled){background:#d97706;}
+.btn-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px;}
+
+/* ── Result box ── */
+.result-box{background:var(--bg);border:2px solid var(--accent);border-radius:var(--r);padding:18px;margin-top:18px;display:none;position:relative;}
+.result-box.err-box{border-color:var(--danger);}
+.result-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--accent);margin-bottom:10px;}
+.result-box.err-box .result-label{color:var(--danger);}
+.lic-key{font-family:monospace;font-size:11px;color:#6ee7b7;word-break:break-all;line-height:1.6;background:#071020;padding:12px;border-radius:6px;margin-bottom:12px;}
+.lic-info-row{display:flex;justify-content:space-between;padding:5px 0;font-size:12px;border-bottom:1px solid rgba(255,255,255,.04);}
+.lic-info-row .lk{color:var(--muted);}
+.lic-info-row .lv{font-weight:600;}
+.copy-bar{display:flex;gap:8px;margin-top:12px;}
+
+/* ── Table ── */
+.tbl-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th{text-align:left;padding:8px 10px;color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;}
+td{padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.03);vertical-align:middle;}
+tr:hover td{background:rgba(255,255,255,.02);}
+.chip{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;}
+.c-pro{background:rgba(16,185,129,.15);color:var(--accent);}
+.c-ent{background:rgba(129,140,248,.15);color:var(--purple);}
+.c-rev{background:rgba(239,68,68,.15);color:var(--danger);}
+.c-exp{background:rgba(245,158,11,.15);color:var(--warn);}
+.c-ok{background:rgba(16,185,129,.15);color:var(--accent);}
+
+/* ── Verify ── */
+.v-ok{background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.3);border-radius:var(--r);padding:16px;margin-top:14px;display:none;}
+.v-err{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.3);border-radius:var(--r);padding:16px;margin-top:14px;display:none;color:#fca5a5;font-size:13px;}
+
+/* ── Alert ── */
+.alert{padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:12px;}
+.a-ok{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3);color:#6ee7b7;}
+.a-err{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);color:#fca5a5;}
+.a-warn{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);color:#fcd34d;}
+
+/* ── Search ── */
+.search-row{display:flex;gap:10px;margin-bottom:16px;align-items:center;}
+.search-row input{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;outline:none;}
+.search-row input:focus{border-color:var(--accent);}
+.count-badge{font-size:11px;color:var(--muted);white-space:nowrap;}
+
+/* ── Spinner ── */
+.spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:sp .6s linear infinite;display:inline-block;}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ── Modal ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:100;}
+.modal{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:28px;width:420px;}
+.modal h3{font-size:17px;margin-bottom:8px;}
+.modal p{font-size:13px;color:var(--muted);margin-bottom:18px;line-height:1.5;}
+.modal input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;color:var(--text);font-size:14px;outline:none;margin-bottom:14px;}
+.modal input:focus{border-color:var(--danger);}
+.modal-btns{display:flex;gap:10px;justify-content:flex-end;}
+.confirm-word{font-family:monospace;background:rgba(239,68,68,.1);border:1px dashed var(--danger);border-radius:4px;padding:2px 8px;color:var(--danger);}
+
+.empty-state{text-align:center;padding:48px;color:var(--muted);}
+.empty-state .icon{font-size:36px;margin-bottom:12px;}
+.empty-state p{font-size:13px;}
+
+.warning-banner{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.3);border-radius:8px;padding:12px 16px;font-size:12px;color:#fcd34d;margin-bottom:20px;line-height:1.6;}
+</style>
+</head>
+<body>
+
+<!-- Titlebar -->
+<div id="tb">
+  <div class="tb-logo">i</div>
+  <span class="tb-title">idiibi License Manager</span>
+  <span class="tb-sub">— Internal Admin Tool</span>
+  <div class="win-btns">
+    <button class="w-min" onclick="admin.minimize()"></button>
+    <button class="w-max" onclick="admin.maximize()"></button>
+    <button class="w-cls" onclick="admin.close()"></button>
+  </div>
+</div>
+
+<div id="layout">
+
+  <!-- Sidebar -->
+  <div id="side">
+    <div class="nav on" data-p="generate" onclick="nav('generate')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+      Generate Key
+    </div>
+    <div class="nav" data-p="licenses" onclick="nav('licenses')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="3"/></svg>
+      All Licenses
+    </div>
+    <div class="nav" data-p="verify" onclick="nav('verify')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+      Verify Key
+    </div>
+    <div class="side-sep"></div>
+    <div class="key-status" id="key-status">
+      <div class="lbl">Private Key</div>
+      <div id="key-ok-txt">Checking…</div>
+    </div>
+    <div style="padding:12px;font-size:10px;color:var(--muted);line-height:1.6;">
+      ⚠️ Keep this tool and <code style="color:var(--warn)">idiibi-private.pem</code> confidential.<br>Never share with customers.
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div id="content">
+
+    <!-- ── GENERATE ── -->
+    <div id="pg-generate" class="page on">
+      <h1>Generate License Key</h1>
+      <p class="sub">Create a new license key locked to a specific machine</p>
+
+      <div id="gen-alert" style="display:none;"></div>
+
+      <div class="card">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Customer Info
+        </div>
+        <div class="grid2" style="margin-bottom:14px;">
+          <div class="f">
+            <label>Customer Name *</label>
+            <input id="g-name" type="text" placeholder="e.g. شركة النيل للتقنية"/>
+          </div>
+          <div class="f">
+            <label>Email</label>
+            <input id="g-email" type="email" placeholder="client@example.com"/>
+          </div>
+        </div>
+        <div class="f">
+          <label>Machine ID (HWID) * — paste from customer's launcher</label>
+          <input id="g-hwid" class="mono" placeholder="e.g. 582f9fa5-7a7d-40cb-9154-baba3a351ac9"/>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          License Settings
+        </div>
+        <div class="grid3">
+          <div class="f">
+            <label>Plan</label>
+            <select id="g-plan">
+              <option value="pro">Pro</option>
+              <option value="enterprise">Enterprise</option>
+            </select>
+          </div>
+          <div class="f">
+            <label>Expiry Date (blank = Lifetime)</label>
+            <input id="g-expires" type="date"/>
+          </div>
+          <div class="f">
+            <label>Internal Notes</label>
+            <input id="g-notes" placeholder="e.g. Annual subscription"/>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn bp" id="btn-gen" onclick="doGenerate()" style="min-width:180px;">
+        ⚡ Generate License Key
+      </button>
+
+      <!-- Result -->
+      <div class="result-box" id="gen-result">
+        <div class="result-label">✓ License Key Generated</div>
+        <div class="lic-key" id="res-key"></div>
+
+        <div id="res-info"></div>
+
+        <div class="copy-bar">
+          <button class="btn bp" id="btn-copy-key" onclick="copyKey(this)">📋 Copy Key</button>
+          <button class="btn bs" onclick="saveFile()">💾 Save as .txt</button>
+          <button class="btn bs" onclick="clearResult()">Clear</button>
+        </div>
+        <p style="font-size:11px;color:var(--muted);margin-top:10px;">Send this key to the customer. They paste it in the launcher activation screen.</p>
+      </div>
+    </div>
+
+    <!-- ── ALL LICENSES ── -->
+    <div id="pg-licenses" class="page">
+      <h1>All Licenses</h1>
+      <p class="sub">All generated license keys — stored in <code style="color:var(--warn);font-size:11px;">tools/issued-licenses.json</code></p>
+
+      <div class="search-row">
+        <input id="search-input" placeholder="Search by name, email, HWID…" oninput="filterTable()"/>
+        <span class="count-badge" id="tbl-count"></span>
+        <button class="btn bs" onclick="loadLicenses()" style="padding:8px 14px;font-size:12px;">↻ Refresh</button>
+      </div>
+
+      <div id="tbl-alert" style="display:none;margin-bottom:12px;"></div>
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div class="tbl-wrap">
+          <table id="lic-table">
+            <thead>
+              <tr>
+                <th>Customer</th>
+                <th>Email</th>
+                <th>Plan</th>
+                <th>Machine ID</th>
+                <th>Issued</th>
+                <th>Expires</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tbl-body">
+              <tr><td colspan="8" class="empty-state"><div class="icon">📋</div><p>No licenses yet</p></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── VERIFY ── -->
+    <div id="pg-verify" class="page">
+      <h1>Verify License Key</h1>
+      <p class="sub">Check if a license key is valid, authentic, and not expired</p>
+
+      <div class="card">
+        <div class="card-title">Paste License Key</div>
+        <div class="f" style="margin-bottom:14px;">
+          <textarea id="v-key" class="mono" style="height:80px;" placeholder="Paste the full license key string here…"></textarea>
+        </div>
+        <button class="btn bp" onclick="doVerify()">🔍 Verify</button>
+      </div>
+
+      <div class="v-ok" id="v-ok">
+        <div style="font-size:13px;font-weight:700;color:var(--accent);margin-bottom:12px;">✓ Valid License</div>
+        <div id="v-details"></div>
+      </div>
+      <div class="v-err" id="v-err"></div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /layout -->
+
+<!-- Revoke modal -->
+<div class="modal-overlay" id="modal-revoke" style="display:none;">
+  <div class="modal">
+    <h3>Revoke License</h3>
+    <p>This will mark the license as revoked in your local log. The customer's existing license file on their machine will still work until you regenerate it.<br><br>Type <span class="confirm-word">revoke</span> to confirm:</p>
+    <input type="text" id="revoke-input" placeholder="Type: revoke"
+      oninput="document.getElementById('btn-revoke-ok').disabled=this.value!=='revoke'"/>
+    <div class="modal-btns">
+      <button class="btn bs" onclick="hideRevoke()">Cancel</button>
+      <button class="btn bd" id="btn-revoke-ok" disabled onclick="confirmRevoke()">Revoke</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let allLicenses = [];
+let revokeHwid = null;
+let lastGenerated = null;
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+async function init() {
+  const hasKey = await admin.checkPrivateKey();
+  const el = document.getElementById('key-status');
+  document.getElementById('key-ok-txt').innerHTML = hasKey
+    ? '<span class="key-ok">✓ Found</span>'
+    : '<span class="key-err">✗ Not found</span>';
+  if (!hasKey) {
+    showAlert('gen-alert', 'idiibi-private.pem not found. Cannot generate keys from this location.', 'err');
+  }
+}
+
+// ─── Navigation ───────────────────────────────────────────────────────────────
+function nav(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('on'));
+  document.querySelectorAll('.nav').forEach(n => n.classList.remove('on'));
+  document.getElementById('pg-' + name).classList.add('on');
+  document.querySelector(`[data-p="${name}"]`).classList.add('on');
+  if (name === 'licenses') loadLicenses();
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+function h(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function showAlert(id, msg, type) {
+  const el = document.getElementById(id);
+  el.innerHTML = `<div class="alert a-${type}">${h(msg)}</div>`;
+  el.style.display = 'block';
+  if (type !== 'err') setTimeout(() => el.style.display = 'none', 6000);
+}
+function fmtDate(iso) {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' });
+}
+
+// ─── Generate ─────────────────────────────────────────────────────────────────
+async function doGenerate() {
+  const name    = document.getElementById('g-name').value.trim();
+  const email   = document.getElementById('g-email').value.trim();
+  const hwid    = document.getElementById('g-hwid').value.trim();
+  const plan    = document.getElementById('g-plan').value;
+  const expires = document.getElementById('g-expires').value || null;
+  const notes   = document.getElementById('g-notes').value.trim();
+
+  if (!name || !hwid) { showAlert('gen-alert','Customer Name and Machine ID are required','err'); return; }
+
+  const btn = document.getElementById('btn-gen');
+  btn.innerHTML = '<span class="spin"></span> Generating…'; btn.disabled = true;
+
+  const r = await admin.generateLicense({ hwid, customerName:name, customerEmail:email, plan, expiresAt:expires, notes });
+
+  btn.innerHTML = '⚡ Generate License Key'; btn.disabled = false;
+
+  if (!r.success) { showAlert('gen-alert', r.error, 'err'); return; }
+
+  lastGenerated = r;
+  document.getElementById('gen-alert').style.display = 'none';
+
+  // Show result
+  document.getElementById('res-key').textContent = r.licenseKey;
+  const p = r.payload;
+  document.getElementById('res-info').innerHTML = [
+    ['Customer', p.customerName], ['Email', p.customerEmail || '—'],
+    ['Plan', p.plan.toUpperCase()], ['Machine ID', p.hwid],
+    ['Issued', fmtDate(p.issuedAt)], ['Expires', p.expiresAt ? fmtDate(p.expiresAt) : 'Never (Lifetime)'],
+  ].map(([l,v]) => `<div class="lic-info-row"><span class="lk">${h(l)}</span><span class="lv" style="font-size:${l==='Machine ID'?'10px':'12px'};font-family:${l==='Machine ID'?'monospace':'inherit'}">${h(v)}</span></div>`).join('');
+  document.getElementById('gen-result').style.display = 'block';
+  document.getElementById('gen-result').scrollIntoView({ behavior:'smooth' });
+}
+
+async function copyKey(btn) {
+  if (!lastGenerated) return;
+  await admin.copyText(lastGenerated.licenseKey);
+  btn.textContent = '✓ Copied!';
+  setTimeout(() => btn.textContent = '📋 Copy Key', 1500);
+}
+
+async function saveFile() {
+  if (!lastGenerated) return;
+  await admin.saveLicenseFile({ licenseKey: lastGenerated.licenseKey, customerName: lastGenerated.payload.customerName });
+}
+
+function clearResult() {
+  document.getElementById('gen-result').style.display = 'none';
+  lastGenerated = null;
+  ['g-name','g-email','g-hwid','g-notes'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('g-expires').value = '';
+}
+
+// ─── Licenses table ───────────────────────────────────────────────────────────
+async function loadLicenses() {
+  allLicenses = await admin.loadLicenses();
+  renderTable(allLicenses);
+}
+
+function filterTable() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  const filtered = q
+    ? allLicenses.filter(l =>
+        (l.customerName||'').toLowerCase().includes(q) ||
+        (l.customerEmail||'').toLowerCase().includes(q) ||
+        (l.hwid||'').toLowerCase().includes(q))
+    : allLicenses;
+  renderTable(filtered);
+}
+
+function renderTable(list) {
+  document.getElementById('tbl-count').textContent = `${list.length} license${list.length!==1?'s':''}`;
+  const tbody = document.getElementById('tbl-body');
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><div class="icon">📋</div><p>No licenses found</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map((l, i) => {
+    const expired = l.expiresAt && new Date(l.expiresAt) < new Date();
+    const status = l.revoked ? '<span class="chip c-rev">Revoked</span>'
+      : expired ? '<span class="chip c-exp">Expired</span>'
+      : '<span class="chip c-ok">Active</span>';
+    const planChip = l.plan === 'enterprise'
+      ? '<span class="chip c-ent">Enterprise</span>'
+      : '<span class="chip c-pro">Pro</span>';
+    return `<tr>
+      <td style="font-weight:600;">${h(l.customerName)}</td>
+      <td style="color:var(--muted);font-size:11px;">${h(l.customerEmail||'—')}</td>
+      <td>${planChip}</td>
+      <td style="font-family:monospace;font-size:10px;color:var(--muted);">${h((l.hwid||'').slice(0,20))}…</td>
+      <td style="font-size:11px;color:var(--muted);">${fmtDate(l.issuedAt)}</td>
+      <td style="font-size:11px;">${l.expiresAt ? `<span style="color:${expired?'var(--danger)':'var(--muted)'}">${fmtDate(l.expiresAt)}</span>` : '<span style="color:var(--accent);font-size:10px;">Lifetime</span>'}</td>
+      <td>${status}</td>
+      <td>
+        <div style="display:flex;gap:6px;">
+          <button class="btn bs" style="padding:4px 8px;font-size:11px;" data-hwid="${h(l.hwid)}" onclick="copyLicKey(this)" title="Copy key">📋</button>
+          <button class="btn bs" style="padding:4px 8px;font-size:11px;" onclick="showRevoke('${h(l.hwid)}')" title="Revoke">🚫</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+async function copyLicKey(btn) {
+  const hwid = btn.getAttribute('data-hwid');
+  const lic = allLicenses.find(l => l.hwid === hwid);
+  if (!lic?.licenseKey) { showAlert('tbl-alert', 'License key not found', 'err'); return; }
+  await admin.copyText(lic.licenseKey);
+  btn.textContent = '✓';
+  setTimeout(() => btn.textContent = '📋', 1500);
+  showAlert('tbl-alert', 'License key copied to clipboard', 'ok');
+}
+
+// ─── Revoke ───────────────────────────────────────────────────────────────────
+function showRevoke(hwid) {
+  revokeHwid = hwid;
+  document.getElementById('revoke-input').value = '';
+  document.getElementById('btn-revoke-ok').disabled = true;
+  document.getElementById('modal-revoke').style.display = 'flex';
+}
+function hideRevoke() { document.getElementById('modal-revoke').style.display = 'none'; }
+async function confirmRevoke() {
+  if (!revokeHwid) return;
+  await admin.revokeLicense(revokeHwid);
+  hideRevoke();
+  await loadLicenses();
+  showAlert('tbl-alert', 'License revoked in local log', 'warn');
+}
+
+// ─── Verify ───────────────────────────────────────────────────────────────────
+async function doVerify() {
+  const key = document.getElementById('v-key').value.trim();
+  if (!key) return;
+  const r = await admin.verifyLicense(key);
+  document.getElementById('v-ok').style.display = 'none';
+  document.getElementById('v-err').style.display = 'none';
+
+  if (!r.valid) {
+    document.getElementById('v-err').style.display = 'block';
+    document.getElementById('v-err').innerHTML = `❌ <strong>Invalid License</strong><br>${h(r.error||'Unknown error')}`;
+    return;
+  }
+
+  const p = r.payload;
+  const expired = p.expiresAt && new Date(p.expiresAt) < new Date();
+  document.getElementById('v-ok').style.display = 'block';
+  document.getElementById('v-details').innerHTML = [
+    ['Customer',  p.customerName],
+    ['Email',     p.customerEmail || '—'],
+    ['Plan',      (p.plan||'pro').toUpperCase()],
+    ['Machine ID',p.hwid],
+    ['Issued',    fmtDate(p.issuedAt)],
+    ['Expires',   p.expiresAt ? (expired ? `⚠️ EXPIRED (${fmtDate(p.expiresAt)})` : fmtDate(p.expiresAt)) : 'Lifetime'],
+    ['Signature', '✓ Valid'],
+  ].map(([l,v]) => `<div class="lic-info-row">
+    <span class="lk">${h(l)}</span>
+    <span class="lv" style="font-size:${l==='Machine ID'?'10px':'12px'};font-family:${l==='Machine ID'?'monospace':'inherit'};color:${l==='Expires'&&expired?'var(--danger)':'inherit'}">${h(v)}</span>
+  </div>`).join('');
+}
+
+init();
+</script>
+</body>
+</html>

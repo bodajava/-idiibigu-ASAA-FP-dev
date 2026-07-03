@@ -1,0 +1,28 @@
+{
+  "name": "idiibi-fpa-launcher",
+  "version": "1.0.0",
+  "description": "idiibi FPA pro — Launcher & License Manager",
+  "main": "dist/main.js",
+  "private": true,
+  "scripts": {
+    "dev":         "tsc && electron dist/main.js",
+    "admin":       "tsc && electron dist/admin-main.js",
+    "build":       "tsc",
+    "dist:launcher": "npm run build && electron-builder --config electron-builder.launcher.json",
+    "dist:admin":    "npm run build && electron-builder --config electron-builder.admin.json",
+    "dist:all":      "npm run dist:launcher && npm run dist:admin"
+  },
+  "keywords": [],
+  "author": "idiibi team",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "electron": "^36.4.0",
+    "electron-builder": "^26.15.3",
+    "typescript": "^5.0.0"
+  },
+  "dependencies": {
+    "axios": "^1.18.1",
+    "node-machine-id": "^1.1.12"
+  }
+}

@@ -21,16 +21,16 @@ const cairo = Cairo({
 
 export const metadata: Metadata = {
   title: {
-    default: 'Harvest — Financial Planning & Analysis',
-    template: '%s | Harvest',
+    default: 'idiibi FPA pro — Financial Planning & Analysis',
+    template: '%s | idiibi FPA pro',
   },
   description:
-    'Enterprise Financial Planning & Analysis platform for budgeting, forecasting, and reporting.',
+    'idiibi FPA pro — Enterprise Financial Planning & Analysis platform for budgeting, forecasting, and reporting.',
   robots: { index: false, follow: false },
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
-    title: 'Harvest',
+    title: 'idiibi FPA pro',
     statusBarStyle: 'black-translucent',
   },
   icons: {

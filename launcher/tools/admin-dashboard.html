@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>idiibi License Admin</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f172a;color:#f1f5f9;min-height:100vh;padding:32px;}
+:root{--accent:#10b981;--danger:#ef4444;--warn:#f59e0b;--surface:#1e293b;--border:#334155;--muted:#94a3b8;}
+h1{font-size:22px;font-weight:700;margin-bottom:4px;}
+.sub{font-size:13px;color:var(--muted);margin-bottom:28px;}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;background:rgba(16,185,129,.15);color:var(--accent);border:1px solid rgba(16,185,129,.3);}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px;margin-bottom:20px;}
+.card-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:16px;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.field{display:flex;flex-direction:column;gap:5px;}
+.field label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;}
+.field input,.field select{background:#0a1120;border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:#f1f5f9;font-size:13px;outline:none;transition:border .15s;}
+.field input:focus,.field select:focus{border-color:var(--accent);}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:10px 20px;border-radius:8px;border:none;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;}
+.btn-primary{background:var(--accent);color:#fff;}.btn-primary:hover{background:#059669;}
+.btn-danger{background:var(--danger);color:#fff;}.btn-danger:hover{background:#dc2626;}
+.btn-secondary{background:#273449;color:#f1f5f9;border:1px solid var(--border);}.btn-secondary:hover{background:var(--border);}
+.lic-output{background:#0a1120;border:1px solid var(--border);border-radius:8px;padding:14px;font-family:monospace;font-size:11px;color:#6ee7b7;word-break:break-all;margin-top:14px;display:none;position:relative;}
+.copy-float{position:absolute;top:8px;right:8px;padding:4px 10px;font-size:11px;background:#273449;border:1px solid var(--border);border-radius:6px;color:var(--muted);cursor:pointer;}
+.copy-float:hover{color:#f1f5f9;}
+.alert{padding:10px 14px;border-radius:8px;font-size:13px;margin-top:12px;}
+.alert-ok{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3);color:#6ee7b7;}
+.alert-err{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);color:#fca5a5;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th{text-align:left;padding:8px 10px;color:var(--muted);font-weight:700;font-size:10px;text-transform:uppercase;border-bottom:1px solid var(--border);}
+td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:middle;}
+tr:hover td{background:rgba(255,255,255,.02);}
+.chip{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;}
+.chip-pro{background:rgba(16,185,129,.15);color:var(--accent);}
+.chip-ent{background:rgba(99,102,241,.15);color:#a5b4fc;}
+.chip-exp{background:rgba(245,158,11,.15);color:#fcd34d;}
+.mono{font-family:monospace;font-size:10px;}
+.warn-box{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);border-radius:8px;padding:12px 16px;font-size:12px;color:#fcd34d;margin-bottom:20px;line-height:1.6;}
+</style>
+</head>
+<body>
+
+<div style="max-width:900px;margin:0 auto;">
+
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;">
+    <div style="width:40px;height:40px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#fff;">i</div>
+    <div>
+      <h1>idiibi License Admin</h1>
+      <p class="sub" style="margin-bottom:0;">Internal tool — idiibi team only</p>
+    </div>
+    <span class="badge" style="margin-left:auto;">ADMIN</span>
+  </div>
+
+  <div class="warn-box" style="margin-top:20px;">
+    ⚠️ <strong>KEEP CONFIDENTIAL</strong> — This tool and <code>idiibi-private.pem</code> must never leave idiibi machines. The private key signs all licenses and cannot be revoked if compromised.
+  </div>
+
+  <!-- Generate -->
+  <div class="card">
+    <div class="card-title">Generate New License Key</div>
+
+    <div class="grid2" style="margin-bottom:14px;">
+      <div class="field">
+        <label>Customer Name *</label>
+        <input type="text" id="f-name" placeholder="e.g. شركة النيل للتقنية"/>
+      </div>
+      <div class="field">
+        <label>Customer Email</label>
+        <input type="email" id="f-email" placeholder="client@example.com"/>
+      </div>
+      <div class="field">
+        <label>Machine ID (HWID) *</label>
+        <input type="text" id="f-hwid" placeholder="Paste the HWID from the customer's machine" style="font-family:monospace;font-size:12px;"/>
+      </div>
+      <div class="field">
+        <label>Plan</label>
+        <select id="f-plan">
+          <option value="pro">Pro</option>
+          <option value="enterprise">Enterprise</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Expiry Date (blank = lifetime)</label>
+        <input type="date" id="f-expires"/>
+      </div>
+      <div class="field">
+        <label>Notes (internal)</label>
+        <input type="text" id="f-notes" placeholder="Optional internal notes"/>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="generate()">⚡ Generate License Key</button>
+
+    <div id="gen-alert" style="display:none;"></div>
+
+    <div class="lic-output" id="lic-out">
+      <button class="copy-float" onclick="copyLic()">Copy</button>
+      <div id="lic-text"></div>
+    </div>
+  </div>
+
+  <!-- Verify -->
+  <div class="card">
+    <div class="card-title">Verify a License Key</div>
+    <div class="field" style="margin-bottom:12px;">
+      <label>License Key to verify</label>
+      <input type="text" id="v-lic" placeholder="Paste license key…" style="font-family:monospace;font-size:11px;"/>
+    </div>
+    <div class="field" style="margin-bottom:12px;">
+      <label>Expected HWID (optional — leave blank to skip HWID check)</label>
+      <input type="text" id="v-hwid" placeholder="Machine HWID" style="font-family:monospace;font-size:11px;"/>
+    </div>
+    <button class="btn btn-secondary" onclick="verify()">🔍 Verify</button>
+    <div id="v-result" style="margin-top:12px;"></div>
+  </div>
+
+  <!-- Issued licenses -->
+  <div class="card">
+    <div class="card-title">Issued Licenses <span id="lic-count" style="color:var(--muted);font-weight:400;"></span></div>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:14px;">
+      Loaded from <code>tools/issued-licenses.json</code> — generated by the CLI tool.
+    </p>
+    <div id="lic-table"><span style="font-size:12px;color:var(--muted);">Load the file below to view issued licenses.</span></div>
+    <div style="margin-top:14px;">
+      <input type="file" id="json-file" accept=".json" onchange="loadJson(this)" style="font-size:12px;color:var(--muted);"/>
+    </div>
+  </div>
+
+  <!-- Instructions -->
+  <div class="card">
+    <div class="card-title">How to Generate Keys (CLI)</div>
+    <pre style="background:#0a1120;border:1px solid var(--border);border-radius:8px;padding:14px;font-size:12px;color:#94a3b8;overflow-x:auto;line-height:1.7;">
+# 1. Customer opens launcher and sends you their Device ID (HWID)
+
+# 2. Run this from launcher/ directory:
+node tools/generate-license.js \
+  --hwid &lt;customer-hwid&gt; \
+  --name "Customer Company Name" \
+  --email "customer@example.com" \
+  --plan pro \
+  [--expires 2027-12-31]
+
+# 3. Copy the generated license string and send it to the customer
+# 4. Customer pastes it in the launcher activation screen</pre>
+  </div>
+
+</div>
+
+<script>
+// ─── Embedded public key for verify ──────────────────────────────────────────
+// We use the Web Crypto API for browser-side verification
+const PUBLIC_KEY_JWK = null; // set below after import
+
+// ─── Generate (calls CLI output simulation — in browser we just format) ───────
+// Real generation must be done via CLI (needs private key on disk).
+// This browser tool shows instructions + can verify + manage the JSON log.
+
+function generate(){
+  const name   = document.getElementById('f-name').value.trim();
+  const hwid   = document.getElementById('f-hwid').value.trim();
+  const email  = document.getElementById('f-email').value.trim();
+  const plan   = document.getElementById('f-plan').value;
+  const exp    = document.getElementById('f-expires').value;
+  const notes  = document.getElementById('f-notes').value.trim();
+
+  if(!name||!hwid){
+    showGenAlert('Customer Name and Machine ID are required.','err');
+    return;
+  }
+
+  const cmd = [
+    `node tools/generate-license.js`,
+    `  --hwid "${hwid}"`,
+    `  --name "${name}"`,
+    name&&email ? `  --email "${email}"` : '',
+    `  --plan ${plan}`,
+    exp ? `  --expires ${exp}` : '',
+  ].filter(Boolean).join(' \\\n');
+
+  document.getElementById('lic-text').textContent = cmd;
+  document.getElementById('lic-out').style.display='block';
+  showGenAlert('Run the command above in your terminal (in the launcher/ directory) to generate the license key.','ok');
+}
+
+function copyLic(){
+  const t=document.getElementById('lic-text').textContent;
+  navigator.clipboard.writeText(t).then(()=>{
+    const b=document.querySelector('.copy-float');
+    b.textContent='Copied!';setTimeout(()=>b.textContent='Copy',1500);
+  });
+}
+
+function showGenAlert(msg,type){
+  const el=document.getElementById('gen-alert');
+  el.innerHTML=`<div class="alert alert-${type==='ok'?'ok':'err'}">${msg}</div>`;
+  el.style.display='block';
+}
+
+// ─── Verify (browser-side ECDSA verification) ─────────────────────────────────
+const PEM_PUB = `-----BEGIN PUBLIC KEY-----
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAENdiD3kroveTwEPwJKOnxpuFW3p5B
+fk+4tQSyLoJC9SzWVY/OAdA6AqCgpBDDf+XE/ZnjvIlVCFLw+Jg/pe9yUg==
+-----END PUBLIC KEY-----`;
+
+function pemToArrayBuffer(pem){
+  const b64=pem.replace(/-----[^-]+-----/g,'').replace(/\s/g,'');
+  const bin=atob(b64);
+  const buf=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
+  return buf.buffer;
+}
+
+async function verify(){
+  const licStr = document.getElementById('v-lic').value.trim();
+  const hwid   = document.getElementById('v-hwid').value.trim();
+  const el = document.getElementById('v-result');
+
+  if(!licStr){el.innerHTML='<div class="alert alert-err">Paste a license key first</div>';return;}
+
+  try {
+    const parts=licStr.split('.');
+    if(parts.length!==2)throw new Error('Invalid format (expected payload.signature)');
+
+    const [payloadB64,sigB64]=parts;
+
+    // Import public key
+    const pubKey=await crypto.subtle.importKey(
+      'spki', pemToArrayBuffer(PEM_PUB),
+      {name:'ECDSA',namedCurve:'P-256'}, false, ['verify']
+    );
+
+    // Verify signature
+    const sigBytes=Uint8Array.from(atob(sigB64.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+    const msgBytes=new TextEncoder().encode(payloadB64);
+    const valid=await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},pubKey,sigBytes,msgBytes);
+
+    if(!valid){el.innerHTML='<div class="alert alert-err">❌ Invalid signature — license tampered or forged</div>';return;}
+
+    const payload=JSON.parse(atob(payloadB64.replace(/-/g,'+').replace(/_/g,'/')));
+
+    // HWID check
+    if(hwid && payload.hwid!==hwid){
+      el.innerHTML=`<div class="alert alert-err">❌ HWID mismatch — license is for: <code>${payload.hwid}</code></div>`;return;
+    }
+
+    // Expiry check
+    let expStatus='<span style="color:#6ee7b7">Lifetime</span>';
+    if(payload.expiresAt){
+      const expired=new Date(payload.expiresAt)<new Date();
+      expStatus=expired
+        ?`<span style="color:var(--danger)">EXPIRED (${payload.expiresAt.slice(0,10)})</span>`
+        :`<span style="color:var(--accent)">${payload.expiresAt.slice(0,10)}</span>`;
+    }
+
+    el.innerHTML=`<div class="alert alert-ok">
+      ✅ <strong>Valid license</strong><br><br>
+      <table style="width:100%;font-size:12px;">
+        <tr><td style="color:var(--muted);padding:3px 0;">Customer</td><td>${payload.customerName}</td></tr>
+        <tr><td style="color:var(--muted);padding:3px 0;">Email</td><td>${payload.customerEmail||'—'}</td></tr>
+        <tr><td style="color:var(--muted);padding:3px 0;">Plan</td><td>${(payload.plan||'pro').toUpperCase()}</td></tr>
+        <tr><td style="color:var(--muted);padding:3px 0;">Machine ID</td><td style="font-family:monospace;font-size:10px;">${payload.hwid}</td></tr>
+        <tr><td style="color:var(--muted);padding:3px 0;">Issued</td><td>${payload.issuedAt.slice(0,10)}</td></tr>
+        <tr><td style="color:var(--muted);padding:3px 0;">Expires</td><td>${expStatus}</td></tr>
+      </table>
+    </div>`;
+  } catch(e){
+    el.innerHTML=`<div class="alert alert-err">❌ Error: ${e.message}</div>`;
+  }
+}
+
+// ─── Load JSON log ────────────────────────────────────────────────────────────
+function loadJson(input){
+  const file=input.files[0];
+  if(!file)return;
+  const r=new FileReader();
+  r.onload=e=>{
+    try{
+      const data=JSON.parse(e.target.result);
+      renderTable(data);
+    } catch{alert('Invalid JSON file');}
+  };
+  r.readAsText(file);
+}
+
+function renderTable(data){
+  if(!data.length){document.getElementById('lic-table').innerHTML='<span style="font-size:12px;color:var(--muted);">No licenses issued yet</span>';return;}
+  document.getElementById('lic-count').textContent=`(${data.length} total)`;
+  const rows=data.map(l=>`
+    <tr>
+      <td>${l.customerName}</td>
+      <td>${l.customerEmail||'—'}</td>
+      <td><span class="chip chip-${l.plan==='enterprise'?'ent':'pro'}">${(l.plan||'pro').toUpperCase()}</span></td>
+      <td class="mono">${(l.hwid||'').slice(0,16)}…</td>
+      <td>${l.issuedAt?l.issuedAt.slice(0,10):'—'}</td>
+      <td>${l.expiresAt?`<span class="chip chip-exp">${l.expiresAt.slice(0,10)}</span>`:'Lifetime'}</td>
+      <td>${l.generatedAt?l.generatedAt.slice(0,10):'—'}</td>
+    </tr>`).join('');
+  document.getElementById('lic-table').innerHTML=`
+    <table>
+      <thead><tr>
+        <th>Customer</th><th>Email</th><th>Plan</th><th>Machine ID</th>
+        <th>Issue Date</th><th>Expires</th><th>Generated</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+</script>
+</body>
+</html>

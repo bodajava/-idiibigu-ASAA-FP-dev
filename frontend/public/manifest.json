@@ -1,7 +1,7 @@
 {
-  "name": "Harvest",
-  "short_name": "Harvest",
-  "description": "Enterprise Financial Planning & Analysis platform",
+  "name": "idiibi FPA pro",
+  "short_name": "idiibi FPA",
+  "description": "idiibi FPA pro — Enterprise Financial Planning & Analysis",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

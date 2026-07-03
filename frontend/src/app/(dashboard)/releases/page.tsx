@@ -1,0 +1,219 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { GitBranch, ExternalLink, Download, Tag, Calendar, CheckCircle, Wrench, Zap } from 'lucide-react';
+import { APP_VERSION, fetchAllReleases, parseReleaseBody } from '@/hooks/use-update-check';
+import type { GitHubRelease } from '@/hooks/use-update-check';
+import { useI18n } from '@/lib/i18n/i18n-context';
+
+const LOCAL_RELEASES: GitHubRelease[] = [
+  {
+    id: 1,
+    tag_name: 'v1.0.0',
+    name: 'idiibi FPA pro v1.0.0 — Initial Release',
+    body: `## What's New\n- Full Financial Planning & Analysis platform\n- Budget management with multi-cycle support\n- Forecast management with scenario modeling\n- Variance analysis and year-over-year comparison\n- Multi-tenant architecture with company switching\n- Production planning and headcount management\n- Excel import for actuals and exchange rates\n- Comprehensive master data management\n- Notification rules and audit logs\n- Arabic & English interface with RTL support\n- Dark mode support\n## Bug Fixes\n- Initial stable release`,
+    published_at: '2026-07-02T00:00:00Z',
+    html_url: 'https://github.com/idiibigu/ASAA-FP-A/releases/tag/v1.0.0',
+    prerelease: false,
+    draft: false,
+    assets: [],
+  },
+];
+
+function formatDate(iso: string, locale: string): string {
+  return new Date(iso).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US', {
+    year: 'numeric', month: 'long', day: 'numeric',
+  });
+}
+
+function isCurrentVersion(tag: string): boolean {
+  return tag.replace(/^v/, '') === APP_VERSION;
+}
+
+export default function ReleasesPage() {
+  const { locale } = useI18n();
+  const [releases, setReleases] = useState<GitHubRelease[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    void (async () => {
+      const remote = await fetchAllReleases();
+      setReleases(remote.length > 0 ? remote : LOCAL_RELEASES);
+      setLoading(false);
+    })();
+  }, []);
+
+  const displayed = releases.filter((r) => !r.draft);
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-8 p-6">
+      {/* Header */}
+      <div className="flex items-center gap-3">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 shadow-sm">
+          <GitBranch className="h-5 w-5 text-white" />
+        </div>
+        <div>
+          <h1 className="text-xl font-bold text-foreground">Releases & Changelog</h1>
+          <p className="text-sm text-muted-foreground">idiibi FPA pro — version history</p>
+        </div>
+      </div>
+
+      {/* Current version chip */}
+      <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 dark:border-emerald-800 dark:bg-emerald-900/20">
+        <Tag className="h-4 w-4 text-emerald-600" />
+        <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+          Current version: v{APP_VERSION}
+        </span>
+      </div>
+
+      {loading ? (
+        <div className="space-y-4">
+          {[1, 2].map((i) => (
+            <div key={i} className="h-40 animate-pulse rounded-2xl bg-muted" />
+          ))}
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {displayed.map((release) => {
+            const parsed = parseReleaseBody(release.body ?? '');
+            const isCurrent = isCurrentVersion(release.tag_name);
+
+            return (
+              <article
+                key={release.id}
+                className={`rounded-2xl border bg-card p-6 shadow-sm transition-shadow hover:shadow-md ${
+                  isCurrent ? 'border-emerald-300 dark:border-emerald-700' : 'border-border'
+                }`}
+              >
+                {/* Release header */}
+                <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className={`rounded-lg px-2.5 py-1 text-xs font-bold ${
+                      isCurrent
+                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400'
+                        : 'bg-secondary text-secondary-foreground'
+                    }`}>
+                      {release.tag_name}
+                    </span>
+                    {isCurrent && (
+                      <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                        CURRENT
+                      </span>
+                    )}
+                    {release.prerelease && (
+                      <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-orange-700">
+                        PRE-RELEASE
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <Calendar className="h-3.5 w-3.5" />
+                      {formatDate(release.published_at, locale)}
+                    </span>
+                    <a
+                      href={release.html_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-1 text-xs font-medium text-emerald-600 hover:underline"
+                    >
+                      GitHub <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </div>
+                </div>
+
+                <h2 className="mb-4 text-base font-semibold text-card-foreground">
+                  {release.name || release.tag_name}
+                </h2>
+
+                {/* Categorised items */}
+                <div className="space-y-3">
+                  {parsed.features.length > 0 && (
+                    <section>
+                      <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-emerald-600">
+                        <Zap className="h-3.5 w-3.5" /> New Features
+                      </div>
+                      <ul className="space-y-1">
+                        {parsed.features.map((item, i) => (
+                          <li key={i} className="flex items-start gap-2 text-sm text-card-foreground">
+                            <CheckCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                            {item}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+
+                  {parsed.fixes.length > 0 && (
+                    <section>
+                      <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-red-500">
+                        <Wrench className="h-3.5 w-3.5" /> Bug Fixes
+                      </div>
+                      <ul className="space-y-1">
+                        {parsed.fixes.map((item, i) => (
+                          <li key={i} className="flex items-start gap-2 text-sm text-card-foreground">
+                            <Wrench className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-400" />
+                            {item}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+
+                  {parsed.improvements.length > 0 && (
+                    <section>
+                      <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-blue-500">
+                        <Zap className="h-3.5 w-3.5" /> Improvements
+                      </div>
+                      <ul className="space-y-1">
+                        {parsed.improvements.map((item, i) => (
+                          <li key={i} className="flex items-start gap-2 text-sm text-card-foreground">
+                            <CheckCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-400" />
+                            {item}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+
+                  {parsed.other.length > 0 && (
+                    <ul className="space-y-1">
+                      {parsed.other.map((item, i) => (
+                        <li key={i} className="flex items-start gap-2 text-sm text-card-foreground">
+                          <CheckCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {release.assets.length > 0 && (
+                    <section className="mt-3 border-t border-border pt-3">
+                      <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">Downloads</p>
+                      {release.assets.map((asset) => (
+                        <a
+                          key={asset.name}
+                          href={asset.browser_download_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-2 text-xs text-emerald-600 hover:underline"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          {asset.name} ({(asset.size / 1024 / 1024).toFixed(1)} MB)
+                        </a>
+                      ))}
+                    </section>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      <p className="text-center text-xs text-muted-foreground">
+        created by idiibi team &bull; 2026
+      </p>
+    </div>
+  );
+}

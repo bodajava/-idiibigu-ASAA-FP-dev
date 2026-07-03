@@ -27,6 +27,7 @@ import {
   UserCog,
   LifeBuoy,
   MessageCircle,
+  GitBranch,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { useAuth } from '@/lib/auth-context';
@@ -118,6 +119,7 @@ const NAV: NavGroup[] = [
     tKey: 'nav.supportCenter',
     items: [
       { tKey: 'nav.contactUs', href: '/contact', icon: MessageCircle },
+      { tKey: 'nav.releases', href: '/releases', icon: GitBranch },
     ],
   },
 ];
@@ -164,10 +166,10 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-border px-5">
           <Link href="/dashboard" className="flex items-center gap-2.5">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-sm font-bold text-white shadow-sm">
-              H
+              i
             </span>
             <span className="text-sm font-semibold text-card-foreground">
-              Harvest
+              idiibi FPA pro
             </span>
           </Link>
           <button
@@ -254,6 +256,13 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             </div>
           ))}
         </nav>
+
+        {/* Version footer */}
+        <div className="px-4 pb-1 pt-2 text-center">
+          <p className="text-[9px] text-muted-foreground/60 leading-relaxed">
+            v{process.env.NEXT_PUBLIC_APP_VERSION ?? '1.0.0'} &bull; idiibi team &bull; 2026
+          </p>
+        </div>
 
         {/* User footer */}
         <div className="border-t border-border p-4">

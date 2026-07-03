@@ -16,6 +16,11 @@ export class ContactDto {
   @IsEmail()
   email!: string;
 
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  phone?: string;
+
   @IsNotEmpty()
   @IsString()
   @MaxLength(100)
@@ -28,7 +33,7 @@ export class ContactDto {
 
   @IsNotEmpty()
   @IsString()
-  @MaxLength(5000)
+  @MaxLength(10000)
   message!: string;
 
   @IsOptional()
@@ -38,6 +43,34 @@ export class ContactDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(100)
+  anyDeskId?: string;
+
+  @IsOptional()
+  @IsString()
   @MaxLength(200)
   sourcePage?: string;
+
+  @IsOptional()
+  @IsString()
+  deviceInfo?: string;
+
+  @IsOptional()
+  @IsString()
+  appErrors?: string;
+
+  // base64 encoded attachment (image or video, max ~10MB)
+  @IsOptional()
+  @IsString()
+  attachmentBase64?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(260)
+  attachmentName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  attachmentMime?: string;
 }

@@ -1,0 +1,26 @@
+{
+  "appId": "com.idiibi.fpa.launcher",
+  "productName": "idiibi FPA Launcher",
+  "copyright": "Copyright © 2026 idiibi team",
+  "extraMetadata": {
+    "main": "dist/main.js"
+  },
+  "directories": {
+    "output": "C:/idiibi-release/launcher"
+  },
+  "files": [
+    "dist/main.js",
+    "dist/main.js.map",
+    "dist/preload.js",
+    "dist/preload.js.map",
+    "dist/license-verifier.js",
+    "renderer/index.html",
+    "node_modules/**/*",
+    "!node_modules/electron-builder/**/*"
+  ],
+  "win": {
+    "target": [
+      { "target": "portable", "arch": ["x64"] }
+    ]
+  }
+}

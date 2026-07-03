@@ -57,7 +57,7 @@ export default function LoginPage() {
       {/* Logo area */}
       <div className="mb-8 flex flex-col items-center gap-2 text-center">
         <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-xl font-bold text-primary-foreground shadow-sm">
-          A
+          i
         </span>
         <h1 className="text-xl font-semibold text-card-foreground">
           {t('app.name')}

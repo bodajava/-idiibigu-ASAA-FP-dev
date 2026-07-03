@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Bell, Menu, Search, Check, ExternalLink, Moon, Sun, Globe } from 'lucide-react';
+import { Bell, Menu, Search, Check, ExternalLink, Moon, Sun, Globe, Download } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { cn } from '@/lib/utils/cn';
 import { apiGet, apiPatch } from '@/lib/api';
 import { useI18n } from '@/lib/i18n/i18n-context';
 import { translateNotificationTitle, translateNotificationBody } from '@/lib/i18n/display-values';
 import { useTheme } from '@/lib/theme/theme-context';
+import { useUpdateCheck } from '@/hooks/use-update-check';
 import type { Notification, PaginatedResponse } from '@/types/api';
 import type { TranslationKey } from '@/lib/i18n/translations';
 import Link from 'next/link';
@@ -21,6 +22,7 @@ export function Topbar({ onMenuClick, className }: TopbarProps) {
   const { user, activeCompanyId } = useAuth();
   const { t, locale, setLocale } = useI18n();
   const { theme, setTheme, resolvedTheme } = useTheme();
+  const { updateInfo, dismissed, dismiss } = useUpdateCheck();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
@@ -119,6 +121,28 @@ export function Topbar({ onMenuClick, className }: TopbarProps) {
       <div className="flex-1" aria-hidden="true" />
 
       <div className="flex items-center gap-1">
+        {/* Update available badge */}
+        {updateInfo?.available && !dismissed && (
+          <div className="flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 dark:border-emerald-700 dark:bg-emerald-900/30">
+            <Download className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+            <a
+              href={updateInfo.releaseUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+            >
+              v{updateInfo.version} {t('common.updateAvailable' as TranslationKey)}
+            </a>
+            <button
+              onClick={dismiss}
+              className="ml-1 text-[10px] text-emerald-500 hover:text-emerald-700 cursor-pointer"
+              aria-label="Dismiss"
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
         {/* Language switcher */}
         <div className="relative" ref={langRef}>
           <button
