@@ -41,8 +41,13 @@ contextBridge.exposeInMainWorld('api', {
   dbExport:     () => ipcRenderer.invoke('db-export'),
   dbRestore:    () => ipcRenderer.invoke('db-restore'),
   dbDelete:     () => ipcRenderer.invoke('db-delete'),
+  dbRepair:     () => ipcRenderer.invoke('db-repair'),
+  dbOptimize:   () => ipcRenderer.invoke('db-optimize'),
   listBackups:  () => ipcRenderer.invoke('list-backups'),
   openBackupDir:() => ipcRenderer.invoke('open-backup-dir'),
+  deleteBackup:  (n: string) => ipcRenderer.invoke('delete-backup', n),
+  restoreBackup: (n: string) => ipcRenderer.invoke('restore-backup', n),
+  backupNowAuto: ()          => ipcRenderer.invoke('backup-now-auto'),
 
   // Config & paths
   getConfig:      ()        => ipcRenderer.invoke('get-config'),

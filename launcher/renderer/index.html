@@ -529,8 +529,17 @@ textarea#lic-input:focus{border-color:var(--accent)}
       </div>
 
       <div class="card">
+        <div class="card-label">Maintenance</div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" id="btn-repair" onclick="dbRepair()">🔧 Check &amp; Repair Tables</button>
+          <button class="btn btn-ghost" id="btn-optimize" onclick="dbOptimize()">⚡ Optimize Tables</button>
+        </div>
+        <div id="repair-out" style="display:none;margin-top:12px;background:#070d1a;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-family:Consolas,monospace;font-size:11px;color:var(--muted2);max-height:140px;overflow-y:auto;user-select:text"></div>
+      </div>
+
+      <div class="card">
         <div class="log-head">
-          <div class="card-label" style="margin:0">Recent Backups</div>
+          <div class="card-label" style="margin:0">Backups Manager</div>
           <button class="btn btn-ghost btn-sm" onclick="api.openBackupDir()">Open Folder</button>
         </div>
         <div class="bk-list" id="bk-list"><div class="bk-empty">Loading…</div></div>
@@ -591,10 +600,53 @@ textarea#lic-input:focus{border-color:var(--accent)}
       </div>
 
       <div class="card">
+        <div class="card-label">Automatic Backups</div>
+        <div class="set-row">
+          <div class="set-info">
+            <div class="sn">Backup on every launch</div>
+            <div class="sd">Take a database backup automatically each time the server starts</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="tgl-bk-start" onchange="saveBackupCfg()">
+            <span class="tslider"></span>
+          </label>
+        </div>
+        <div class="set-row">
+          <div class="set-info">
+            <div class="sn">Daily backup</div>
+            <div class="sd">Take an additional backup every 24 hours while running</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="tgl-bk-daily" onchange="saveBackupCfg()">
+            <span class="tslider"></span>
+          </label>
+        </div>
+        <div class="set-row">
+          <div class="set-info">
+            <div class="sn">Backups to keep</div>
+            <div class="sd">Older backups beyond this number are deleted automatically</div>
+          </div>
+          <select id="sel-bk-keep" onchange="saveBackupCfg()" class="btn btn-ghost btn-sm" style="min-width:90px">
+            <option value="10">10</option>
+            <option value="30">30</option>
+            <option value="60">60</option>
+            <option value="120">120</option>
+          </select>
+        </div>
+        <div class="set-row">
+          <div class="set-info">
+            <div class="sn">Test automatic backup</div>
+            <div class="sd">Run an automatic-style backup right now</div>
+          </div>
+          <button class="btn btn-ghost btn-sm" onclick="testAutoBackup(this)">Backup Now</button>
+        </div>
+      </div>
+
+      <div class="card">
         <div class="card-label">About</div>
         <div style="color:var(--muted2);font-size:12.5px;line-height:2">
           idiibi FPA pro — Financial Planning &amp; Analysis<br>
-          Launcher <b id="about-ver">v2.0.5</b> · Web App <b id="about-webver">v2.0.5</b><br>
+          Launcher <b id="about-ver">v2.1.0</b> · Web App <b id="about-webver">v2.1.0</b><br>
           © 2026 idiibi team — All rights reserved
         </div>
       </div>
@@ -975,13 +1027,61 @@ async function refreshBackups(){
   const list = await api.listBackups();
   const box  = $('bk-list');
   if (!list.length) { box.innerHTML = '<div class="bk-empty">No backups yet</div>'; return; }
-  box.innerHTML = list.map(b => `
+  box.innerHTML = list.map((b, i) => `
     <div class="bk-row">
       <div class="bk-name"></div>
       <div class="bk-size">${fmtSize(b.size)}</div>
       <div class="bk-date">${new Date(b.mtime).toLocaleString()}</div>
+      <button class="btn btn-ghost btn-sm" style="margin-left:8px" onclick="restoreBk(${i})">Restore</button>
+      <button class="btn btn-danger btn-sm" style="margin-left:6px" onclick="deleteBk(${i})">✕</button>
     </div>`).join('');
   box.querySelectorAll('.bk-name').forEach((el, i) => el.textContent = list[i].name);
+  window._bkList = list;
+}
+
+async function restoreBk(i){
+  const b = (window._bkList || [])[i];
+  if (!b) return;
+  if (!confirm(`Restore database from:\n${b.name}\n\nCurrent data will be overwritten. Continue?`)) return;
+  toast('Restoring…');
+  const r = await api.restoreBackup(b.name);
+  if (r.success) toast('Database restored ✓', 'ok');
+  else toast('Restore failed: ' + r.message, 'err');
+}
+
+async function deleteBk(i){
+  const b = (window._bkList || [])[i];
+  if (!b) return;
+  if (!confirm(`Delete backup file?\n${b.name}`)) return;
+  const r = await api.deleteBackup(b.name);
+  if (r.success) { toast('Backup deleted', 'ok'); refreshBackups(); }
+  else toast('Delete failed: ' + r.message, 'err');
+}
+
+async function dbRepair(){
+  const btn = $('btn-repair'); const out = $('repair-out');
+  btn.disabled = true; btn.textContent = 'Checking…';
+  const r = await api.dbRepair();
+  btn.disabled = false; btn.textContent = '🔧 Check & Repair Tables';
+  out.style.display = 'block';
+  if (r.success) {
+    out.textContent = `${r.checked} tables checked. ` +
+      (r.issues.length ? `Issues:\n${r.issues.join('\n')}` : 'All tables OK ✓');
+    toast('Repair finished ✓', 'ok');
+  } else {
+    out.textContent = 'Repair failed: ' + r.message;
+    toast('Repair failed', 'err');
+  }
+}
+
+async function dbOptimize(){
+  const btn = $('btn-optimize'); const out = $('repair-out');
+  btn.disabled = true; btn.textContent = 'Optimizing…';
+  const r = await api.dbOptimize();
+  btn.disabled = false; btn.textContent = '⚡ Optimize Tables';
+  out.style.display = 'block';
+  if (r.success) { out.textContent = r.output || 'Optimization finished ✓'; toast('Optimized ✓', 'ok'); }
+  else { out.textContent = 'Optimize failed: ' + r.message; toast('Optimize failed', 'err'); }
 }
 
 async function dbBackup(){
@@ -1068,6 +1168,10 @@ function onUpdProgress(d){
 async function refreshSettings(){
   $('tgl-autostart').checked = await api.getAutoStart();
   $('set-backend-path').textContent = await api.getBackendDir();
+  const cfg = await api.getConfig();
+  $('tgl-bk-start').checked = cfg.backupOnStart !== false;
+  $('tgl-bk-daily').checked = cfg.dailyBackup !== false;
+  $('sel-bk-keep').value = String(cfg.backupRetention ?? 30);
 }
 async function toggleAutostart(on){
   await api.setAutoStart(on);
@@ -1076,6 +1180,21 @@ async function toggleAutostart(on){
 async function pickBackend(){
   const p = await api.pickBackendDir();
   if (p) { $('set-backend-path').textContent = p; toast('Backend path updated', 'ok'); }
+}
+async function saveBackupCfg(){
+  await api.saveConfig({
+    backupOnStart: $('tgl-bk-start').checked,
+    dailyBackup: $('tgl-bk-daily').checked,
+    backupRetention: Number($('sel-bk-keep').value),
+  });
+  toast('Backup settings saved', 'ok');
+}
+async function testAutoBackup(btn){
+  btn.disabled = true; btn.textContent = 'Backing up…';
+  await api.backupNowAuto();
+  btn.disabled = false; btn.textContent = 'Backup Now';
+  toast('Automatic backup completed ✓', 'ok');
+  refreshBackups();
 }
 
 init();

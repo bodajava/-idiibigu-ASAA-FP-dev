@@ -243,6 +243,46 @@ export type TranslationKey =
   | 'unit.liter'
   | 'unit.metricTon'
   | 'unit.piece'
+  /* ── Extended settings (account / tax / e-invoice) ──────────────────── */
+  | 'common.enabled'
+  | 'common.disabled'
+  | 'settings.myAccount'
+  | 'settings.myAccountDesc'
+  | 'settings.phone'
+  | 'settings.saveProfile'
+  | 'settings.changePassword'
+  | 'settings.currentPassword'
+  | 'settings.newPassword'
+  | 'settings.confirmPassword'
+  | 'settings.passwordTooShort'
+  | 'settings.passwordMismatch'
+  | 'settings.passwordChanged'
+  | 'settings.showPasswords'
+  | 'settings.hidePasswords'
+  | 'settings.showTour'
+  | 'settings.companyTax'
+  | 'settings.companyTaxDesc'
+  | 'settings.legalName'
+  | 'settings.taxNumber'
+  | 'settings.commercialReg'
+  | 'settings.country'
+  | 'settings.governorate'
+  | 'settings.city'
+  | 'settings.postalCode'
+  | 'settings.address'
+  | 'settings.einvoice'
+  | 'settings.einvoiceDesc'
+  | 'settings.einvoiceEnabled'
+  | 'settings.einvoiceEnv'
+  | 'settings.envSandbox'
+  | 'settings.envProduction'
+  | 'settings.etaConfig'
+  | 'settings.activityCode'
+  | 'settings.branchCode'
+  | 'settings.invoiceTypes'
+  | 'settings.typeCode'
+  | 'settings.typeName'
+  | 'settings.addType'
   /* ── Known names ──────────────────────────────────────────────────────── */
   | 'company.nileFreshRetailChain'
   | 'company.iDiibiManufacturingCo'
@@ -1985,6 +2025,45 @@ export const translations: Record<Locale, Record<TranslationKey, string>> = {
     'common.loading': 'Loading...',
     'common.error': 'Error',
     'common.success': 'Success',
+    'common.enabled': 'Enabled',
+    'common.disabled': 'Disabled',
+    'settings.myAccount': 'My Account',
+    'settings.myAccountDesc': 'Update your personal information and password',
+    'settings.phone': 'Phone',
+    'settings.saveProfile': 'Save Profile',
+    'settings.changePassword': 'Change Password',
+    'settings.currentPassword': 'Current Password',
+    'settings.newPassword': 'New Password',
+    'settings.confirmPassword': 'Confirm New Password',
+    'settings.passwordTooShort': 'New password must be at least 6 characters',
+    'settings.passwordMismatch': 'New passwords do not match',
+    'settings.passwordChanged': 'Password changed successfully',
+    'settings.showPasswords': 'Show passwords',
+    'settings.hidePasswords': 'Hide passwords',
+    'settings.showTour': 'Show welcome tour again',
+    'settings.companyTax': 'Company & Tax Information',
+    'settings.companyTaxDesc': 'Legal registration, tax data and business location',
+    'settings.legalName': 'Legal Name',
+    'settings.taxNumber': 'Tax Registration Number',
+    'settings.commercialReg': 'Commercial Registration No.',
+    'settings.country': 'Country',
+    'settings.governorate': 'Governorate / State',
+    'settings.city': 'City',
+    'settings.postalCode': 'Postal Code',
+    'settings.address': 'Address',
+    'settings.einvoice': 'E-Invoicing',
+    'settings.einvoiceDesc': 'Electronic invoicing configuration and invoice types (Egyptian ETA & others)',
+    'settings.einvoiceEnabled': 'E-Invoicing Status',
+    'settings.einvoiceEnv': 'Environment',
+    'settings.envSandbox': 'Sandbox (Testing)',
+    'settings.envProduction': 'Production',
+    'settings.etaConfig': 'Egyptian Tax Authority (ETA) Configuration',
+    'settings.activityCode': 'Activity Code',
+    'settings.branchCode': 'Branch Code',
+    'settings.invoiceTypes': 'Invoice Types',
+    'settings.typeCode': 'Code',
+    'settings.typeName': 'Type name',
+    'settings.addType': 'Add',
     'common.retry': 'Retry',
     'common.noData': 'No data available',
     'common.noResults': 'No results found',
@@ -3973,6 +4052,45 @@ export const translations: Record<Locale, Record<TranslationKey, string>> = {
     'common.loading': 'جارٍ التحميل...',
     'common.error': 'خطأ',
     'common.success': 'تم بنجاح',
+    'common.enabled': 'مفعَّل',
+    'common.disabled': 'معطَّل',
+    'settings.myAccount': 'حسابي',
+    'settings.myAccountDesc': 'تحديث بياناتك الشخصية وكلمة المرور',
+    'settings.phone': 'الهاتف',
+    'settings.saveProfile': 'حفظ البيانات',
+    'settings.changePassword': 'تغيير كلمة المرور',
+    'settings.currentPassword': 'كلمة المرور الحالية',
+    'settings.newPassword': 'كلمة المرور الجديدة',
+    'settings.confirmPassword': 'تأكيد كلمة المرور الجديدة',
+    'settings.passwordTooShort': 'كلمة المرور الجديدة يجب ألا تقل عن 6 أحرف',
+    'settings.passwordMismatch': 'كلمتا المرور الجديدتان غير متطابقتين',
+    'settings.passwordChanged': 'تم تغيير كلمة المرور بنجاح',
+    'settings.showPasswords': 'إظهار كلمات المرور',
+    'settings.hidePasswords': 'إخفاء كلمات المرور',
+    'settings.showTour': 'عرض جولة التعريف مرة أخرى',
+    'settings.companyTax': 'بيانات الشركة والضرائب',
+    'settings.companyTaxDesc': 'التسجيل القانوني والبيانات الضريبية وموقع النشاط',
+    'settings.legalName': 'الاسم القانوني',
+    'settings.taxNumber': 'رقم التسجيل الضريبي',
+    'settings.commercialReg': 'رقم السجل التجاري',
+    'settings.country': 'الدولة',
+    'settings.governorate': 'المحافظة / المنطقة',
+    'settings.city': 'المدينة',
+    'settings.postalCode': 'الرمز البريدي',
+    'settings.address': 'العنوان',
+    'settings.einvoice': 'الفاتورة الإلكترونية',
+    'settings.einvoiceDesc': 'إعدادات الفوترة الإلكترونية وأنواع الفواتير (منظومة مصر ETA وغيرها)',
+    'settings.einvoiceEnabled': 'حالة الفاتورة الإلكترونية',
+    'settings.einvoiceEnv': 'البيئة',
+    'settings.envSandbox': 'تجريبية (اختبار)',
+    'settings.envProduction': 'إنتاج (فعلية)',
+    'settings.etaConfig': 'إعدادات منظومة الضرائب المصرية (ETA)',
+    'settings.activityCode': 'كود النشاط',
+    'settings.branchCode': 'كود الفرع',
+    'settings.invoiceTypes': 'أنواع الفواتير',
+    'settings.typeCode': 'الكود',
+    'settings.typeName': 'اسم النوع',
+    'settings.addType': 'إضافة',
     'common.retry': 'إعادة المحاولة',
     'common.noData': 'لا توجد بيانات',
     'common.noResults': 'لا توجد نتائج',

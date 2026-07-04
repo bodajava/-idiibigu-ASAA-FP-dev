@@ -1,25 +1,65 @@
 {
-  "name": "idiibi FPA pro",
+  "name": "idiibi FPA pro — Financial Planning & Analysis",
   "short_name": "idiibi FPA",
-  "description": "idiibi FPA pro — Enterprise Financial Planning & Analysis",
-  "start_url": "/",
+  "description": "idiibi FPA pro — Enterprise Financial Planning & Analysis. تخطيط وتحليل مالي متكامل للمؤسسات.",
+  "id": "/dashboard/",
+  "start_url": "/dashboard/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "background_color": "#0b1120",
   "theme_color": "#059669",
   "orientation": "any",
-  "categories": ["finance", "business"],
+  "lang": "ar",
+  "dir": "auto",
+  "categories": ["finance", "business", "productivity"],
+  "launch_handler": { "client_mode": "focus-existing" },
   "icons": [
     {
       "src": "/icons/icon-192.svg",
       "sizes": "192x192",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "/icons/icon-512.svg",
       "sizes": "512x512",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Dashboard — لوحة التحكم",
+      "url": "/dashboard/",
+      "icons": [{ "src": "/icons/icon-192.svg", "sizes": "192x192" }]
+    },
+    {
+      "name": "Budgets — الموازنات",
+      "url": "/budgets/",
+      "icons": [{ "src": "/icons/icon-192.svg", "sizes": "192x192" }]
+    },
+    {
+      "name": "Reports — التقارير",
+      "url": "/reports/",
+      "icons": [{ "src": "/icons/icon-192.svg", "sizes": "192x192" }]
+    },
+    {
+      "name": "Settings — الإعدادات",
+      "url": "/settings/",
+      "icons": [{ "src": "/icons/icon-192.svg", "sizes": "192x192" }]
     }
   ],
   "screenshots": [],

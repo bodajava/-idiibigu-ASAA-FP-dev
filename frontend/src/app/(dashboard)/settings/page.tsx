@@ -26,6 +26,11 @@ import { MONTH_NAMES } from '@/lib/constants';
 import type { Company, UpdateCompanyPayload } from '@/types/api';
 import { useI18n } from '@/lib/i18n/i18n-context';
 import Link from 'next/link';
+import {
+  AccountSection,
+  CompanyTaxSection,
+  EInvoiceSection,
+} from '@/components/settings/settings-extras';
 
 // ---------------------------------------------------------------------------
 // Section Card wrapper
@@ -358,6 +363,21 @@ export default function SettingsPage() {
           </form>
         )}
       </SectionCard>
+
+      {/* ------------------------------------------------------------------ */}
+      {/* 1b. Company legal, tax & location                                    */}
+      {/* ------------------------------------------------------------------ */}
+      <CompanyTaxSection />
+
+      {/* ------------------------------------------------------------------ */}
+      {/* 1c. E-invoicing                                                      */}
+      {/* ------------------------------------------------------------------ */}
+      <EInvoiceSection />
+
+      {/* ------------------------------------------------------------------ */}
+      {/* 1d. My account (profile + password)                                  */}
+      {/* ------------------------------------------------------------------ */}
+      <AccountSection />
 
       {/* ------------------------------------------------------------------ */}
       {/* 2. Active Session (read-only)                                        */}

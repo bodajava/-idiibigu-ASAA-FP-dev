@@ -262,4 +262,69 @@ export class AuthService {
     const salt = await bcrypt.genSalt(10);
     return bcrypt.hash(password, salt);
   }
+
+  /** Self-service password change: verifies the current password first. */
+  async changePassword(
+    userId: bigint,
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<{ message: string }> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+    const isMatch = await bcrypt.compare(currentPassword, user.passwordHash);
+    if (!isMatch) {
+      throw new UnauthorizedException('Current password is incorrect');
+    }
+    const passwordHash = await this.hashPassword(newPassword);
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash, updatedAt: new Date() },
+    });
+    return { message: 'Password changed successfully' };
+  }
+
+  /** Self-service profile update (name / email / phone). */
+  async updateProfile(
+    userId: bigint,
+    data: { name?: string; email?: string; phone?: string },
+  ): Promise<{
+    id: string;
+    name: string;
+    email: string;
+    phone: string | null;
+  }> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+    if (data.email && data.email !== user.email) {
+      const existing = await this.prisma.user.findFirst({
+        where: {
+          tenantId: user.tenantId,
+          email: data.email,
+          id: { not: userId },
+        },
+      });
+      if (existing) {
+        throw new BadRequestException('Email is already in use');
+      }
+    }
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        ...(data.name ? { name: data.name } : {}),
+        ...(data.email ? { email: data.email } : {}),
+        ...(data.phone !== undefined ? { phone: data.phone } : {}),
+        updatedAt: new Date(),
+      },
+    });
+    return {
+      id: updated.id.toString(),
+      name: updated.name,
+      email: updated.email,
+      phone: updated.phone,
+    };
+  }
 }

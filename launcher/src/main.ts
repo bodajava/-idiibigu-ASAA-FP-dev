@@ -32,6 +32,12 @@ interface AppConfig {
   backendDir?: string;
   autoStartServer?: boolean;
   language?: 'en' | 'ar';
+  /** Take an automatic backup every time the server starts (default: true) */
+  backupOnStart?: boolean;
+  /** Take an automatic backup every 24h while running (default: true) */
+  dailyBackup?: boolean;
+  /** How many backup files to keep before pruning the oldest (default: 30) */
+  backupRetention?: number;
 }
 
 function loadConfig(): AppConfig {
@@ -230,7 +236,10 @@ function findChrome(): string | null {
 function openAppInBrowser(): void {
   const chrome = findChrome();
   if (chrome) {
-    child_process.spawn(chrome, ['--new-window', APP_URL], { detached: true, stdio: 'ignore' }).unref();
+    // --app opens a standalone PWA-style window (no tabs/address bar) with its
+    // own profile-scoped shortcut identity — the closest thing to a forced
+    // PWA install that can be driven from outside the browser.
+    child_process.spawn(chrome, [`--app=${APP_URL}`], { detached: true, stdio: 'ignore' }).unref();
   } else {
     shell.openExternal(APP_URL);
   }
@@ -463,6 +472,9 @@ async function startServer(): Promise<void> {
     if (!browserOpened) {
       browserOpened = true;
       openAppInBrowser();
+      // Automatic safety backup on every launch + daily schedule
+      if (loadConfig().backupOnStart !== false) void autoBackup('start');
+      scheduleDailyBackup();
     }
   };
 
@@ -567,6 +579,45 @@ function runCmd(cmd: string): Promise<string> {
 
 function ensureBackupDir(): void {
   if (!fs.existsSync(BACKUP_DIR)) fs.mkdirSync(BACKUP_DIR, { recursive: true });
+}
+
+// ─── Automatic backups ────────────────────────────────────────────────────────
+let dailyBackupTimer: NodeJS.Timeout | null = null;
+
+/** Delete oldest backups beyond the configured retention count. */
+function pruneBackups(): void {
+  try {
+    const keep = Math.max(1, loadConfig().backupRetention ?? 30);
+    const files = fs.readdirSync(BACKUP_DIR)
+      .filter((f) => f.endsWith('.sql'))
+      .map((f) => ({ f, m: fs.statSync(path.join(BACKUP_DIR, f)).mtimeMs }))
+      .sort((a, b) => b.m - a.m);
+    for (const old of files.slice(keep)) {
+      fs.unlinkSync(path.join(BACKUP_DIR, old.f));
+      sendLog(`Pruned old backup: ${old.f}`, 'info');
+    }
+  } catch {}
+}
+
+async function autoBackup(reason: 'start' | 'daily'): Promise<void> {
+  try {
+    ensureBackupDir();
+    const { host, port, user, pArg, db } = getDbParams();
+    const { dump } = dbClientCmds();
+    const ts = new Date().toISOString().replace(/[:.]/g, '-');
+    const file = path.join(BACKUP_DIR, `auto-${reason}-${ts}.sql`);
+    await runCmd(`${dump} -h${host} -P${port} -u${user} ${pArg} ${db} > "${file}"`);
+    sendLog(`Automatic backup saved (${reason}): ${path.basename(file)}`, 'ok');
+    pruneBackups();
+  } catch (e: any) {
+    sendLog(`Automatic backup failed: ${e.message}`, 'err');
+  }
+}
+
+function scheduleDailyBackup(): void {
+  if (dailyBackupTimer) clearInterval(dailyBackupTimer);
+  if (loadConfig().dailyBackup === false) return;
+  dailyBackupTimer = setInterval(() => { void autoBackup('daily'); }, 24 * 60 * 60 * 1000);
 }
 
 // ─── Version helpers ──────────────────────────────────────────────────────────
@@ -764,10 +815,72 @@ ipcMain.handle('list-backups', () => {
       return { name: f, size: stat.size, mtime: stat.mtimeMs };
     })
     .sort((a, b) => b.mtime - a.mtime)
-    .slice(0, 20);
+    .slice(0, 50);
 });
 
 ipcMain.handle('open-backup-dir', () => shell.openPath(BACKUP_DIR));
+
+// Backup file management (name is validated to stay inside BACKUP_DIR)
+function safeBackupPath(name: string): string | null {
+  if (!/^[\w.\- ]+\.sql$/.test(name)) return null;
+  const p = path.join(BACKUP_DIR, name);
+  return p.startsWith(BACKUP_DIR) && fs.existsSync(p) ? p : null;
+}
+
+ipcMain.handle('delete-backup', (_e, name: string) => {
+  const p = safeBackupPath(name);
+  if (!p) return { success: false, message: 'Backup not found' };
+  try {
+    fs.unlinkSync(p);
+    return { success: true };
+  } catch (e: any) { return { success: false, message: e.message }; }
+});
+
+ipcMain.handle('restore-backup', async (_e, name: string) => {
+  const p = safeBackupPath(name);
+  if (!p) return { success: false, message: 'Backup not found' };
+  try {
+    const { host, port, user, pArg, db } = getDbParams();
+    const { mysql } = dbClientCmds();
+    await runCmd(`${mysql} -h${host} -P${port} -u${user} ${pArg} ${db} < "${p}"`);
+    sendLog(`Database restored from ${name}`, 'ok');
+    return { success: true };
+  } catch (e: any) { return { success: false, message: e.message }; }
+});
+
+// Database maintenance: repair & optimize all tables via mariadb-check
+ipcMain.handle('db-repair', async () => {
+  try {
+    const { host, port, user, pArg, db } = getDbParams();
+    const dir = resolveMariaDbDir();
+    const checkExe = dir
+      ? `"${path.join(dir, 'bin', 'mariadb-check.exe')}"`
+      : 'mysqlcheck';
+    sendLog('Checking & repairing database tables…', 'info');
+    const out = await runCmd(`${checkExe} -h${host} -P${port} -u${user} ${pArg} --auto-repair --check ${db}`);
+    const lines = out.trim().split('\n');
+    const issues = lines.filter((l) => !/\bOK\b\s*$/.test(l.trim()) && l.trim());
+    sendLog(`Repair finished — ${lines.length} tables checked, ${issues.length ? issues.length + ' issues fixed/flagged' : 'all OK'}`, 'ok');
+    return { success: true, checked: lines.length, issues: issues.slice(0, 20) };
+  } catch (e: any) { return { success: false, message: e.message }; }
+});
+
+ipcMain.handle('db-optimize', async () => {
+  try {
+    const { host, port, user, pArg, db } = getDbParams();
+    const dir = resolveMariaDbDir();
+    const checkExe = dir
+      ? `"${path.join(dir, 'bin', 'mariadb-check.exe')}"`
+      : 'mysqlcheck';
+    sendLog('Optimizing database tables…', 'info');
+    const out = await runCmd(`${checkExe} -h${host} -P${port} -u${user} ${pArg} --optimize ${db}`);
+    sendLog('Optimization finished', 'ok');
+    return { success: true, output: out.split('\n').slice(0, 20).join('\n') };
+  } catch (e: any) { return { success: false, message: e.message }; }
+});
+
+// Run a manual auto-style backup now (used by renderer settings test button)
+ipcMain.handle('backup-now-auto', async () => { await autoBackup('start'); return { success: true }; });
 
 // Updates
 let updateAsset: { url: string; name: string; size: number } | null = null;

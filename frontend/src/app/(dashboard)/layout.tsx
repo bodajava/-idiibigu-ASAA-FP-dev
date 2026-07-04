@@ -8,6 +8,7 @@ import { Topbar } from '@/components/layout/topbar';
 import { LoadingState } from '@/components/ui/feedback-states';
 import { PwaInstallPrompt } from '@/components/layout/pwa-install-prompt';
 import { ServiceWorkerRegistration } from '@/components/layout/service-worker-registration';
+import { OnboardingWizard } from '@/components/onboarding/onboarding-wizard';
 import { GlobalRefreshIndicator } from '@/components/global-refresh-indicator';
 import { Building2 } from 'lucide-react';
 import { useI18n } from '@/lib/i18n/i18n-context';
@@ -111,6 +112,9 @@ export default function DashboardLayout({
       {/* PWA install prompt */}
       <PwaInstallPrompt />
       <ServiceWorkerRegistration />
+
+      {/* First-run onboarding tour */}
+      <OnboardingWizard />
     </div>
   );
 }
