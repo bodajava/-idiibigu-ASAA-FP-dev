@@ -51,11 +51,13 @@ export function useUpdateCheck() {
   async function check() {
     try {
       const res = await fetch(
-        `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`,
+        `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases?per_page=1`,
         { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' },
       );
       if (!res.ok) return;
-      const release: GitHubRelease = await res.json() as GitHubRelease;
+      const releases: GitHubRelease[] = (await res.json()) as GitHubRelease[];
+      if (releases.length === 0) return;
+      const release = releases[0];
       if (release.draft || release.prerelease) return;
       const latestVersion = release.tag_name.replace(/^v/, '');
       if (isNewer(latestVersion, APP_VERSION)) {

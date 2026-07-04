@@ -8,6 +8,17 @@ import { useI18n } from '@/lib/i18n/i18n-context';
 
 const LOCAL_RELEASES: GitHubRelease[] = [
   {
+    id: 10,
+    tag_name: 'v2.2.1',
+    name: 'idiibi FPA pro v2.2.1 — Database Bootstrapping & Version Checking Fixes',
+    body: `## What's New\n- Resolved database initialization issues on new installations by dynamically compiling seeds and exporting schemas to db-init during packaging\n- Fixed GitHub releases GET 404 console error on startup by using release list endpoints with limits\n- Re-aligned frontend api endpoint configurations for production packaging`,
+    published_at: '2026-07-05T00:30:00Z',
+    html_url: 'https://github.com/idiibigu/ASAA-FP-A/releases/tag/v2.2.1',
+    prerelease: false,
+    draft: false,
+    assets: [],
+  },
+  {
     id: 9,
     tag_name: 'v2.2.0',
     name: 'idiibi FPA pro v2.2.0 — Route Prefetch Optimization & Bug Fixes',

@@ -8,8 +8,14 @@ $root    = $PSScriptRoot
 $backend = Join-Path $root "backend"
 $staging = Join-Path $root "launcher\backend-release"
 
-Write-Host "`n[1/5] Building backend..." -ForegroundColor Cyan
+Write-Host "`n[1/5] Building frontend and backend..." -ForegroundColor Cyan
 if (-not $SkipBuild) {
+    Write-Host "Building frontend..." -ForegroundColor DarkCyan
+    Push-Location (Join-Path $root "frontend")
+    npm run build
+    Pop-Location
+
+    Write-Host "Building backend..." -ForegroundColor DarkCyan
     Push-Location $backend
     npm run build
     Pop-Location
@@ -19,10 +25,24 @@ Write-Host "`n[2/5] Creating staging directory..." -ForegroundColor Cyan
 if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
 New-Item $staging -ItemType Directory | Out-Null
 
-Write-Host "`n[3/5] Copying production files..." -ForegroundColor Cyan
+Write-Host "`n[3/5] Copying production files and generating DB init..." -ForegroundColor Cyan
 Copy-Item "$backend\dist"                "$staging\dist"     -Recurse
-Copy-Item "$root\frontend\out"        "$staging\frontend" -Recurse
+Copy-Item "$root\frontend\out"           "$staging\frontend" -Recurse
 Copy-Item "$backend\prisma"              "$staging\prisma"   -Recurse
+
+# Generate DB bootstrapping files
+$dbInit = Join-Path $staging "db-init"
+New-Item $dbInit -ItemType Directory | Out-Null
+
+Push-Location $backend
+Write-Host "Generating database schema.sql..." -ForegroundColor DarkCyan
+npx prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script > (Join-Path $dbInit "schema.sql")
+
+Write-Host "Compiling database seed.ts..." -ForegroundColor DarkCyan
+npx tsc prisma/seed.ts --outDir dist/prisma --module commonjs --target es2021 --esModuleInterop --skipLibCheck
+Copy-Item "dist\prisma\seed.js" (Join-Path $dbInit "seed.js")
+Pop-Location
+
 
 # package.json without postinstall (avoid prisma generate on install)
 $pkg = Get-Content "$backend\package.json" -Raw | ConvertFrom-Json
