@@ -13,7 +13,7 @@ import {
 } from './license-verifier';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-const APP_VERSION   = '2.0.1';
+const APP_VERSION   = app.getVersion();
 const GITHUB_REPO   = 'idiibigu/ASAA-FP-A';
 const SERVER_PORT   = 3001;
 const APP_URL       = `http://localhost:${SERVER_PORT}`;
@@ -808,31 +808,47 @@ function downloadWithProgress(
   });
 }
 
+function getJson(url: string): Promise<{ status: number; body: string }> {
+  return new Promise((resolve, reject) => {
+    const req = https.get(
+      url,
+      { headers: { 'User-Agent': 'idiibi-fpa-launcher', Accept: 'application/vnd.github+json' } },
+      (res) => {
+        let body = '';
+        res.on('data', (c: Buffer) => body += c.toString());
+        res.on('end', () => resolve({ status: res.statusCode || 0, body }));
+      },
+    );
+    req.on('error', reject);
+    req.setTimeout(8000, () => { req.destroy(); reject(new Error('timeout')); });
+  });
+}
+
 ipcMain.handle('check-update', async () => {
+  updateAsset = null;
   try {
-    const data: string = await new Promise((resolve, reject) => {
-      const req = https.get(
-        `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`,
-        { headers: { 'User-Agent': 'idiibi-fpa-launcher' } },
-        (res) => {
-          let body = '';
-          res.on('data', (c: Buffer) => body += c.toString());
-          res.on('end', () => resolve(body));
-        },
-      );
-      req.on('error', reject);
-      req.setTimeout(8000, () => { req.destroy(); reject(new Error('timeout')); });
-    });
-    const release = JSON.parse(data);
+    let release: any = null;
+
+    const latest = await getJson(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`);
+    if (latest.status === 200) {
+      release = JSON.parse(latest.body);
+    } else if (latest.status === 404) {
+      const all = await getJson(`https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=10`);
+      if (all.status === 200) {
+        const releases: any[] = JSON.parse(all.body);
+        release = releases.find((r) => !r.draft) ?? null;
+      }
+    }
+
+    if (!release) return { hasUpdate: false, current: APP_VERSION };
     const latestTag = release.tag_name as string;
     if (!latestTag) return { hasUpdate: false, current: APP_VERSION };
     const hasUpdate = isNewer(latestTag, APP_VERSION);
 
     // Find the launcher installer asset for in-app download
-    updateAsset = null;
     const assets: any[] = release.assets || [];
-    const asset = assets.find((a) => /launcher.*setup.*\.exe$/i.test(a.name))
-               || assets.find((a) => a.name.toLowerCase().endsWith('.exe'));
+    const asset = assets.find((a) => /(launcher|harvesterp).*setup.*\.exe$/i.test(a.name))
+               || assets.find((a) => /setup.*\.exe$/i.test(a.name));
     if (asset) {
       updateAsset = { url: asset.browser_download_url, name: asset.name, size: asset.size };
     }
