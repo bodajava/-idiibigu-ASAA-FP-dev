@@ -17,9 +17,13 @@ const APP_VERSION   = '2.0.0';
 const GITHUB_REPO   = 'idiibigu/ASAA-FP-A';
 const SERVER_PORT   = 3001;
 const APP_URL       = `http://localhost:${SERVER_PORT}`;
+const DB_PORT       = 3307;                 // embedded MariaDB port (avoids clashes with existing 3306)
+const DB_NAME       = 'idiibi_fpa';
+const DB_URL_EMBED  = `mysql://root:@127.0.0.1:${DB_PORT}/${DB_NAME}`;
 const BACKUP_DIR    = path.join(app.getPath('documents'), 'idiibi-backups');
 const CONFIG_FILE   = path.join(app.getPath('userData'), 'config.json');
 const ENV_FILE      = path.join(app.getPath('userData'), 'backend.env');
+const DB_DATA_DIR   = path.join(app.getPath('userData'), 'mariadb-data');
 const CHROME_DL_URL = 'https://dl.google.com/chrome/install/latest/chrome_installer.exe';
 const MARIADB_URL   = 'https://mariadb.org/download/';
 
@@ -44,37 +48,173 @@ function saveConfig(cfg: AppConfig): void {
 
 // ─── Backend path resolution ──────────────────────────────────────────────────
 function resolveBackendDir(): string {
-  // 1. Saved config (user override)
   const cfg = loadConfig();
   if (cfg.backendDir && fs.existsSync(path.join(cfg.backendDir, 'package.json'))) {
     return cfg.backendDir;
   }
 
   if (app.isPackaged) {
-    const candidates: string[] = [];
-
-    // NSIS installer: backend is in resources folder next to app.asar
-    candidates.push(path.join(process.resourcesPath, 'backend'));
-
-    // Portable exe: PORTABLE_EXECUTABLE_DIR = folder of the .exe
+    const candidates: string[] = [path.join(process.resourcesPath, 'backend')];
     if (process.env.PORTABLE_EXECUTABLE_DIR) {
       candidates.push(path.join(process.env.PORTABLE_EXECUTABLE_DIR, 'backend'));
     }
-
-    // Fallbacks relative to exe
     const exeDir = path.dirname(app.getPath('exe'));
-    candidates.push(
-      path.join(exeDir, 'backend'),
-      path.join(exeDir, '..', 'backend'),
-    );
+    candidates.push(path.join(exeDir, 'backend'), path.join(exeDir, '..', 'backend'));
 
     for (const c of candidates) {
       if (fs.existsSync(path.join(c, 'package.json'))) return c;
     }
   }
 
-  // Dev fallback
   return path.join(__dirname, '..', '..', 'backend');
+}
+
+// ─── Embedded MariaDB ─────────────────────────────────────────────────────────
+function resolveMariaDbDir(): string | null {
+  const candidates = app.isPackaged
+    ? [path.join(process.resourcesPath, 'mariadb')]
+    : [path.join(__dirname, '..', 'mariadb-dist')];
+  return candidates.find((c) => fs.existsSync(path.join(c, 'bin', 'mariadbd.exe'))) ?? null;
+}
+
+function dbClientCmds(): { mysql: string; dump: string } {
+  const dir = resolveMariaDbDir();
+  if (dir) {
+    return {
+      mysql: `"${path.join(dir, 'bin', 'mariadb.exe')}"`,
+      dump:  `"${path.join(dir, 'bin', 'mariadb-dump.exe')}"`,
+    };
+  }
+  return { mysql: 'mysql', dump: 'mysqldump' };
+}
+
+let dbProcess: child_process.ChildProcess | null = null;
+let usingEmbeddedDb = false;
+
+function execFileP(file: string, args: string[], opts: any = {}): Promise<string> {
+  return new Promise((resolve, reject) => {
+    child_process.execFile(file, args, { maxBuffer: 20 * 1024 * 1024, ...opts }, (err, stdout, stderr) => {
+      if (err) reject(new Error(String(stderr || err.message)));
+      else resolve(String(stdout));
+    });
+  });
+}
+
+async function waitForPort(host: string, port: number, timeoutMs: number): Promise<boolean> {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    if (await checkTcpPort(host, port, 1000)) return true;
+    await new Promise((r) => setTimeout(r, 700));
+  }
+  return false;
+}
+
+async function ensureDbRunning(): Promise<{ ok: boolean; detail: string; embedded: boolean }> {
+  // 1. Is the configured database already reachable? (external MySQL/MariaDB)
+  const { host, port } = getDbHostPort();
+  if (await checkTcpPort(host, port, 1500)) {
+    return { ok: true, detail: `Database online (${host}:${port})`, embedded: usingEmbeddedDb };
+  }
+
+  // 2. Embedded MariaDB available?
+  const mariaDir = resolveMariaDbDir();
+  if (!mariaDir) {
+    return { ok: false, detail: `No database on ${host}:${port} and no embedded MariaDB`, embedded: false };
+  }
+
+  // Already running from a previous session?
+  if (await checkTcpPort('127.0.0.1', DB_PORT, 1000)) {
+    usingEmbeddedDb = true;
+    return { ok: true, detail: `Embedded MariaDB online (port ${DB_PORT})`, embedded: true };
+  }
+
+  const mariadbd  = path.join(mariaDir, 'bin', 'mariadbd.exe');
+  const installDb = path.join(mariaDir, 'bin', 'mariadb-install-db.exe');
+  const firstRun  = !fs.existsSync(path.join(DB_DATA_DIR, 'mysql'));
+
+  try {
+    // 3. First run: initialize the data directory
+    if (firstRun) {
+      sendLog('Initializing embedded database (first run)…', 'info');
+      fs.mkdirSync(DB_DATA_DIR, { recursive: true });
+      await execFileP(installDb, [`--datadir=${DB_DATA_DIR}`], { cwd: mariaDir });
+      sendLog('Data directory initialized', 'ok');
+    }
+
+    // 4. Start the server
+    sendLog('Starting embedded MariaDB…', 'info');
+    dbProcess = child_process.spawn(mariadbd, [
+      `--datadir=${DB_DATA_DIR}`,
+      `--port=${DB_PORT}`,
+      '--bind-address=127.0.0.1',
+      '--console',
+    ], { detached: false, stdio: 'ignore', cwd: mariaDir });
+
+    dbProcess.on('exit', (code) => {
+      if (code !== null && code !== 0) sendLog(`Embedded MariaDB exited with code ${code}`, 'err');
+      dbProcess = null;
+    });
+
+    const up = await waitForPort('127.0.0.1', DB_PORT, 30000);
+    if (!up) return { ok: false, detail: 'Embedded MariaDB failed to start (timeout)', embedded: true };
+    usingEmbeddedDb = true;
+    sendLog(`Embedded MariaDB running on port ${DB_PORT}`, 'ok');
+
+    // 5. First run: create database, import schema, seed
+    if (firstRun) {
+      const backendDir = resolveBackendDir();
+      const { mysql } = dbClientCmds();
+      const schemaSql = path.join(backendDir, 'db-init', 'schema.sql');
+      const seedJs    = path.join(backendDir, 'db-init', 'seed.js');
+
+      sendLog('Creating application database…', 'info');
+      await runCmd(`${mysql} -h127.0.0.1 -P${DB_PORT} -uroot -e "CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"`);
+
+      if (fs.existsSync(schemaSql)) {
+        sendLog('Importing database schema…', 'info');
+        await runCmd(`${mysql} -h127.0.0.1 -P${DB_PORT} -uroot ${DB_NAME} < "${schemaSql}"`);
+        sendLog('Schema imported', 'ok');
+      }
+
+      if (fs.existsSync(seedJs)) {
+        sendLog('Seeding initial data…', 'info');
+        await new Promise<void>((resolve, reject) => {
+          const p = child_process.spawn(process.execPath, [seedJs], {
+            cwd: backendDir,
+            env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', DATABASE_URL: DB_URL_EMBED },
+            stdio: 'ignore',
+          });
+          p.on('exit', (c) => c === 0 ? resolve() : reject(new Error(`Seed failed (code ${c})`)));
+          p.on('error', reject);
+        });
+        sendLog('Initial data ready — login: admin / (see docs)', 'ok');
+      }
+    }
+
+    return { ok: true, detail: `Embedded MariaDB online (port ${DB_PORT})`, embedded: true };
+  } catch (e: any) {
+    sendLog(`Database init error: ${e.message}`, 'err');
+    return { ok: false, detail: `Embedded MariaDB error: ${e.message}`, embedded: true };
+  }
+}
+
+function stopDb(): void {
+  if (!dbProcess) return;
+  const dir = resolveMariaDbDir();
+  try {
+    if (dir) {
+      child_process.execSync(
+        `"${path.join(dir, 'bin', 'mariadb-admin.exe')}" -h127.0.0.1 -P${DB_PORT} -uroot shutdown`,
+        { timeout: 10000 },
+      );
+    } else {
+      dbProcess.kill();
+    }
+  } catch {
+    try { dbProcess.kill(); } catch {}
+  }
+  dbProcess = null;
+  usingEmbeddedDb = false;
 }
 
 // ─── Chrome detection & launch ────────────────────────────────────────────────
@@ -92,7 +232,6 @@ function openAppInBrowser(): void {
   if (chrome) {
     child_process.spawn(chrome, ['--new-window', APP_URL], { detached: true, stdio: 'ignore' }).unref();
   } else {
-    // Fallback: system default browser
     shell.openExternal(APP_URL);
   }
 }
@@ -122,7 +261,7 @@ function downloadFile(url: string, dest: string, redirects = 0): Promise<void> {
   });
 }
 
-// ─── Database reachability ────────────────────────────────────────────────────
+// ─── TCP helpers ──────────────────────────────────────────────────────────────
 function checkTcpPort(host: string, port: number, timeoutMs = 2500): Promise<boolean> {
   return new Promise((resolve) => {
     const socket = net.connect({ host, port });
@@ -135,22 +274,16 @@ function checkTcpPort(host: string, port: number, timeoutMs = 2500): Promise<boo
 }
 
 function getDbHostPort(): { host: string; port: number } {
-  let dbUrl = 'mysql://root:@localhost:3306/idiibi_fpa';
+  let dbUrl = DB_URL_EMBED;
   try {
     if (fs.existsSync(ENV_FILE)) {
       const m = fs.readFileSync(ENV_FILE, 'utf8').match(/DATABASE_URL=([^\r\n]+)/);
       if (m) dbUrl = m[1].trim();
-    } else {
-      const bundled = path.join(resolveBackendDir(), '.env');
-      if (fs.existsSync(bundled)) {
-        const m = fs.readFileSync(bundled, 'utf8').match(/DATABASE_URL=([^\r\n]+)/);
-        if (m) dbUrl = m[1].trim();
-      }
     }
     const u = new URL(dbUrl);
     return { host: u.hostname || '127.0.0.1', port: Number(u.port) || 3306 };
   } catch {
-    return { host: '127.0.0.1', port: 3306 };
+    return { host: '127.0.0.1', port: DB_PORT };
   }
 }
 
@@ -203,6 +336,7 @@ function updateTrayMenu(): void {
     { label: `v${APP_VERSION}`, enabled: false },
     { type: 'separator' },
     { label: running ? '🟢 Server Running' : '🔴 Server Stopped', enabled: false },
+    { label: usingEmbeddedDb ? '🟢 Embedded DB Running' : '⚪ Embedded DB Idle', enabled: false },
     {
       label: running ? 'Stop Server' : 'Start Server',
       click: () => running ? stopServer() : startServer(),
@@ -211,7 +345,7 @@ function updateTrayMenu(): void {
     { label: 'Open Launcher', click: () => mainWindow?.show() },
     { label: 'Open App in Browser', click: () => openAppInBrowser() },
     { type: 'separator' },
-    { label: 'Quit', click: () => { stopServer(); app.exit(0); } },
+    { label: 'Quit', click: () => { stopServer(); stopDb(); app.exit(0); } },
   ]));
 }
 
@@ -233,18 +367,21 @@ function ensureEnvFile(backendDir: string): void {
   const crypto = require('crypto');
   const rand = (n: number) => crypto.randomBytes(n).toString('hex');
 
-  // Read DATABASE_URL from bundled .env if present
-  let dbUrl = 'mysql://root:@localhost:3306/idiibi_fpa';
-  const bundledEnv = path.join(backendDir, '.env');
-  if (fs.existsSync(bundledEnv)) {
-    const m = fs.readFileSync(bundledEnv, 'utf8').match(/DATABASE_URL=([^\r\n]+)/);
-    if (m) dbUrl = m[1].trim();
+  // Default: embedded MariaDB when bundled, else the bundled backend .env, else localhost:3306
+  let dbUrl = resolveMariaDbDir() ? DB_URL_EMBED : 'mysql://root:@localhost:3306/idiibi_fpa';
+  if (!resolveMariaDbDir()) {
+    const bundledEnv = path.join(backendDir, '.env');
+    if (fs.existsSync(bundledEnv)) {
+      const m = fs.readFileSync(bundledEnv, 'utf8').match(/DATABASE_URL=([^\r\n]+)/);
+      if (m) dbUrl = m[1].trim();
+    }
   }
 
   const envContent = [
     `DATABASE_URL=${dbUrl}`,
     `PORT=${SERVER_PORT}`,
     `NODE_ENV=production`,
+    `DEPLOY_VIEWS=true`,
     `JWT_SECRET=${rand(32)}`,
     `JWT_REFRESH_SECRET=${rand(32)}`,
     `ENCRYPTION_KEY=${rand(32)}`,
@@ -255,7 +392,7 @@ function ensureEnvFile(backendDir: string): void {
   sendLog('Created backend.env with secure secrets', 'ok');
 }
 
-function startServer(): void {
+async function startServer(): Promise<void> {
   if (serverProcess && !serverProcess.killed) {
     sendStatus(true);
     return;
@@ -271,8 +408,17 @@ function startServer(): void {
     return;
   }
 
-  sendLog('Starting server…');
   ensureEnvFile(backendDir);
+
+  // Make sure a database is available (starts embedded MariaDB when needed)
+  const db = await ensureDbRunning();
+  if (!db.ok) {
+    sendLog(db.detail, 'err');
+    sendStatus(false);
+    return;
+  }
+
+  sendLog('Starting server…');
 
   // Load env vars from user env file
   const extraEnv: Record<string, string> = {};
@@ -281,13 +427,15 @@ function startServer(): void {
     if (m) extraEnv[m[1]] = m[2].replace(/^["']|["']$/g, '').trim();
   }
 
+  // When the embedded DB is active, force the embedded connection string
+  if (usingEmbeddedDb) extraEnv['DATABASE_URL'] = DB_URL_EMBED;
+
   // Point backend at the bundled frontend
   const frontendOut = path.join(backendDir, 'frontend');
   if (fs.existsSync(frontendOut) && !extraEnv['FRONTEND_PATH']) {
     extraEnv['FRONTEND_PATH'] = frontendOut;
   }
 
-  // Use Electron's built-in Node runtime — no system Node.js required
   sendLog(`Runtime: built-in Node ${process.versions.node}`, 'info');
   sendLog(`Backend: ${backendDir}`, 'info');
 
@@ -385,11 +533,14 @@ function getAutoStart(): boolean {
 
 // ─── Database tools ───────────────────────────────────────────────────────────
 function getDbParams() {
-  let dbUrl = 'mysql://root:@localhost:3306/idiibi_fpa';
-  const src = fs.existsSync(ENV_FILE) ? ENV_FILE : path.join(resolveBackendDir(), '.env');
-  if (fs.existsSync(src)) {
-    const m = fs.readFileSync(src, 'utf8').match(/DATABASE_URL=["']?([^"'\n\r]+)/);
-    if (m) dbUrl = m[1];
+  let dbUrl = usingEmbeddedDb ? DB_URL_EMBED : '';
+  if (!dbUrl) {
+    const src = fs.existsSync(ENV_FILE) ? ENV_FILE : path.join(resolveBackendDir(), '.env');
+    dbUrl = 'mysql://root:@localhost:3306/idiibi_fpa';
+    if (fs.existsSync(src)) {
+      const m = fs.readFileSync(src, 'utf8').match(/DATABASE_URL=["']?([^"'\n\r]+)/);
+      if (m) dbUrl = m[1];
+    }
   }
   const url  = new URL(dbUrl);
   const host = url.hostname;
@@ -471,18 +622,29 @@ ipcMain.handle('check-components', async () => {
   const backendOk   = fs.existsSync(path.join(backendDir, 'dist', 'src', 'main.js'));
   const frontendDir = path.join(backendDir, 'frontend');
   const frontendOk  = fs.existsSync(path.join(frontendDir, 'index.html'));
+  const mariaDir    = resolveMariaDbDir();
   const { host, port } = getDbHostPort();
-  const dbOk        = await checkTcpPort(host, port);
+  const dbUp        = await checkTcpPort(host, port, 1500) ||
+                      (mariaDir ? await checkTcpPort('127.0.0.1', DB_PORT, 1000) : false);
   const chromePath  = findChrome();
 
   return {
     runtime:  { ok: true,        detail: `Built-in Node.js ${process.versions.node}` },
     backend:  { ok: backendOk,   detail: backendOk ? backendDir : 'Backend files not found' },
-    frontend: { ok: frontendOk,  detail: frontendOk ? 'Web app bundled' : 'Frontend files not found' },
-    database: { ok: dbOk,        detail: dbOk ? `MySQL/MariaDB on ${host}:${port}` : `No database on ${host}:${port}` },
+    frontend: { ok: frontendOk,  detail: frontendOk ? 'Web app bundled (v' + APP_VERSION + ')' : 'Frontend files not found' },
+    database: {
+      ok: dbUp || !!mariaDir,
+      detail: dbUp ? `Database online (${host}:${port})`
+            : mariaDir ? 'Embedded MariaDB bundled — will start automatically'
+            : `No database on ${host}:${port}`,
+      embedded: !!mariaDir,
+    },
     chrome:   { ok: !!chromePath, detail: chromePath || 'Google Chrome not installed' },
   };
 });
+
+// Boot step: ensure database is running (starts + initializes embedded MariaDB)
+ipcMain.handle('db-ensure', async () => ensureDbRunning());
 
 ipcMain.handle('install-chrome', async () => {
   try {
@@ -500,7 +662,7 @@ ipcMain.handle('install-chrome', async () => {
 ipcMain.handle('open-mariadb-download', () => shell.openExternal(MARIADB_URL));
 
 // Server
-ipcMain.handle('server-start',  () => { startServer(); return { ok: true }; });
+ipcMain.handle('server-start',  async () => { await startServer(); return { ok: true }; });
 ipcMain.handle('server-stop',   () => { stopServer();  return { ok: true }; });
 ipcMain.handle('server-status', () => ({
   running: !!(serverProcess && !serverProcess.killed),
@@ -528,14 +690,15 @@ ipcMain.handle('pick-backend-dir', async () => {
 });
 ipcMain.handle('get-app-version', () => APP_VERSION);
 
-// Database
+// Database tools
 ipcMain.handle('db-backup', async () => {
   try {
     ensureBackupDir();
     const { host, port, user, pArg, db } = getDbParams();
+    const { dump } = dbClientCmds();
     const ts   = new Date().toISOString().replace(/[:.]/g, '-');
     const file = path.join(BACKUP_DIR, `backup-${ts}.sql`);
-    await runCmd(`mysqldump -h${host} -P${port} -u${user} ${pArg} ${db} > "${file}"`);
+    await runCmd(`${dump} -h${host} -P${port} -u${user} ${pArg} ${db} > "${file}"`);
     return { success: true, file };
   } catch (e: any) { return { success: false, message: e.message }; }
 });
@@ -549,7 +712,8 @@ ipcMain.handle('db-export', async () => {
   if (!filePath) return { success: false, message: 'Cancelled' };
   try {
     const { host, port, user, pArg, db } = getDbParams();
-    await runCmd(`mysqldump -h${host} -P${port} -u${user} ${pArg} ${db} > "${filePath}"`);
+    const { dump } = dbClientCmds();
+    await runCmd(`${dump} -h${host} -P${port} -u${user} ${pArg} ${db} > "${filePath}"`);
     return { success: true, file: filePath };
   } catch (e: any) { return { success: false, message: e.message }; }
 });
@@ -563,7 +727,8 @@ ipcMain.handle('db-restore', async () => {
   if (!filePaths.length) return { success: false, message: 'Cancelled' };
   try {
     const { host, port, user, pArg, db } = getDbParams();
-    await runCmd(`mysql -h${host} -P${port} -u${user} ${pArg} ${db} < "${filePaths[0]}"`);
+    const { mysql } = dbClientCmds();
+    await runCmd(`${mysql} -h${host} -P${port} -u${user} ${pArg} ${db} < "${filePaths[0]}"`);
     return { success: true };
   } catch (e: any) { return { success: false, message: e.message }; }
 });
@@ -572,10 +737,16 @@ ipcMain.handle('db-delete', async () => {
   try {
     ensureBackupDir();
     const { host, port, user, pArg, db } = getDbParams();
+    const { mysql, dump } = dbClientCmds();
     const ts   = new Date().toISOString().replace(/[:.]/g, '-');
     const file = path.join(BACKUP_DIR, `pre-delete-${ts}.sql`);
-    await runCmd(`mysqldump -h${host} -P${port} -u${user} ${pArg} ${db} > "${file}"`);
-    await runCmd(`mysql -h${host} -P${port} -u${user} ${pArg} -e "DROP DATABASE IF EXISTS \`${db}\`; CREATE DATABASE \`${db}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"`);
+    await runCmd(`${dump} -h${host} -P${port} -u${user} ${pArg} ${db} > "${file}"`);
+    await runCmd(`${mysql} -h${host} -P${port} -u${user} ${pArg} -e "DROP DATABASE IF EXISTS \`${db}\`; CREATE DATABASE \`${db}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"`);
+    // Re-import schema so the app keeps working
+    const schemaSql = path.join(resolveBackendDir(), 'db-init', 'schema.sql');
+    if (fs.existsSync(schemaSql)) {
+      await runCmd(`${mysql} -h${host} -P${port} -u${user} ${pArg} ${db} < "${schemaSql}"`);
+    }
     return { success: true, backupFile: file };
   } catch (e: any) { return { success: false, message: e.message }; }
 });
@@ -645,4 +816,4 @@ app.whenReady().then(() => {
 });
 
 app.on('window-all-closed', () => { /* stay in tray */ });
-app.on('before-quit', () => stopServer());
+app.on('before-quit', () => { stopServer(); stopDb(); });

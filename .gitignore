@@ -67,3 +67,4 @@ backend/testexcel*.ts
 backend/import*.json
 
 launcher/backend-release/
+launcher/mariadb-dist/

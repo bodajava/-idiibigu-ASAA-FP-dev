@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('api', {
 
   // Components / environment
   checkComponents:     () => ipcRenderer.invoke('check-components'),
+  dbEnsure:            () => ipcRenderer.invoke('db-ensure'),
   installChrome:       () => ipcRenderer.invoke('install-chrome'),
   openMariaDbDownload: () => ipcRenderer.invoke('open-mariadb-download'),
 

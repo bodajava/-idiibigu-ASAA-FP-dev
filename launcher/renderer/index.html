@@ -659,8 +659,11 @@ async function runBoot(){
   stepSpin('frontend'); await wait(280);
   comp.frontend.ok ? stepOk('frontend', comp.frontend.detail) : stepFail('frontend', comp.frontend.detail);
 
-  stepSpin('database'); await wait(300);
-  comp.database.ok ? stepOk('database', comp.database.detail) : stepFail('database', comp.database.detail);
+  // Database: actually start/init it (embedded MariaDB) — may take ~20s on first run
+  stepSpin('database');
+  if (comp.database.embedded) $('bd-database').textContent = 'Starting embedded MariaDB…';
+  const db = await api.dbEnsure();
+  db.ok ? stepOk('database', db.detail) : stepFail('database', db.detail);
 
   stepSpin('chrome'); await wait(280);
   comp.chrome.ok ? stepOk('chrome', comp.chrome.detail) : stepWarn('chrome', comp.chrome.detail);
@@ -674,20 +677,22 @@ async function runBoot(){
   }
 
   const actions = [];
-  if (!comp.database.ok) {
+  if (!db.ok && !db.embedded) {
     actions.push('<button class="btn btn-warn" onclick="dlMaria()">⬇ Download MariaDB</button>');
   }
   if (!comp.chrome.ok) {
     actions.push('<button class="btn btn-blue" onclick="dlChrome(this)">⬇ Install Google Chrome</button>');
   }
-  if (actions.length) {
+  if (!db.ok || actions.length) {
     actions.push('<button class="btn btn-ghost" onclick="runBoot()">↻ Re-check</button>');
-    if (comp.database.ok) {
+    if (db.ok) {
       // only chrome missing → allow continue with default browser
       actions.push('<button class="btn btn-primary" onclick="bootStartServer()">Continue anyway →</button>');
       $('boot-note').textContent = 'Chrome is recommended. The app will open in your default browser instead.';
     } else {
-      $('boot-note').textContent = 'A MySQL/MariaDB database service is required to run the application.';
+      $('boot-note').textContent = db.embedded
+        ? 'The embedded database failed to start — press Re-check to try again.'
+        : 'A MySQL/MariaDB database service is required to run the application.';
       actions.push('<button class="btn btn-primary" onclick="bootStartServer()">Try anyway →</button>');
     }
     $('boot-actions').innerHTML = actions.join(' ');
