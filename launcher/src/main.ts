@@ -832,11 +832,15 @@ ipcMain.handle('check-update', async () => {
     const latest = await getJson(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`);
     if (latest.status === 200) {
       release = JSON.parse(latest.body);
+    } else if (latest.status === 403) {
+      return { hasUpdate: false, error: 'rate-limit', current: APP_VERSION };
     } else if (latest.status === 404) {
       const all = await getJson(`https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=10`);
       if (all.status === 200) {
         const releases: any[] = JSON.parse(all.body);
         release = releases.find((r) => !r.draft) ?? null;
+      } else if (all.status === 403) {
+        return { hasUpdate: false, error: 'rate-limit', current: APP_VERSION };
       }
     }
 

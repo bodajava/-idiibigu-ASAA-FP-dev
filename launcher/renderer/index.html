@@ -1017,7 +1017,11 @@ async function checkUpd(){
   btn.disabled = false; btn.textContent = 'Check for Updates';
   out.style.display = 'block';
   $('upd-dl').style.display = 'none';
-  if (r.hasUpdate) {
+  if (r.error === 'rate-limit') {
+    out.innerHTML = '<div style="color:var(--danger);font-size:12px;line-height:1.5;direction:rtl;text-align:right;">' +
+                    '⚠️ عذرًا، تم تجاوز حد استدعاءات GitHub (API Rate Limit) لهذا الجهاز. يرجى المحاولة لاحقاً بعد ساعة أو تنزيل التحديث يدوياً.<br>' +
+                    '<span style="direction:ltr;unicode-bidi:embed;display:block;text-align:left;color:var(--muted2);margin-top:4.5px;">GitHub API rate limit exceeded. Please try again later or check the releases page.</span></div>';
+  } else if (r.hasUpdate) {
     let html = `🎉 New version <b>${r.version}</b> available! ` +
       `<a href="#" style="color:var(--blue)" onclick="api.openUrl('${r.url}');return false">View release →</a>`;
     if (r.notes) html += `<div style="color:var(--muted2);margin-top:8px;white-space:pre-line;font-size:12px">${r.notes.replace(/</g,'&lt;')}</div>`;
