@@ -44,31 +44,39 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "arabic"; MessagesFile: "compiler:Languages\Arabic.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: checked
+Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Additional shortcuts:"
 Name: "startupicon"; Description: "Start Harvest ERP with &Windows"; GroupDescription: "Additional shortcuts:"
 
 [Files]
 ; ── Main Application ──────────────────────────────────────────────
-Source: "..\DesktopWrapper\bin\Release\net8.0-windows\win-x64\publish\*"; \
+; dotnet publish is invoked with "-o ..\dist\app" (see build-release.yml), so
+; the published app lives at <repo root>\dist\app, not the default bin\...\publish path.
+Source: "..\dist\app\*"; \
     DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 ; ── Node.js Runtime ───────────────────────────────────────────────
-Source: "..\runtime\node\*"; \
+; Portable Node.js is assembled by the workflow at <repo root>\dist\runtime\node
+Source: "..\dist\runtime\node\*"; \
     DestDir: "{app}\runtime\node"; Flags: ignoreversion recursesubdirs createallsubdirs; \
     Check: NodeRuntimeExists
 
 ; ── Backend (NestJS compiled) ─────────────────────────────────────
-Source: "..\backend\dist\*"; \
+; Assembled by the workflow at <repo root>\dist\backend
+Source: "..\dist\backend\dist\*"; \
     DestDir: "{app}\backend\dist"; Flags: ignoreversion recursesubdirs createallsubdirs
 
-Source: "..\backend\node_modules\*"; \
+Source: "..\dist\backend\node_modules\*"; \
     DestDir: "{app}\backend\node_modules"; Flags: ignoreversion recursesubdirs createallsubdirs
 
-Source: "..\backend\prisma\schema.prisma"; \
+Source: "..\dist\backend\prisma\schema.prisma"; \
     DestDir: "{app}\backend\prisma"; Flags: ignoreversion
 
+Source: "..\dist\backend\public\*"; \
+    DestDir: "{app}\backend\public"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist
+
 ; ── MariaDB Portable ──────────────────────────────────────────────
-Source: "..\runtime\mariadb\*"; \
+; Assembled by the workflow at <repo root>\dist\runtime\mariadb
+Source: "..\dist\runtime\mariadb\*"; \
     DestDir: "{app}\runtime\mariadb"; Flags: ignoreversion recursesubdirs createallsubdirs; \
     Check: MariaDBExists
 
@@ -199,24 +207,40 @@ end;
 
 // ── Install Prerequisites ────────────────────────────────────────
 
+// Callback for DownloadTemporaryFile — must be a plain global function
+// matching TOnDownloadProgress; object-method pointers (@Obj.Method) are
+// not supported by Inno Setup's Pascal Script for this purpose.
+function OnDownloadProgress(const Url, FileName: String; const Progress, ProgressMax: Int64): Boolean;
+begin
+  if ProgressMax > 0 then
+    ProgressPage.SetProgress(Progress, ProgressMax);
+  Result := True;
+end;
+
 procedure InstallDotNet8();
 var
-  TmpFile: String;
   ResultCode: Integer;
+  DownloadOk: Boolean;
 begin
   ProgressPage.SetText('Downloading .NET 8 Runtime...', '');
+  ProgressPage.SetProgress(0, 1);
   ProgressPage.Show;
   try
-    TmpFile := ExpandConstant('{tmp}\dotnet8-installer.exe');
-    if not DownloadTemporaryFile(
-      'https://dotnet.microsoft.com/download/dotnet/thank-you/runtime-desktop-8.0-windows-x64-installer',
-      TmpFile, '', @ProgressPage.SetProgress) then
+    DownloadOk := True;
+    try
+      DownloadTemporaryFile(
+        'https://dotnet.microsoft.com/download/dotnet/thank-you/runtime-desktop-8.0-windows-x64-installer',
+        'dotnet8-installer.exe', '', @OnDownloadProgress);
+    except
+      DownloadOk := False;
+    end;
+    if not DownloadOk then
     begin
       MsgBox('Failed to download .NET 8. Please install it manually from https://dotnet.microsoft.com/download/dotnet/8.0', mbError, MB_OK);
       Exit;
     end;
     ProgressPage.SetText('Installing .NET 8 Runtime...', '');
-    Exec(TmpFile, '/quiet /norestart', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    Exec(ExpandConstant('{tmp}\dotnet8-installer.exe'), '/quiet /norestart', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   finally
     ProgressPage.Hide;
   end;
@@ -224,22 +248,28 @@ end;
 
 procedure InstallWebView2();
 var
-  TmpFile: String;
   ResultCode: Integer;
+  DownloadOk: Boolean;
 begin
   ProgressPage.SetText('Downloading Microsoft WebView2...', '');
+  ProgressPage.SetProgress(0, 1);
   ProgressPage.Show;
   try
-    TmpFile := ExpandConstant('{tmp}\MicrosoftEdgeWebview2Setup.exe');
-    if not DownloadTemporaryFile(
-      'https://go.microsoft.com/fwlink/p/?LinkId=2124703',
-      TmpFile, '', @ProgressPage.SetProgress) then
+    DownloadOk := True;
+    try
+      DownloadTemporaryFile(
+        'https://go.microsoft.com/fwlink/p/?LinkId=2124703',
+        'MicrosoftEdgeWebview2Setup.exe', '', @OnDownloadProgress);
+    except
+      DownloadOk := False;
+    end;
+    if not DownloadOk then
     begin
       MsgBox('Failed to download WebView2. Please install it manually.', mbError, MB_OK);
       Exit;
     end;
     ProgressPage.SetText('Installing Microsoft WebView2...', '');
-    Exec(TmpFile, '/silent /install', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    Exec(ExpandConstant('{tmp}\MicrosoftEdgeWebview2Setup.exe'), '/silent /install', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   finally
     ProgressPage.Hide;
   end;
