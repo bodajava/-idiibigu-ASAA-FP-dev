@@ -13,7 +13,7 @@ import {
 } from './license-verifier';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-const APP_VERSION   = '2.0.0';
+const APP_VERSION   = '2.0.1';
 const GITHUB_REPO   = 'idiibigu/ASAA-FP-A';
 const SERVER_PORT   = 3001;
 const APP_URL       = `http://localhost:${SERVER_PORT}`;
@@ -770,6 +770,44 @@ ipcMain.handle('list-backups', () => {
 ipcMain.handle('open-backup-dir', () => shell.openPath(BACKUP_DIR));
 
 // Updates
+let updateAsset: { url: string; name: string; size: number } | null = null;
+
+function downloadWithProgress(
+  url: string,
+  dest: string,
+  onProgress: (pct: number, gotMb: number, totalMb: number) => void,
+  redirects = 0,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (redirects > 8) return reject(new Error('Too many redirects'));
+    https.get(url, { headers: { 'User-Agent': 'idiibi-fpa-launcher', 'Accept': 'application/octet-stream' } }, (res) => {
+      if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+        res.resume();
+        return resolve(downloadWithProgress(res.headers.location, dest, onProgress, redirects + 1));
+      }
+      if (res.statusCode !== 200) { res.resume(); return reject(new Error(`HTTP ${res.statusCode}`)); }
+      const total = Number(res.headers['content-length'] || 0);
+      let got = 0;
+      let lastPct = -1;
+      const file = fs.createWriteStream(dest);
+      res.on('data', (chunk: Buffer) => {
+        got += chunk.length;
+        if (total) {
+          const pct = Math.round((got / total) * 100);
+          if (pct !== lastPct) {
+            lastPct = pct;
+            onProgress(pct, got / 1048576, total / 1048576);
+          }
+        }
+      });
+      res.pipe(file);
+      file.on('finish', () => { file.close(); resolve(); });
+      file.on('error', (e) => { try { fs.unlinkSync(dest); } catch {} reject(e); });
+      res.on('error', reject);
+    }).on('error', reject);
+  });
+}
+
 ipcMain.handle('check-update', async () => {
   try {
     const data: string = await new Promise((resolve, reject) => {
@@ -787,16 +825,56 @@ ipcMain.handle('check-update', async () => {
     });
     const release = JSON.parse(data);
     const latestTag = release.tag_name as string;
+    if (!latestTag) return { hasUpdate: false, current: APP_VERSION };
     const hasUpdate = isNewer(latestTag, APP_VERSION);
+
+    // Find the launcher installer asset for in-app download
+    updateAsset = null;
+    const assets: any[] = release.assets || [];
+    const asset = assets.find((a) => /launcher.*setup.*\.exe$/i.test(a.name))
+               || assets.find((a) => a.name.toLowerCase().endsWith('.exe'));
+    if (asset) {
+      updateAsset = { url: asset.browser_download_url, name: asset.name, size: asset.size };
+    }
+
     return {
       hasUpdate,
       version: latestTag,
       current: APP_VERSION,
       url: release.html_url,
       notes: (release.body ?? '').slice(0, 600),
+      downloadable: !!updateAsset,
+      assetName: updateAsset?.name ?? null,
+      assetSizeMb: updateAsset ? Math.round(updateAsset.size / 1048576) : 0,
     };
   } catch {
     return { hasUpdate: false, current: APP_VERSION };
+  }
+});
+
+// Download the new installer with progress, then launch it and quit
+ipcMain.handle('download-update', async () => {
+  if (!updateAsset) return { success: false, message: 'No downloadable update — run Check for Updates first' };
+  try {
+    const dest = path.join(app.getPath('temp'), updateAsset.name);
+    sendLog(`Downloading update: ${updateAsset.name}…`, 'info');
+    await downloadWithProgress(updateAsset.url, dest, (pct, gotMb, totalMb) => {
+      mainWindow?.webContents.send('update-progress', { pct, gotMb: Math.round(gotMb), totalMb: Math.round(totalMb) });
+    });
+    sendLog('Update downloaded — launching installer…', 'ok');
+    mainWindow?.webContents.send('update-progress', { pct: 100, done: true });
+
+    // Launch the installer and close the launcher so files can be replaced
+    child_process.spawn(dest, [], { detached: true, stdio: 'ignore', shell: true }).unref();
+    setTimeout(() => {
+      stopServer();
+      stopDb();
+      app.exit(0);
+    }, 1200);
+    return { success: true };
+  } catch (e: any) {
+    mainWindow?.webContents.send('update-progress', { pct: 0, error: e.message });
+    return { success: false, message: e.message };
   }
 });
 

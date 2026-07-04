@@ -471,6 +471,15 @@ textarea#lic-input:focus{border-color:var(--accent)}
         <div style="font-size:15px;margin-bottom:16px">Current version: <b id="upd-current">v2.0.0</b></div>
         <button class="btn btn-blue" id="btn-check-upd" onclick="checkUpd()">Check for Updates</button>
         <div class="upd-result" id="upd-result"></div>
+        <div id="upd-dl" style="display:none;margin-top:14px">
+          <button class="btn btn-primary" id="btn-dl-upd" onclick="dlUpdate()">⬇ Download &amp; Install Update</button>
+          <div id="upd-bar-wrap" style="display:none;margin-top:12px">
+            <div style="background:#0a1322;border:1px solid var(--border);border-radius:8px;height:14px;overflow:hidden">
+              <div id="upd-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#10b981,#34d399);transition:width .3s"></div>
+            </div>
+            <div id="upd-bar-txt" style="color:var(--muted2);font-size:11.5px;margin-top:6px;font-family:Consolas,monospace"></div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -510,7 +519,7 @@ textarea#lic-input:focus{border-color:var(--accent)}
         <div class="card-label">About</div>
         <div style="color:var(--muted2);font-size:12.5px;line-height:2">
           idiibi FPA pro — Financial Planning &amp; Analysis<br>
-          Launcher <b id="about-ver">v2.0.0</b> · Web App v2.0.0<br>
+          Launcher <b id="about-ver">v2.0.1</b> · Web App <b id="about-webver">v2.0.1</b><br>
           © 2026 idiibi team — All rights reserved
         </div>
       </div>
@@ -606,6 +615,7 @@ async function init(){
   $('ver-badge').textContent  = 'v' + v;
   $('upd-current').textContent = 'v' + v;
   $('about-ver').textContent   = 'v' + v;
+  $('about-webver').textContent = 'v' + v;
 
   hwid = await api.getHwid();
   $('hwid-box').textContent = hwid;
@@ -813,6 +823,7 @@ async function attachListenersOnce(){
     applyServerState(d.running);
   });
   api.onServerLog((d) => logLine(d.msg, d.level));
+  api.onUpdateProgress((d) => onUpdProgress(d));
 }
 
 function applyServerState(running){
@@ -893,11 +904,47 @@ async function checkUpd(){
   const r = await api.checkUpdate();
   btn.disabled = false; btn.textContent = 'Check for Updates';
   out.style.display = 'block';
+  $('upd-dl').style.display = 'none';
   if (r.hasUpdate) {
-    out.innerHTML = `🎉 New version <b>${r.version}</b> available! ` +
+    let html = `🎉 New version <b>${r.version}</b> available! ` +
       `<a href="#" style="color:var(--blue)" onclick="api.openUrl('${r.url}');return false">View release →</a>`;
+    if (r.notes) html += `<div style="color:var(--muted2);margin-top:8px;white-space:pre-line;font-size:12px">${r.notes.replace(/</g,'&lt;')}</div>`;
+    out.innerHTML = html;
+    if (r.downloadable) {
+      $('upd-dl').style.display = 'block';
+      $('btn-dl-upd').disabled = false;
+      $('btn-dl-upd').textContent = `⬇ Download & Install ${r.version} (${r.assetSizeMb} MB)`;
+      $('upd-bar-wrap').style.display = 'none';
+    } else {
+      out.innerHTML += '<div style="color:var(--warn);margin-top:8px;font-size:12px">No installer attached to this release — download it from the release page.</div>';
+    }
   } else {
     out.textContent = '✓ You are on the latest version (v' + r.current + ')';
+  }
+}
+
+async function dlUpdate(){
+  const btn = $('btn-dl-upd');
+  btn.disabled = true; btn.textContent = 'Downloading…';
+  $('upd-bar-wrap').style.display = 'block';
+  const r = await api.downloadUpdate();
+  if (!r.success) {
+    btn.disabled = false; btn.textContent = '⬇ Download & Install Update';
+    toast('Update failed: ' + r.message, 'err');
+  }
+  // On success the installer launches and this app closes automatically
+}
+
+function onUpdProgress(d){
+  if (d.error) {
+    $('upd-bar-txt').textContent = 'Error: ' + d.error;
+    return;
+  }
+  $('upd-bar').style.width = (d.pct || 0) + '%';
+  if (d.done) {
+    $('upd-bar-txt').textContent = 'Download complete — installer starting, launcher will close…';
+  } else {
+    $('upd-bar-txt').textContent = `${d.pct}%  (${d.gotMb} / ${d.totalMb} MB)`;
   }
 }
 

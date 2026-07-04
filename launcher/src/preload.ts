@@ -51,7 +51,10 @@ contextBridge.exposeInMainWorld('api', {
   pickBackendDir: ()        => ipcRenderer.invoke('pick-backend-dir'),
 
   // Updates & misc
-  checkUpdate: ()            => ipcRenderer.invoke('check-update'),
+  checkUpdate:    ()          => ipcRenderer.invoke('check-update'),
+  downloadUpdate: ()          => ipcRenderer.invoke('download-update'),
+  onUpdateProgress: (cb: (d: any) => void) =>
+    ipcRenderer.on('update-progress', (_e, d) => cb(d)),
   openUrl:     (u: string)   => ipcRenderer.invoke('open-url', u),
   copyText:    (t: string)   => ipcRenderer.invoke('copy-text', t),
 });
