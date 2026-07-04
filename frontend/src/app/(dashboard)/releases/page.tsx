@@ -8,6 +8,17 @@ import { useI18n } from '@/lib/i18n/i18n-context';
 
 const LOCAL_RELEASES: GitHubRelease[] = [
   {
+    id: 11,
+    tag_name: 'v2.2.2',
+    name: 'idiibi FPA pro v2.2.2 — Portability & Environment Configuration Adjustments',
+    body: `## What's New\n- Updated the default database connection parameter to reference 'idiibi_fpa' for naming consistency\n- Removed machine-specific absolute FRONTEND_PATH values from default configuration to ensure full portability across different devices`,
+    published_at: '2026-07-05T01:30:00Z',
+    html_url: 'https://github.com/idiibigu/ASAA-FP-A/releases/tag/v2.2.2',
+    prerelease: false,
+    draft: false,
+    assets: [],
+  },
+  {
     id: 10,
     tag_name: 'v2.2.1',
     name: 'idiibi FPA pro v2.2.1 — Database Bootstrapping & Version Checking Fixes',
