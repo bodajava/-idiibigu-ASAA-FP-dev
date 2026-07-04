@@ -8,6 +8,17 @@ import { useI18n } from '@/lib/i18n/i18n-context';
 
 const LOCAL_RELEASES: GitHubRelease[] = [
   {
+    id: 12,
+    tag_name: 'v2.2.3',
+    name: 'idiibi FPA pro v2.2.3 — Fix Route API Prefix Validation',
+    body: `## What's New\n- Standardized Axios base URL resolution to guarantee the inclusion of the required '/api' routing prefix during static builds, resolving the 'auth/login 404' error in production.`,
+    published_at: '2026-07-05T02:00:00Z',
+    html_url: 'https://github.com/idiibigu/ASAA-FP-A/releases/tag/v2.2.3',
+    prerelease: false,
+    draft: false,
+    assets: [],
+  },
+  {
     id: 11,
     tag_name: 'v2.2.2',
     name: 'idiibi FPA pro v2.2.2 — Portability & Environment Configuration Adjustments',

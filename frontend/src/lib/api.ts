@@ -8,8 +8,11 @@ import axios, {
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-const BACKEND_URL =
+const rawBackendUrl =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
+const BACKEND_URL = rawBackendUrl.endsWith('/api')
+  ? rawBackendUrl
+  : `${rawBackendUrl}/api`;
 
 // Storage keys
 export const STORAGE_KEYS = {
