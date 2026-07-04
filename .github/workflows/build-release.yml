@@ -132,6 +132,7 @@ jobs:
         run: |
           # Backend
           New-Item -ItemType Directory -Force "dist\backend\dist"
+          New-Item -ItemType Directory -Force "dist\backend\prisma"
           Copy-Item "backend\dist\*" "dist\backend\dist\" -Recurse
           Copy-Item "backend\node_modules" "dist\backend\node_modules" -Recurse
           Copy-Item "backend\prisma\schema.prisma" "dist\backend\prisma\"

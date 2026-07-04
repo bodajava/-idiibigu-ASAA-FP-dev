@@ -8,6 +8,17 @@ import { useI18n } from '@/lib/i18n/i18n-context';
 
 const LOCAL_RELEASES: GitHubRelease[] = [
   {
+    id: 4,
+    tag_name: 'v2.0.2',
+    name: 'idiibi FPA pro v2.0.2 — Version Sync & Release Alignment',
+    body: `## What's New\n- Version sync across all services (Launcher, Backend, Frontend) to 2.0.2\n- Updated GitHub release workflow integration`,
+    published_at: '2026-07-04T13:00:00Z',
+    html_url: 'https://github.com/idiibigu/ASAA-FP-A/releases/tag/v2.0.2',
+    prerelease: false,
+    draft: false,
+    assets: [],
+  },
+  {
     id: 3,
     tag_name: 'v2.0.1',
     name: 'idiibi FPA pro v2.0.1 — Auto-Update & Dashboard Fixes',
