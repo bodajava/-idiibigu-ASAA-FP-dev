@@ -8,6 +8,17 @@ import { useI18n } from '@/lib/i18n/i18n-context';
 
 const LOCAL_RELEASES: GitHubRelease[] = [
   {
+    id: 5,
+    tag_name: 'v2.0.3',
+    name: 'idiibi FPA pro v2.0.3 — Licensing Updates & OS Notification Integration',
+    body: `## What's New\n- Integrated native Windows/OS notifications in the web application\n- Corrected Extended Plan to Lifetime License (One-time payment) with 1-year free support\n- Improved Arabic and English translations across Launcher, Web app, and Key generator`,
+    published_at: '2026-07-04T13:30:00Z',
+    html_url: 'https://github.com/idiibigu/ASAA-FP-A/releases/tag/v2.0.3',
+    prerelease: false,
+    draft: false,
+    assets: [],
+  },
+  {
     id: 4,
     tag_name: 'v2.0.2',
     name: 'idiibi FPA pro v2.0.2 — Version Sync & Release Alignment',

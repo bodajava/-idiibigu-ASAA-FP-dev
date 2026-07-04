@@ -30,6 +30,7 @@ export function Topbar({ onMenuClick, className }: TopbarProps) {
   const dropdownRef = useRef<HTMLDivElement>(null);
   const langRef = useRef<HTMLDivElement>(null);
   const themeRef = useRef<HTMLDivElement>(null);
+  const shownNotifIdsRef = useRef<Set<string>>(new Set());
 
   const fetchNotifs = useCallback(async () => {
     if (!activeCompanyId) return;
@@ -37,10 +38,30 @@ export function Topbar({ onMenuClick, className }: TopbarProps) {
       const res = await apiGet<PaginatedResponse<Notification>>('/notifications?page=1&limit=20');
       if (res && res.data) {
         setNotifications(res.data);
+        
+        // Native OS notifications integration
+        if (typeof window !== 'undefined' && 'Notification' in window) {
+          if (Notification.permission === 'granted') {
+            res.data.forEach((n) => {
+              if (n.status !== 'read' && !shownNotifIdsRef.current.has(n.id)) {
+                shownNotifIdsRef.current.add(n.id);
+                const title = translateNotificationTitle(n, locale);
+                const body = translateNotificationBody(n, locale);
+                new Notification(title, { body });
+              }
+            });
+          }
+        }
       }
     } catch {
     }
-  }, [activeCompanyId]);
+  }, [activeCompanyId, locale]);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
+      void Notification.requestPermission();
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;

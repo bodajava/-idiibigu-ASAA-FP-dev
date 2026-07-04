@@ -130,7 +130,7 @@ tr:hover td{background:rgba(255,255,255,.02);}
 <div id="tb">
   <div class="tb-logo">i</div>
   <span class="tb-title">idiibi License Manager</span>
-  <span class="tb-sub">— Internal Admin Tool · v2.0.2</span>
+  <span class="tb-sub">— Internal Admin Tool · v2.0.3</span>
   <div class="win-btns">
     <button class="w-min" onclick="admin.minimize()"></button>
     <button class="w-max" onclick="admin.maximize()"></button>
@@ -319,8 +319,8 @@ let revokeHwid = null;
 let lastGenerated = null;
 
 const mapPlan = (plan) => {
-  if (plan === 'extended') return 'EXTENDED (الممتد)';
-  if (plan === 'monthly') return 'MONTHLY (الاشتراك الشهري)';
+  if (plan === 'extended') return 'EXTENDED LIFETIME (الممتد مدى الحياة)';
+  if (plan === 'monthly') return 'MONTHLY SUBSCRIPTION (الاشتراك الشهري)';
   return (plan || 'pro').toUpperCase();
 };
 
@@ -339,8 +339,7 @@ async function init() {
     const expiresInput = document.getElementById('g-expires');
     const today = new Date();
     if (e.target.value === 'extended') {
-      today.setFullYear(today.getFullYear() + 1);
-      expiresInput.value = today.toISOString().split('T')[0];
+      expiresInput.value = ''; // Lifetime
     } else if (e.target.value === 'monthly') {
       today.setMonth(today.getMonth() + 1);
       expiresInput.value = today.toISOString().split('T')[0];

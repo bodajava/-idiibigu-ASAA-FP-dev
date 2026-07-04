@@ -327,20 +327,36 @@ textarea#lic-input:focus{border-color:var(--accent)}
 <div class="screen" id="screen-activate">
   <div class="act-card">
     <div class="act-logo">i</div>
-    <h1 style="text-align:center;margin-bottom:4px;">تفعيل برنامج idiibi FPA pro</h1>
-    <div class="sub" style="text-align:center;margin-bottom:20px;">اختر خطة التفعيل المناسبة وادفع عبر انيستا باي لتلقي مفتاح التفعيل</div>
+    <h1 style="text-align:center;margin-bottom:4px;">تفعيل برنامج idiibi FPA pro / Activation</h1>
+    <div class="sub" style="text-align:center;margin-bottom:20px;">اختر خطة التفعيل المناسبة وادفع عبر انيستا باي لتلقي مفتاح التفعيل / Select plan and pay via InstaPay</div>
 
-    <label class="field-label" style="text-align:right;">خطط الترخيص المتاحة</label>
+    <label class="field-label" style="text-align:right;">خطط الترخيص المتاحة / Available Plans</label>
     <div class="plan-selector">
       <div class="plan-card selected" id="plan-extended" onclick="selectPlan('extended')">
-        <h3>الترخيص الممتد (12 شهر)</h3>
-        <div class="price">160,000 ج.م</div>
-        <div class="details">ضمان لمدة 12 شهرًا<br>دعم وتحديثات مدفوعة<br>الزيارة: 1000 ج.م (لا تشمل التعديلات)</div>
+        <h3 style="font-size:13px;font-weight:700;">الترخيص الممتد مدى الحياة<br><span style="font-size:11px;font-weight:normal;color:var(--muted2);">Extended Lifetime License</span></h3>
+        <div class="price">160,000 ج.م <span style="font-size:11px;font-weight:normal;color:var(--muted2);">(دفعة واحدة / One-time)</span></div>
+        <div class="details" style="font-size:9.5px;line-height:1.5;">
+          • ترخيص مدى الحياة (دفع مرة واحدة)<br>
+          • دعم فني مجاني لمدة سنة من تاريخ الشراء<br>
+          • الصيانة والتحسينات بزيارة يتم الاتفاق عليها<br>
+          <span style="color:var(--muted2);display:block;margin-top:4px;border-top:1px solid var(--border);padding-top:4px;">
+            • Lifetime license (One-time payment)<br>
+            • Includes 1 year of free technical support<br>
+            • Maintenance/visits agreed upon separately
+          </span>
+        </div>
       </div>
       <div class="plan-card" id="plan-monthly" onclick="selectPlan('monthly')">
-        <h3>الاشتراك الشهري</h3>
-        <div class="price">15,000 ج.م / شهرياً</div>
-        <div class="details">دعم وتحديثات مستمرة طوال فترة الاشتراك النشط<br>يدفع شهرياً</div>
+        <h3 style="font-size:13px;font-weight:700;">الاشتراك الشهري<br><span style="font-size:11px;font-weight:normal;color:var(--muted2);">Monthly Subscription</span></h3>
+        <div class="price">15,000 ج.م <span style="font-size:11px;font-weight:normal;color:var(--muted2);">/ شهرياً (Monthly)</span></div>
+        <div class="details" style="font-size:9.5px;line-height:1.5;">
+          • دفع شهري مستمر<br>
+          • دعم فني مجاني وتحديثات مستمرة طوال فترة الاشتراك<br>
+          <span style="color:var(--muted2);display:block;margin-top:12px;border-top:1px solid var(--border);padding-top:4px;">
+            • Ongoing monthly payment<br>
+            • Includes free support & updates during active subscription
+          </span>
+        </div>
       </div>
     </div>
 
@@ -349,10 +365,10 @@ textarea#lic-input:focus{border-color:var(--accent)}
         <img src="instapay_qr.png" alt="InstaPay QR Code">
       </div>
       <div class="pay-info">
-        <h4>الدفع عبر InstaPay</h4>
-        <p>قم بمسح كود الـ QR أو التحويل المباشر إلى المعرف أدناه:</p>
+        <h4 style="font-size:12.5px;">الدفع عبر InstaPay / Pay via InstaPay</h4>
+        <p style="font-size:10.5px;">امسح الكود أو حول للمعرف أدناه / Scan QR or transfer to:</p>
         <div class="instapay-id-row">
-          <button class="btn btn-ghost btn-sm" style="padding:4px 8px;font-size:10.5px;" onclick="copyInstaPayId()">نسخ</button>
+          <button class="btn btn-ghost btn-sm" style="padding:4px 8px;font-size:10.5px;" onclick="copyInstaPayId()">نسخ / Copy</button>
           <span class="instapay-id" id="instapay-id-val">idiibi@instapay</span>
         </div>
       </div>
@@ -361,18 +377,18 @@ textarea#lic-input:focus{border-color:var(--accent)}
     <label class="field-label" style="text-align:right;">المعرف الخاص بجهازك (Machine ID)</label>
     <div class="hwid-row" style="margin-bottom:16px;">
       <div class="hwid-box" id="hwid-box">loading…</div>
-      <button class="btn btn-ghost btn-sm" onclick="copyHwid()">نسخ</button>
+      <button class="btn btn-ghost btn-sm" onclick="copyHwid()">نسخ / Copy</button>
     </div>
 
     <div style="margin-bottom:20px;">
-      <button class="btn btn-blue btn-full" onclick="sendWhatsAppRequest()">💬 أرسل كود التفعيل عبر WhatsApp</button>
+      <button class="btn btn-blue btn-full" onclick="sendWhatsAppRequest()">💬 أرسل كود التفعيل عبر WhatsApp / Request Key via WhatsApp</button>
     </div>
 
     <label class="field-label" style="text-align:right;">أدخل مفتاح التفعيل (License Key)</label>
-    <textarea id="lic-input" placeholder="ألصق مفتاح التفعيل هنا بعد استلامه..." spellcheck="false" style="height:60px;margin-bottom:12px;text-align:left;"></textarea>
+    <textarea id="lic-input" placeholder="ألصق مفتاح التفعيل هنا بعد استلامه... / Paste license key here..." spellcheck="false" style="height:60px;margin-bottom:12px;text-align:left;"></textarea>
 
     <div class="act-err" id="act-err" style="text-align:right;direction:rtl;"></div>
-    <button class="btn btn-primary btn-full" id="btn-activate" onclick="activate()">تفعيل البرنامج الآن</button>
+    <button class="btn btn-primary btn-full" id="btn-activate" onclick="activate()">تفعيل البرنامج الآن / Activate Now</button>
   </div>
 </div>
 
@@ -578,7 +594,7 @@ textarea#lic-input:focus{border-color:var(--accent)}
         <div class="card-label">About</div>
         <div style="color:var(--muted2);font-size:12.5px;line-height:2">
           idiibi FPA pro — Financial Planning &amp; Analysis<br>
-          Launcher <b id="about-ver">v2.0.2</b> · Web App <b id="about-webver">v2.0.2</b><br>
+          Launcher <b id="about-ver">v2.0.3</b> · Web App <b id="about-webver">v2.0.3</b><br>
           © 2026 idiibi team — All rights reserved
         </div>
       </div>
@@ -836,13 +852,17 @@ function copyInstaPayId() {
 }
 
 function sendWhatsAppRequest() {
-  const planName = selectedPlan === 'extended' ? 'الترخيص الممتد (160,000 ج.م)' : 'الاشتراك الشهري (15,000 ج.م)';
+  const planAr = selectedPlan === 'extended' ? 'الترخيص الممتد مدى الحياة (160,000 ج.م)' : 'الاشتراك الشهري (15,000 ج.م)';
+  const planEn = selectedPlan === 'extended' ? 'Extended Lifetime License (160,000 EGP)' : 'Monthly Subscription (15,000 EGP)';
   const text = `السلام عليكم، أريد تفعيل برنامج idiibi FPA pro.
-المعرف الخاص بي (Machine ID):
+Hello, I would like to activate idiibi FPA pro.
+
+المعرف الخاص بي / Machine ID:
 ${hwid}
 
-نوع الترخيص المطلوب:
-${planName}`;
+نوع الترخيص / Selected Plan:
+- ${planAr}
+- ${planEn}`;
   
   const link = `https://wa.me/201018719010?text=${encodeURIComponent(text)}`;
   api.openUrl(link);
@@ -869,8 +889,8 @@ async function activate(){
 }
 
 function mapPlanIndex(plan) {
-  if (plan === 'extended') return 'الممتد (12 شهر)';
-  if (plan === 'monthly') return 'الاشتراك الشهري';
+  if (plan === 'extended') return 'الممتد مدى الحياة / Extended Lifetime';
+  if (plan === 'monthly') return 'الاشتراك الشهري / Monthly Subscription';
   return (plan || 'Pro').toUpperCase();
 }
 
