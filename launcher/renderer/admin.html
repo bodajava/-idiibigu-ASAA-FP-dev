@@ -206,6 +206,8 @@ tr:hover td{background:rgba(255,255,255,.02);}
             <select id="g-plan">
               <option value="pro">Pro</option>
               <option value="enterprise">Enterprise</option>
+              <option value="extended">Extended (الممتد)</option>
+              <option value="monthly">Monthly Subscription (الاشتراك الشهري)</option>
             </select>
           </div>
           <div class="f">
@@ -316,6 +318,12 @@ let allLicenses = [];
 let revokeHwid = null;
 let lastGenerated = null;
 
+const mapPlan = (plan) => {
+  if (plan === 'extended') return 'EXTENDED (الممتد)';
+  if (plan === 'monthly') return 'MONTHLY (الاشتراك الشهري)';
+  return (plan || 'pro').toUpperCase();
+};
+
 // ─── Init ─────────────────────────────────────────────────────────────────────
 async function init() {
   const hasKey = await admin.checkPrivateKey();
@@ -326,6 +334,20 @@ async function init() {
   if (!hasKey) {
     showAlert('gen-alert', 'idiibi-private.pem not found. Cannot generate keys from this location.', 'err');
   }
+
+  document.getElementById('g-plan').addEventListener('change', (e) => {
+    const expiresInput = document.getElementById('g-expires');
+    const today = new Date();
+    if (e.target.value === 'extended') {
+      today.setFullYear(today.getFullYear() + 1);
+      expiresInput.value = today.toISOString().split('T')[0];
+    } else if (e.target.value === 'monthly') {
+      today.setMonth(today.getMonth() + 1);
+      expiresInput.value = today.toISOString().split('T')[0];
+    } else {
+      expiresInput.value = '';
+    }
+  });
 }
 
 // ─── Navigation ───────────────────────────────────────────────────────────────
@@ -378,7 +400,7 @@ async function doGenerate() {
   const p = r.payload;
   document.getElementById('res-info').innerHTML = [
     ['Customer', p.customerName], ['Email', p.customerEmail || '—'],
-    ['Plan', p.plan.toUpperCase()], ['Machine ID', p.hwid],
+    ['Plan', mapPlan(p.plan)], ['Machine ID', p.hwid],
     ['Issued', fmtDate(p.issuedAt)], ['Expires', p.expiresAt ? fmtDate(p.expiresAt) : 'Never (Lifetime)'],
   ].map(([l,v]) => `<div class="lic-info-row"><span class="lk">${h(l)}</span><span class="lv" style="font-size:${l==='Machine ID'?'10px':'12px'};font-family:${l==='Machine ID'?'monospace':'inherit'}">${h(v)}</span></div>`).join('');
   document.getElementById('gen-result').style.display = 'block';
@@ -433,9 +455,10 @@ function renderTable(list) {
     const status = l.revoked ? '<span class="chip c-rev">Revoked</span>'
       : expired ? '<span class="chip c-exp">Expired</span>'
       : '<span class="chip c-ok">Active</span>';
-    const planChip = l.plan === 'enterprise'
-      ? '<span class="chip c-ent">Enterprise</span>'
-      : '<span class="chip c-pro">Pro</span>';
+    let planChip = '<span class="chip c-pro">Pro</span>';
+    if (l.plan === 'enterprise') planChip = '<span class="chip c-ent">Enterprise</span>';
+    else if (l.plan === 'extended') planChip = '<span class="chip c-ok">Extended</span>';
+    else if (l.plan === 'monthly') planChip = '<span class="chip c-ent" style="background:rgba(129,140,248,.15);color:var(--purple);">Monthly</span>';
     return `<tr>
       <td style="font-weight:600;">${h(l.customerName)}</td>
       <td style="color:var(--muted);font-size:11px;">${h(l.customerEmail||'—')}</td>
@@ -500,7 +523,7 @@ async function doVerify() {
   document.getElementById('v-details').innerHTML = [
     ['Customer',  p.customerName],
     ['Email',     p.customerEmail || '—'],
-    ['Plan',      (p.plan||'pro').toUpperCase()],
+    ['Plan',      mapPlan(p.plan)],
     ['Machine ID',p.hwid],
     ['Issued',    fmtDate(p.issuedAt)],
     ['Expires',   p.expiresAt ? (expired ? `⚠️ EXPIRED (${fmtDate(p.expiresAt)})` : fmtDate(p.expiresAt)) : 'Lifetime'],

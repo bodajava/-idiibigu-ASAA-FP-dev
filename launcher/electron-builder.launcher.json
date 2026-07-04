@@ -11,6 +11,7 @@
     "dist/preload.js.map",
     "dist/license-verifier.js",
     "renderer/index.html",
+    "renderer/instapay_qr.png",
     "node_modules/**/*",
     "!node_modules/electron-builder/**/*"
   ],

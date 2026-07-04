@@ -32,7 +32,10 @@ Copy-Item "$backend\package-lock.json"   "$staging\package-lock.json"
 
 Write-Host "`n[4/5] Installing production dependencies (omit dev)..." -ForegroundColor Cyan
 Push-Location $staging
+$oldEap = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
 npm ci --omit=dev --ignore-scripts --prefer-offline 2>&1 | Select-String -NotMatch "^npm warn"
+$ErrorActionPreference = $oldEap
 Pop-Location
 
 Write-Host "`n[5/5] Copying pre-generated Prisma client..." -ForegroundColor Cyan

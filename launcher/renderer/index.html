@@ -56,9 +56,36 @@ body{
 /* ═══ ACTIVATION SCREEN ═══ */
 #screen-activate{align-items:center;justify-content:center}
 .act-card{
-  width:520px;max-width:92%;
+  width:650px;max-width:92%;
   background:var(--surface);border:1px solid var(--border);
   border-radius:16px;padding:38px 42px;
+}
+.plan-selector{
+  display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;
+}
+.plan-card{
+  background:var(--surface2);border:2px solid var(--border);border-radius:10px;
+  padding:14px;cursor:pointer;transition:all .15s;text-align:right;direction:rtl;
+}
+.plan-card:hover{border-color:var(--border2);background:var(--surface3)}
+.plan-card.selected{border-color:var(--accent);background:var(--accent-glow)}
+.plan-card h3{font-size:12.5px;font-weight:700;margin-bottom:4px;color:var(--text)}
+.plan-card .price{font-size:15px;font-weight:800;color:var(--accent);margin-bottom:6px}
+.plan-card .details{font-size:10px;color:var(--muted2);line-height:1.4}
+
+.pay-card{
+  background:#0a1322;border:1px solid var(--border);border-radius:10px;
+  padding:14px;margin-bottom:16px;display:flex;align-items:center;gap:16px;direction:rtl;
+}
+.pay-qr{width:80px;height:80px;background:#fff;border-radius:6px;padding:4px}
+.pay-qr img{width:100%;height:100%;object-fit:contain}
+.pay-info{flex:1;text-align:right}
+.pay-info h4{font-size:12px;font-weight:700;margin-bottom:4px}
+.pay-info p{font-size:11px;color:var(--muted2);margin-bottom:8px}
+.instapay-id-row{display:flex;gap:6px;align-items:center;direction:ltr;justify-content:flex-end}
+.instapay-id{
+  font-family:Consolas,monospace;font-size:11.5px;color:var(--text);
+  background:var(--surface2);padding:4px 8px;border-radius:4px;border:1px solid var(--border);
 }
 .act-logo{
   width:64px;height:64px;border-radius:18px;margin:0 auto 18px;
@@ -300,20 +327,52 @@ textarea#lic-input:focus{border-color:var(--accent)}
 <div class="screen" id="screen-activate">
   <div class="act-card">
     <div class="act-logo">i</div>
-    <h1>Activate idiibi FPA pro</h1>
-    <div class="sub">Enter your license key to unlock the application</div>
+    <h1 style="text-align:center;margin-bottom:4px;">تفعيل برنامج idiibi FPA pro</h1>
+    <div class="sub" style="text-align:center;margin-bottom:20px;">اختر خطة التفعيل المناسبة وادفع عبر انيستا باي لتلقي مفتاح التفعيل</div>
 
-    <label class="field-label">Machine ID — send this to idiibi to get your key</label>
-    <div class="hwid-row">
-      <div class="hwid-box" id="hwid-box">loading…</div>
-      <button class="btn btn-ghost btn-sm" onclick="copyHwid()">Copy</button>
+    <label class="field-label" style="text-align:right;">خطط الترخيص المتاحة</label>
+    <div class="plan-selector">
+      <div class="plan-card selected" id="plan-extended" onclick="selectPlan('extended')">
+        <h3>الترخيص الممتد (12 شهر)</h3>
+        <div class="price">160,000 ج.م</div>
+        <div class="details">ضمان لمدة 12 شهرًا<br>دعم وتحديثات مدفوعة<br>الزيارة: 1000 ج.م (لا تشمل التعديلات)</div>
+      </div>
+      <div class="plan-card" id="plan-monthly" onclick="selectPlan('monthly')">
+        <h3>الاشتراك الشهري</h3>
+        <div class="price">15,000 ج.م / شهرياً</div>
+        <div class="details">دعم وتحديثات مستمرة طوال فترة الاشتراك النشط<br>يدفع شهرياً</div>
+      </div>
     </div>
 
-    <label class="field-label">License Key</label>
-    <textarea id="lic-input" placeholder="Paste your license key here…" spellcheck="false"></textarea>
+    <div class="pay-card">
+      <div class="pay-qr">
+        <img src="instapay_qr.png" alt="InstaPay QR Code">
+      </div>
+      <div class="pay-info">
+        <h4>الدفع عبر InstaPay</h4>
+        <p>قم بمسح كود الـ QR أو التحويل المباشر إلى المعرف أدناه:</p>
+        <div class="instapay-id-row">
+          <button class="btn btn-ghost btn-sm" style="padding:4px 8px;font-size:10.5px;" onclick="copyInstaPayId()">نسخ</button>
+          <span class="instapay-id" id="instapay-id-val">idiibi@instapay</span>
+        </div>
+      </div>
+    </div>
 
-    <div class="act-err" id="act-err"></div>
-    <button class="btn btn-primary btn-full" id="btn-activate" onclick="activate()">Activate License</button>
+    <label class="field-label" style="text-align:right;">المعرف الخاص بجهازك (Machine ID)</label>
+    <div class="hwid-row" style="margin-bottom:16px;">
+      <div class="hwid-box" id="hwid-box">loading…</div>
+      <button class="btn btn-ghost btn-sm" onclick="copyHwid()">نسخ</button>
+    </div>
+
+    <div style="margin-bottom:20px;">
+      <button class="btn btn-blue btn-full" onclick="sendWhatsAppRequest()">💬 أرسل كود التفعيل عبر WhatsApp</button>
+    </div>
+
+    <label class="field-label" style="text-align:right;">أدخل مفتاح التفعيل (License Key)</label>
+    <textarea id="lic-input" placeholder="ألصق مفتاح التفعيل هنا بعد استلامه..." spellcheck="false" style="height:60px;margin-bottom:12px;text-align:left;"></textarea>
+
+    <div class="act-err" id="act-err" style="text-align:right;direction:rtl;"></div>
+    <button class="btn btn-primary btn-full" id="btn-activate" onclick="activate()">تفعيل البرنامج الآن</button>
   </div>
 </div>
 
@@ -762,6 +821,33 @@ function dlMaria(){
 }
 
 /* ═════════ Activation ═════════ */
+let selectedPlan = 'extended';
+
+function selectPlan(plan) {
+  selectedPlan = plan;
+  document.querySelectorAll('.plan-card').forEach(c => c.classList.remove('selected'));
+  $('plan-' + plan).classList.add('selected');
+}
+
+function copyInstaPayId() {
+  const idVal = $('instapay-id-val').textContent.trim();
+  api.copyText(idVal);
+  toast('InstaPay ID copied', 'ok');
+}
+
+function sendWhatsAppRequest() {
+  const planName = selectedPlan === 'extended' ? 'الترخيص الممتد (160,000 ج.م)' : 'الاشتراك الشهري (15,000 ج.م)';
+  const text = `السلام عليكم، أريد تفعيل برنامج idiibi FPA pro.
+المعرف الخاص بي (Machine ID):
+${hwid}
+
+نوع الترخيص المطلوب:
+${planName}`;
+  
+  const link = `https://wa.me/201018719010?text=${encodeURIComponent(text)}`;
+  api.openUrl(link);
+}
+
 function copyHwid(){ api.copyText(hwid); toast('Machine ID copied', 'ok'); }
 
 async function activate(){
@@ -782,15 +868,21 @@ async function activate(){
   }
 }
 
+function mapPlanIndex(plan) {
+  if (plan === 'extended') return 'الممتد (12 شهر)';
+  if (plan === 'monthly') return 'الاشتراك الشهري';
+  return (plan || 'Pro').toUpperCase();
+}
+
 function fillLicenseUI(lic){
   if (!lic) return;
   $('side-lic').style.display = 'block';
-  $('sl-plan').textContent = (lic.plan || 'PRO').toUpperCase();
+  $('sl-plan').textContent = mapPlanIndex(lic.plan);
   $('sl-name').textContent = lic.customerName || lic.name || '—';
   $('sl-exp').textContent  = lic.expiryDate ? ('Expires ' + lic.expiryDate) : 'Lifetime';
 
   const cells = [
-    ['Plan',      (lic.plan || 'Pro').toUpperCase()],
+    ['Plan',      mapPlanIndex(lic.plan)],
     ['Customer',  lic.customerName || lic.name || '—'],
     ['Email',     lic.email || '—'],
     ['Expiry',    lic.expiryDate || 'Lifetime — never expires'],
