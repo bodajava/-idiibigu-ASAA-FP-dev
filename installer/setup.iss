@@ -37,9 +37,7 @@ CloseApplications=yes
 RestartApplications=no
 MinVersion=10.0.17763
 
-; Installer appearance
-WizardImageFile=..\installer\assets\wizard_banner.bmp
-WizardSmallImageFile=..\installer\assets\wizard_small.bmp
+; Installer appearance (optional — only used if the .bmp files exist)
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -75,12 +73,12 @@ Source: "..\runtime\mariadb\*"; \
     Check: MariaDBExists
 
 ; ── Config Templates ──────────────────────────────────────────────
-Source: "templates\my.ini"; DestDir: "{app}\runtime\mariadb"; Flags: onlyifdoesntexist
-Source: "templates\app.config.json"; DestDir: "{app}"; Flags: onlyifdoesntexist
+Source: "templates\my.ini"; DestDir: "{app}\runtime\mariadb"; Flags: onlyifdoesntexist skipifsourcedoesntexist
+Source: "templates\app.config.json"; DestDir: "{app}"; Flags: onlyifdoesntexist skipifsourcedoesntexist
 
 ; ── Resources ─────────────────────────────────────────────────────
 Source: "..\installer\assets\*"; DestDir: "{app}\Resources"; \
-    Flags: ignoreversion; Check: AssetsExist
+    Flags: ignoreversion skipifsourcedoesntexist; Check: AssetsExist
 
 [Dirs]
 Name: "{localappdata}\HarvestERP"
