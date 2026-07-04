@@ -8,6 +8,17 @@ import { useI18n } from '@/lib/i18n/i18n-context';
 
 const LOCAL_RELEASES: GitHubRelease[] = [
   {
+    id: 2,
+    tag_name: 'v2.0.0',
+    name: 'idiibi FPA pro v2.0.0 — Integrated Launcher Release',
+    body: `## What's New\n- Fully integrated desktop launcher: activation → component checks → server start → app opens in Chrome\n- Server runs on the launcher's built-in runtime — no Node.js installation required\n- Google Chrome auto-detection with one-click installer download\n- Database service detection with MariaDB download helper\n- Redesigned launcher dashboard: Server, Database, Updates, Settings, License\n- Automatic secure secrets generated per installation\n- Start with Windows (silent tray mode)\n## Improvements\n- Web app and launcher versions unified at 2.0.0\n- Faster and more reliable server startup detection`,
+    published_at: '2026-07-04T00:00:00Z',
+    html_url: 'https://github.com/idiibigu/ASAA-FP-A/releases/tag/v2.0.0',
+    prerelease: false,
+    draft: false,
+    assets: [],
+  },
+  {
     id: 1,
     tag_name: 'v1.0.0',
     name: 'idiibi FPA pro v1.0.0 — Initial Release',

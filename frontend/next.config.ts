@@ -1,4 +1,9 @@
 import type { NextConfig } from "next";
+import { readFileSync } from "fs";
+import { join } from "path";
+
+// Single source of truth: version comes from package.json
+const pkg = JSON.parse(readFileSync(join(__dirname, "package.json"), "utf8"));
 
 const nextConfig: NextConfig = {
   output: "export",
@@ -6,7 +11,7 @@ const nextConfig: NextConfig = {
   eslint: { ignoreDuringBuilds: true },
   devIndicators: false,
   env: {
-    NEXT_PUBLIC_APP_VERSION: '1.0.0',
+    NEXT_PUBLIC_APP_VERSION: pkg.version,
   },
 };
 
