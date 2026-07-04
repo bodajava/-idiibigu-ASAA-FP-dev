@@ -430,6 +430,10 @@ async function startServer(): Promise<void> {
   // When the embedded DB is active, force the embedded connection string
   if (usingEmbeddedDb) extraEnv['DATABASE_URL'] = DB_URL_EMBED;
 
+  // Always deploy database views on startup (dashboard queries depend on them;
+  // in NODE_ENV=production the backend skips them unless DEPLOY_VIEWS=true)
+  extraEnv['DEPLOY_VIEWS'] = 'true';
+
   // Point backend at the bundled frontend
   const frontendOut = path.join(backendDir, 'frontend');
   if (fs.existsSync(frontendOut) && !extraEnv['FRONTEND_PATH']) {
