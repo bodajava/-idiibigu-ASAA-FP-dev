@@ -14,7 +14,7 @@ import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 import * as bcrypt from 'bcrypt';
 
 function createPrismaClient(): PrismaClient {
-  let url = process.env.DATABASE_URL ?? 'mysql://root:@localhost:3306/harvest_db';
+  let url = process.env.DATABASE_URL ?? 'mysql://root:@localhost:3306/idiibi_fpa_db';
   if (url.startsWith('"') && url.endsWith('"')) url = url.slice(1, -1);
   const urlObj = new URL(url);
   if (!urlObj.searchParams.has('allowPublicKeyRetrieval')) urlObj.searchParams.set('allowPublicKeyRetrieval', 'true');

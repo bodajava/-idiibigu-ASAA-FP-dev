@@ -1,8 +1,8 @@
-#define AppName "Harvest ERP"
+#define AppName "idiibi FPA"
 #define AppVersion "1.0.0"
 #define AppPublisher "ASAA"
 #define AppURL "https://github.com/bodajava/ASAA-FP-A"
-#define AppExeName "HarvestERP.exe"
+#define AppExeName "idiibiFPA.exe"
 #define AppId "{{8B3F2C1A-4D5E-6F7A-8B9C-0D1E2F3A4B5C}"
 
 [Setup]
@@ -18,7 +18,7 @@ DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 AllowNoIcons=yes
 OutputDir=..\dist
-OutputBaseFilename=HarvestERP_{#AppVersion}_Setup
+OutputBaseFilename=idiibiFPA_{#AppVersion}_Setup
 SetupIconFile=..\DesktopWrapper\Resources\app.ico
 Compression=lzma2/ultra64
 SolidCompression=yes
@@ -45,7 +45,7 @@ Name: "arabic"; MessagesFile: "compiler:Languages\Arabic.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Additional shortcuts:"
-Name: "startupicon"; Description: "Start Harvest ERP with &Windows"; GroupDescription: "Additional shortcuts:"
+Name: "startupicon"; Description: "Start idiibi FPA with &Windows"; GroupDescription: "Additional shortcuts:"
 
 [Files]
 ; ── Main Application ──────────────────────────────────────────────
@@ -89,10 +89,10 @@ Source: "..\installer\assets\*"; DestDir: "{app}\Resources"; \
     Flags: ignoreversion skipifsourcedoesntexist; Check: AssetsExist
 
 [Dirs]
-Name: "{localappdata}\HarvestERP"
-Name: "{localappdata}\HarvestERP\data"
-Name: "{localappdata}\HarvestERP\logs"
-Name: "{localappdata}\HarvestERP\WebView2"
+Name: "{localappdata}\idiibiFPA"
+Name: "{localappdata}\idiibiFPA\data"
+Name: "{localappdata}\idiibiFPA\logs"
+Name: "{localappdata}\idiibiFPA\WebView2"
 Name: "{app}\runtime\mariadb\data"
 Name: "{app}\logs"
 
@@ -114,8 +114,8 @@ Root: HKLM; Subkey: "SOFTWARE\{#AppPublisher}\{#AppName}"; \
 
 ; Add to Windows firewall (allow Node.js)
 Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules"; \
-    ValueType: string; ValueName: "HarvestERP_NodeJS"; \
-    ValueData: "v2.30|Action=Allow|Active=TRUE|Dir=In|Protocol=6|LPort=3001|Name=HarvestERP NodeJS|Desc=Allow Harvest ERP server|App={app}\runtime\node\node.exe|"; \
+    ValueType: string; ValueName: "idiibiFPA_NodeJS"; \
+    ValueData: "v2.30|Action=Allow|Active=TRUE|Dir=In|Protocol=6|LPort=3001|Name=idiibiFPA NodeJS|Desc=Allow idiibi FPA server|App={app}\runtime\node\node.exe|"; \
     Flags: uninsdeletevalue
 
 [Run]
@@ -140,12 +140,12 @@ Filename: "{app}\{#AppExeName}"; \
 
 [UninstallRun]
 ; Stop any running instances
-Filename: "taskkill.exe"; Parameters: "/F /IM HarvestERP.exe /T"; Flags: runhidden; RunOnceId: "StopApp"
+Filename: "taskkill.exe"; Parameters: "/F /IM idiibiFPA.exe /T"; Flags: runhidden; RunOnceId: "StopApp"
 Filename: "taskkill.exe"; Parameters: "/F /IM node.exe /T"; Flags: runhidden; RunOnceId: "StopNode"
 Filename: "taskkill.exe"; Parameters: "/F /IM mariadbd.exe /T"; Flags: runhidden; RunOnceId: "StopDB"
 
 [UninstallDelete]
-Type: filesandordirs; Name: "{localappdata}\HarvestERP\WebView2"
+Type: filesandordirs; Name: "{localappdata}\idiibiFPA\WebView2"
 Type: filesandordirs; Name: "{app}\runtime\mariadb\data"
 Type: filesandordirs; Name: "{app}\logs"
 
@@ -340,7 +340,7 @@ begin
     end;
 
     // Create AppData directories
-    AppDataPath := ExpandConstant('{localappdata}\HarvestERP');
+    AppDataPath := ExpandConstant('{localappdata}\idiibiFPA');
     ForceDirectories(AppDataPath);
     ForceDirectories(AppDataPath + '\data');
     ForceDirectories(AppDataPath + '\logs');
@@ -351,11 +351,11 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then
   begin
-    if MsgBox('Do you want to remove all Harvest ERP data (database, settings, logs)?'
+    if MsgBox('Do you want to remove all idiibi FPA data (database, settings, logs)?'
       + #13#10 + 'Warning: This cannot be undone!',
       mbConfirmation, MB_YESNO) = IDYES then
     begin
-      DelTree(ExpandConstant('{localappdata}\HarvestERP'), True, True, True);
+      DelTree(ExpandConstant('{localappdata}\idiibiFPA'), True, True, True);
     end;
   end;
 end;

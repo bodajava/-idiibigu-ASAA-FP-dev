@@ -851,7 +851,7 @@ ipcMain.handle('check-update', async () => {
 
     // Find the launcher installer asset for in-app download
     const assets: any[] = release.assets || [];
-    const asset = assets.find((a) => /(launcher|harvesterp).*setup.*\.exe$/i.test(a.name))
+    const asset = assets.find((a) => /(launcher|idiibifpa).*setup.*\.exe$/i.test(a.name))
                || assets.find((a) => /setup.*\.exe$/i.test(a.name));
     if (asset) {
       updateAsset = { url: asset.browser_download_url, name: asset.name, size: asset.size };

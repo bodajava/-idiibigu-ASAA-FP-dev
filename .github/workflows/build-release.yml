@@ -1,4 +1,4 @@
-name: Build & Release Harvest ERP
+name: Build & Release idiibi FPA
 
 on:
   push:
@@ -64,7 +64,7 @@ jobs:
         working-directory: backend
         run: npx prisma generate
         env:
-          DATABASE_URL: 'mysql://root:@localhost:3306/harvest_db'
+          DATABASE_URL: 'mysql://root:@localhost:3306/idiibi_fpa_db'
 
       - name: Build backend
         working-directory: backend
@@ -175,16 +175,16 @@ jobs:
         shell: pwsh
         run: |
           $notes = @"
-          ## Harvest ERP v${{ env.VERSION }}
+          ## idiibi FPA v${{ env.VERSION }}
 
           ### What's included
-          - Harvest ERP Desktop Application (Windows x64)
+          - idiibi FPA Desktop Application (Windows x64)
           - Embedded MariaDB database server
           - Embedded Node.js runtime
           - Automatic startup and shutdown management
 
           ### Installation
-          1. Download `HarvestERP_${{ env.VERSION }}_Setup.exe`
+          1. Download `idiibiFPA_${{ env.VERSION }}_Setup.exe`
           2. Run as Administrator
           3. Follow the installation wizard
           4. Launch from Start Menu or Desktop shortcut
@@ -204,12 +204,12 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.VERSION }}
-          name: Harvest ERP v${{ env.VERSION }}
+          name: idiibi FPA v${{ env.VERSION }}
           body: ${{ steps.release_notes.outputs.notes }}
           draft: false
           prerelease: false
           files: |
-            dist/HarvestERP_${{ env.VERSION }}_Setup.exe
+            dist/idiibiFPA_${{ env.VERSION }}_Setup.exe
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

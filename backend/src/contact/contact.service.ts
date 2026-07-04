@@ -45,7 +45,7 @@ export class ContactService {
 
   private buildWhatsAppUrl(dto: ContactDto): string {
     const lines = [
-      `🛠️ *Harvest ERP – Support Request*`,
+      `🛠️ *idiibi FPA – Support Request*`,
       ``,
       `👤 *Name:* ${dto.fullName}`,
       `📧 *Email:* ${dto.email}`,
@@ -103,7 +103,7 @@ export class ContactService {
 
   <!-- Header -->
   <div style="background:linear-gradient(135deg,#059669 0%,#0284c7 100%);padding:28px 32px;">
-    <h1 style="margin:0;color:#fff;font-size:22px;font-weight:700;">🛠️ Harvest ERP – Support Request</h1>
+    <h1 style="margin:0;color:#fff;font-size:22px;font-weight:700;">🛠️ idiibi FPA – Support Request</h1>
     <p style="margin:6px 0 0;color:rgba(255,255,255,0.85);font-size:14px;">
       New ticket received • ${new Date().toLocaleString('en-GB', { timeZone: 'Africa/Cairo' })} (Cairo)
     </p>
@@ -165,7 +165,7 @@ export class ContactService {
 
   <!-- Footer -->
   <div style="padding:16px 32px;background:#f8fafc;border-top:1px solid #e2e8f0;text-align:center;">
-    <p style="margin:0;font-size:12px;color:#94a3b8;">Sent from Harvest FP&amp;A System • Tenant: iDiibi Demo</p>
+    <p style="margin:0;font-size:12px;color:#94a3b8;">Sent from idiibi FPA System • Tenant: iDiibi Demo</p>
   </div>
 </div>
 </body>
@@ -185,7 +185,7 @@ export class ContactService {
     });
 
     const smtpFrom =
-      process.env.SMTP_FROM || 'Harvest Support <no-reply@harvest.local>';
+      process.env.SMTP_FROM || 'idiibi FPA Support <no-reply@idiibi.local>';
 
     const mailOptions: Record<string, unknown> = {
       from: smtpFrom,

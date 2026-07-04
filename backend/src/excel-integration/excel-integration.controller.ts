@@ -344,7 +344,7 @@ export class ExcelIntegrationController {
     res.setHeader('Content-Length', String(buffer.length));
     res.setHeader(
       'Content-Disposition',
-      'attachment; filename="Harvest_Workbook_Template.xlsx"',
+      'attachment; filename="idiibi_FPA_Workbook_Template.xlsx"',
     );
     return res.status(HttpStatus.OK).send(buffer);
   }

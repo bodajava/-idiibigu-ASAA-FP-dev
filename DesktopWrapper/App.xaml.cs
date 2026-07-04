@@ -10,10 +10,10 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
-        _mutex = new Mutex(true, "HarvestERP_SingleInstance", out bool isNewInstance);
+        _mutex = new Mutex(true, "idiibiFPA_SingleInstance", out bool isNewInstance);
         if (!isNewInstance)
         {
-            MessageBox.Show("Harvest ERP is already running.", "Harvest ERP", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show("idiibi FPA is already running.", "idiibi FPA", MessageBoxButton.OK, MessageBoxImage.Information);
             Shutdown();
             return;
         }

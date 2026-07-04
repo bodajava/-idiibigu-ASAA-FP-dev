@@ -9,7 +9,7 @@ function getEncryptionKey(): Buffer {
   const key = process.env.ENCRYPTION_KEY;
   if (!key) {
     // Fallback for local dev mode
-    return Buffer.from('harvest-local-dev-key-32-chars!!!!!', 'utf-8').slice(
+    return Buffer.from('idiibi-local-dev-key-32-chars!!!!!!!', 'utf-8').slice(
       0,
       32,
     );

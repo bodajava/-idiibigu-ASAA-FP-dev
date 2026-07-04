@@ -27,7 +27,7 @@ public class AutoUpdater
     public AutoUpdater()
     {
         _http = new HttpClient();
-        _http.DefaultRequestHeaders.Add("User-Agent", "HarvestERP-Updater");
+        _http.DefaultRequestHeaders.Add("User-Agent", "idiibiFPA-Updater");
         _http.Timeout = TimeSpan.FromSeconds(10);
     }
 
@@ -79,7 +79,7 @@ public class AutoUpdater
 
     public async Task DownloadAndInstallAsync(UpdateInfo update)
     {
-        string tempPath = Path.Combine(Path.GetTempPath(), $"HarvestERP_Setup_{update.Version}.exe");
+        string tempPath = Path.Combine(Path.GetTempPath(), $"idiibiFPA_Setup_{update.Version}.exe");
 
         try
         {

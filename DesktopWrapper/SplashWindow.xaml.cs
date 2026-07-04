@@ -53,7 +53,7 @@ public partial class SplashWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Failed to start Harvest ERP:\n\n{ex.Message}\n\nPlease check the installation and try again.",
+            MessageBox.Show($"Failed to start idiibi FPA:\n\n{ex.Message}\n\nPlease check the installation and try again.",
                 "Startup Error", MessageBoxButton.OK, MessageBoxImage.Error);
             Application.Current.Shutdown(1);
         }
@@ -147,13 +147,13 @@ public partial class SplashWindow : Window
 
         string dataDir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "HarvestERP", "data");
+            "idiibiFPA", "data");
         Directory.CreateDirectory(dataDir);
 
         // Find the backend's working directory (where prisma and node_modules live)
         string backendWorkDir = Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(serverPath)))!; // backend/
 
-        string dbUrl = $"mysql://root:@localhost:3306/harvest_db";
+        string dbUrl = $"mysql://root:@localhost:3306/idiibi_fpa_db";
 
         var psi = new ProcessStartInfo
         {
@@ -226,7 +226,7 @@ public partial class SplashWindow : Window
     {
         string keyFile = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "HarvestERP", "jwt.key");
+            "idiibiFPA", "jwt.key");
         if (File.Exists(keyFile)) return File.ReadAllText(keyFile).Trim();
         var key = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
         Directory.CreateDirectory(Path.GetDirectoryName(keyFile)!);
@@ -240,7 +240,7 @@ public partial class SplashWindow : Window
     {
         string keyFile = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "HarvestERP", filename);
+            "idiibiFPA", filename);
         if (File.Exists(keyFile)) return File.ReadAllText(keyFile).Trim();
         var key = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
         Directory.CreateDirectory(Path.GetDirectoryName(keyFile)!);

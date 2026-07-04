@@ -40,7 +40,7 @@ public partial class MainWindow : Window
         {
             string userDataFolder = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "HarvestERP", "WebView2");
+                "idiibiFPA", "WebView2");
             Directory.CreateDirectory(userDataFolder);
 
             var options = new CoreWebView2EnvironmentOptions
@@ -51,7 +51,7 @@ public partial class MainWindow : Window
             await webView.EnsureCoreWebView2Async(env);
 
             webView.CoreWebView2.DocumentTitleChanged += (s, _) =>
-                Title = $"{webView.CoreWebView2.DocumentTitle} - Harvest ERP";
+                Title = $"{webView.CoreWebView2.DocumentTitle} - idiibi FPA";
 
             webView.CoreWebView2.NewWindowRequested += (s, args) =>
             {
@@ -165,7 +165,7 @@ public partial class MainWindow : Window
     {
         _trayIcon = new NotifyIcon
         {
-            Text = "Harvest ERP",
+            Text = "idiibi FPA",
             Visible = false
         };
 
@@ -176,7 +176,7 @@ public partial class MainWindow : Window
             _trayIcon.Icon = System.Drawing.SystemIcons.Application;
 
         var menu = new ContextMenuStrip();
-        menu.Items.Add("Open Harvest ERP", null, (_, _) => ShowWindow());
+        menu.Items.Add("Open idiibi FPA", null, (_, _) => ShowWindow());
         menu.Items.Add("-");
         menu.Items.Add("Exit", null, (_, _) => ForceQuit());
         _trayIcon.ContextMenuStrip = menu;
@@ -213,7 +213,7 @@ public partial class MainWindow : Window
         if (_trayIcon != null)
         {
             _trayIcon.Visible = true;
-            _trayIcon.ShowBalloonTip(2000, "Harvest ERP", "Running in the background. Double-click to open.", ToolTipIcon.Info);
+            _trayIcon.ShowBalloonTip(2000, "idiibi FPA", "Running in the background. Double-click to open.", ToolTipIcon.Info);
         }
     }
 

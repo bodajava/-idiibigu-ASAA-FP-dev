@@ -85,9 +85,9 @@ async function bootstrap() {
 
   if (enableSwagger) {
     const config = new DocumentBuilder()
-      .setTitle('Harvest Suite API')
+      .setTitle('idiibi FPA API')
       .setDescription(
-        'The API documentation for the Harvest Financial Planning & Analysis system.',
+        'The API documentation for the idiibi FPA Financial Planning & Analysis system.',
       )
       .setVersion('1.0')
       .addBearerAuth()
