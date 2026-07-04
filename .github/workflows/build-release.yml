@@ -128,14 +128,12 @@ jobs:
 
           ### What's included
           - idiibi FPA Launcher (Windows x64 Electron Application)
-          - idiibi License Manager (Windows x64 Electron Application)
           - Embedded MariaDB database server
           - Embedded backend server (running inside Electron Node runtime)
 
           ### Installation
           1. Download `idiibi FPA Launcher Setup ${{ env.VERSION }}.exe` for the main app.
-          2. Download `idiibi License Manager Setup ${{ env.VERSION }}.exe` for administration.
-          3. Follow the installation wizard and launch the application.
+          2. Follow the installation wizard and launch the application.
 
           ### System Requirements
           - Windows 10/11 (64-bit)
@@ -156,7 +154,6 @@ jobs:
           prerelease: false
           files: |
             launcher/release/launcher/*.exe
-            launcher/release/admin/*.exe
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
