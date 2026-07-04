@@ -82,40 +82,7 @@ jobs:
         env:
           NEXT_PUBLIC_API_URL: 'http://localhost:3001'
 
-      # ── Build C# Desktop Wrapper ─────────────────────────────────
-
-      - name: Update version in csproj
-        shell: pwsh
-        run: |
-          $csproj = "DesktopWrapper/DesktopWrapper.csproj"
-          $content = Get-Content $csproj -Raw
-          $content = $content -replace '<Version>.*?</Version>', "<Version>${{ env.VERSION }}</Version>"
-          $content = $content -replace '<FileVersion>.*?</FileVersion>', "<FileVersion>${{ env.VERSION }}.0</FileVersion>"
-          $content = $content -replace '<InformationalVersion>.*?</InformationalVersion>', "<InformationalVersion>${{ env.VERSION }}</InformationalVersion>"
-          Set-Content $csproj $content
-
-      - name: Restore C# packages
-        working-directory: DesktopWrapper
-        run: dotnet restore
-
-      - name: Publish C# Desktop App
-        working-directory: DesktopWrapper
-        run: |
-          dotnet publish -c Release -r win-x64 --self-contained false -o ..\dist\app
-
-      # ── Download Portable Runtimes ────────────────────────────────
-
-      - name: Download portable Node.js
-        shell: pwsh
-        run: |
-          $nodeVer = "20.18.0"
-          $url = "https://nodejs.org/dist/v$nodeVer/node-v$nodeVer-win-x64.zip"
-          Invoke-WebRequest $url -OutFile "node.zip"
-          Expand-Archive "node.zip" -DestinationPath "."
-          Rename-Item "node-v$nodeVer-win-x64" "node_runtime"
-          New-Item -ItemType Directory -Force "dist\runtime\node"
-          Copy-Item "node_runtime\node.exe" "dist\runtime\node\"
-          Copy-Item "node_runtime\npm" "dist\runtime\node\" -Recurse
+      # ── Download Portable MariaDB ─────────────────────────────────
 
       - name: Download portable MariaDB
         shell: pwsh
@@ -125,48 +92,30 @@ jobs:
           Invoke-WebRequest $url -OutFile "mariadb.zip"
           Expand-Archive "mariadb.zip" -DestinationPath "."
           Rename-Item "mariadb-$mariaVer-winx64" "mariadb_runtime"
-          New-Item -ItemType Directory -Force "dist\runtime\mariadb"
-          Copy-Item "mariadb_runtime\*" "dist\runtime\mariadb\" -Recurse
+          New-Item -ItemType Directory -Force "launcher\mariadb-dist"
+          Copy-Item "mariadb_runtime\*" "launcher\mariadb-dist\" -Recurse
 
-      # ── Assemble Installer Package ────────────────────────────────
+      # ── Prepare Launcher Backend Staging ──────────────────────────
 
-      - name: Assemble package structure
+      - name: Prepare Backend Release Staging
         shell: pwsh
         run: |
-          # Backend
-          New-Item -ItemType Directory -Force "dist\backend\dist"
-          New-Item -ItemType Directory -Force "dist\backend\prisma"
-          Copy-Item "backend\dist\*" "dist\backend\dist\" -Recurse
-          Copy-Item "backend\node_modules" "dist\backend\node_modules" -Recurse
-          Copy-Item "backend\prisma\schema.prisma" "dist\backend\prisma\"
+          .\prepare-release.ps1 -SkipBuild
 
-          # Frontend static files (served by NestJS)
-          if (Test-Path "frontend\out") {
-            New-Item -ItemType Directory -Force "dist\backend\public"
-            Copy-Item "frontend\out\*" "dist\backend\public\" -Recurse
-          }
+      # ── Build & Distribute Electron App Installers ────────────────
 
-          # MariaDB config template
-          Copy-Item "installer\templates\my.ini" "dist\runtime\mariadb\" -ErrorAction SilentlyContinue
-
-      # ── Build Installer with Inno Setup ──────────────────────────
-
-      - name: Install Inno Setup
-        run: choco install innosetup -y --no-progress
-
-      - name: Build installer
-        shell: pwsh
+      - name: Build Electron App Installers
+        working-directory: launcher
         run: |
-          $issFile = "installer\setup.iss"
-          # Update version in iss file
-          $content = Get-Content $issFile -Raw
-          $content = $content -replace '#define AppVersion ".*?"', "#define AppVersion `"${{ env.VERSION }}`""
-          Set-Content $issFile $content
-
-          # Compile
-          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" $issFile
-
-          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed" }
+          # Update version in package.json
+          powershell -Command "
+            $packageJson = 'package.json';
+            $json = Get-Content $packageJson -Raw | ConvertFrom-Json;
+            $json.version = '${{ env.VERSION }}';
+            $json | ConvertTo-Json -Depth 20 | Set-Content $packageJson -Encoding UTF8;
+          "
+          npm ci
+          npm run dist:all
 
       # ── Create GitHub Release ─────────────────────────────────────
 
@@ -178,21 +127,18 @@ jobs:
           ## idiibi FPA v${{ env.VERSION }}
 
           ### What's included
-          - idiibi FPA Desktop Application (Windows x64)
+          - idiibi FPA Launcher (Windows x64 Electron Application)
+          - idiibi License Manager (Windows x64 Electron Application)
           - Embedded MariaDB database server
-          - Embedded Node.js runtime
-          - Automatic startup and shutdown management
+          - Embedded backend server (running inside Electron Node runtime)
 
           ### Installation
-          1. Download `idiibiFPA_${{ env.VERSION }}_Setup.exe`
-          2. Run as Administrator
-          3. Follow the installation wizard
-          4. Launch from Start Menu or Desktop shortcut
+          1. Download `idiibi FPA Launcher Setup ${{ env.VERSION }}.exe` for the main app.
+          2. Download `idiibi License Manager Setup ${{ env.VERSION }}.exe` for administration.
+          3. Follow the installation wizard and launch the application.
 
           ### System Requirements
           - Windows 10/11 (64-bit)
-          - .NET 8 Runtime (installed automatically if missing)
-          - Microsoft WebView2 (installed automatically if missing)
           - 4 GB RAM minimum, 8 GB recommended
           - 2 GB disk space
           "@
@@ -209,7 +155,8 @@ jobs:
           draft: false
           prerelease: false
           files: |
-            dist/idiibiFPA_${{ env.VERSION }}_Setup.exe
+            launcher/release/launcher/*.exe
+            launcher/release/admin/*.exe
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

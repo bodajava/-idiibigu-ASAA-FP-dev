@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>دليل المطور الشامل | idiibi FPA</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b1329;
+      --sidebar-bg: #0f1c3f;
+      --card-bg: #1c2a4e;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --accent-glow: rgba(16, 185, 129, 0.2);
+      --border: rgba(148, 163, 184, 0.1);
+      --radius: 12px;
+      --code-bg: #070d19;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Cairo', 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 320px;
+      background: var(--sidebar-bg);
+      border-left: 1px solid var(--border);
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      right: 0;
+      overflow-y: auto;
+      padding: 2rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 800;
+      font-size: 1.5rem;
+      color: var(--text);
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 1.5rem;
+    }
+
+    .brand span {
+      background: linear-gradient(135deg, var(--accent), #3b82f6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .nav-link {
+      display: block;
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius);
+      color: var(--text-muted);
+      text-decoration: none;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+
+    .nav-link:hover, .nav-link.active {
+      color: #fff;
+      background: var(--card-bg);
+      border-right: 4px solid var(--accent);
+      padding-right: 1.25rem;
+    }
+
+    /* Main Content */
+    .content {
+      margin-right: 320px;
+      padding: 3rem 4rem;
+      flex-grow: 1;
+      max-width: 1200px;
+    }
+
+    header {
+      margin-bottom: 3rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 2rem;
+    }
+
+    .version-tag {
+      display: inline-block;
+      padding: 0.25rem 0.75rem;
+      background: var(--accent-glow);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      border-radius: 50px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      margin-top: 0.5rem;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      font-weight: 800;
+      margin-bottom: 0.5rem;
+    }
+
+    h2 {
+      font-size: 1.8rem;
+      margin-top: 3rem;
+      margin-bottom: 1.5rem;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    h2::before {
+      content: '';
+      display: inline-block;
+      width: 6px;
+      height: 24px;
+      background: var(--accent);
+      border-radius: 3px;
+    }
+
+    h3 {
+      font-size: 1.3rem;
+      margin-top: 1.5rem;
+      margin-bottom: 1rem;
+      color: #fff;
+    }
+
+    p {
+      color: var(--text-muted);
+      margin-bottom: 1.25rem;
+      font-size: 1.05rem;
+    }
+
+    /* Cards */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(16, 185, 129, 0.3);
+    }
+
+    .card h4 {
+      font-size: 1.15rem;
+      margin-bottom: 0.75rem;
+      color: #fff;
+    }
+
+    /* Code Block */
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      overflow-x: auto;
+      margin-bottom: 1.5rem;
+      direction: ltr;
+      text-align: left;
+    }
+
+    code {
+      font-family: 'Consolas', 'Courier New', Courier, monospace;
+      font-size: 0.95rem;
+      color: #a7f3d0;
+    }
+
+    /* Lists */
+    ul, ol {
+      margin-right: 2rem;
+      margin-bottom: 1.5rem;
+      color: var(--text-muted);
+    }
+
+    li {
+      margin-bottom: 0.5rem;
+    }
+
+    /* Badge */
+    .badge {
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .badge-primary { background: #3b82f6; color: #fff; }
+    .badge-success { background: var(--accent); color: #0b1329; }
+    .badge-warning { background: #f59e0b; color: #0b1329; }
+
+    /* Footer */
+    footer {
+      margin-top: 5rem;
+      padding-top: 2rem;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 768px) {
+      body {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        position: relative;
+        border-left: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .content {
+        margin-right: 0;
+        padding: 2rem 1.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <span>idiibi FPA Pro</span>
+    </div>
+    <ul class="nav-list">
+      <li><a href="#intro" class="nav-link">مقدمة عن النظام</a></li>
+      <li><a href="#architecture" class="nav-link">معمارية النظام والهيكلية</a></li>
+      <li><a href="#directories" class="nav-link">فهرس المجلدات والملفات</a></li>
+      <li><a href="#components" class="nav-link">المكونات الأساسية</a></li>
+      <li><a href="#commands" class="nav-link">أوامر التطوير والتشغيل</a></li>
+      <li><a href="#building" class="nav-link">بناء وتجهيز الإصدارات</a></li>
+      <li><a href="#troubleshooting" class="nav-link">المشاكل الشائعة والحلول</a></li>
+    </ul>
+  </aside>
+
+  <!-- Main Content Wrapper -->
+  <main class="content">
+    <header>
+      <h1>دليل المطور الشامل ونظام الفهرسة</h1>
+      <p>الدليل التقني المتكامل لإدارة وبناء وتطوير تطبيق idiibi FPA</p>
+      <span class="version-tag">الإصدار الحالي: 2.1.1 الرسمى</span>
+    </header>
+
+    <!-- Intro Section -->
+    <section id="intro">
+      <h2>مقدمة عن النظام</h2>
+      <p>تطبيق <strong>idiibi FPA</strong> هو نظام متكامل للتخطيط والتحليل المالي (Financial Planning & Analysis). تم نقله بالكامل من معمارية WebView2 القديمة المعتمدة على C# و Inno Setup، إلى معمارية حديثة ومستقلة تماماً مبنية على <strong>Electron</strong> مع محرك قواعد بيانات <strong>MariaDB</strong> مدمج، خادم خلفي <strong>NestJS</strong>، وواجهة أمامية بـ <strong>Next.js</strong>.</p>
+    </section>
+
+    <!-- Architecture Section -->
+    <section id="architecture">
+      <h2>معمارية النظام والهيكلية</h2>
+      <p>يعمل التطبيق كحزمة واحدة مستقلة دون الحاجة لتثبيت أي متطلبات مسبقة (مثل .NET أو Node.js أو MariaDB بشكل مستقل) على جهاز المستخدم:</p>
+      
+      <div class="grid">
+        <div class="card">
+          <h4>المشغل والتحكم (Electron Launcher)</h4>
+          <p>يدير دورة حياة خادم قواعد البيانات وخادم NestJS. كما يوفر شريط المهام (System Tray) للتحكم السريع والتشغيل التلقائي.</p>
+        </div>
+        <div class="card">
+          <h4>الخادم الخلفي (NestJS Backend)</h4>
+          <p>يتضمن منطق العمل والتحقق من التراخيص والـ APIs المتصلة بقواعد البيانات عبر Prisma ORM.</p>
+        </div>
+        <div class="card">
+          <h4>الواجهة الأمامية (Next.js PWA)</h4>
+          <p>واجهة المستخدم المتجاوبة المدمجة التي يتم تقديمها وبناؤها كملفات إستاتيكية يقوم خادم NestJS بخدمتها تلقائياً.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Directories Section -->
+    <section id="directories">
+      <h2>فهرس المجلدات والملفات</h2>
+      <p>تم تنظيف المستودع وإزالة الملفات القديمة (Inno Setup / DesktopWrapper). هذا هو الهيكل الفعلي الحالي:</p>
+      <pre><code>├── .github/workflows/
+│   └── build-release.yml         # سير العمل الأوتوماتيكي لبناء وإطلاق النسخ الرسمية لـ GitHub
+├── backend/
+│   ├── src/                      # كود NestJS الأساسي
+│   ├── prisma/                   # قاعدة البيانات والتعامل مع الجداول
+│   ├── package.json              # تبعيات الخلفية (v2.1.1)
+│   └── tsconfig.json
+├── frontend/
+│   ├── src/                      # كود واجهة Next.js
+│   ├── public/                   # أيقونات وملفات الواجهة الثابتة (يحتوي على sw.js المحدث لـ 2.1.1)
+│   └── package.json              # تبعيات الواجهة الأمامية (v2.1.1)
+├── launcher/
+│   ├── src/                      # ملفات تشغيل Electron (main.ts و admin-main.ts)
+│   ├── renderer/                 # واجهات تشغيل Electron (index.html و admin.html)
+│   ├── package.json              # معرّف المشروع والنسخة وإعدادات electron-builder (v2.1.1)
+│   ├── electron-builder.launcher.json # إعدادات بناء مشغل العميل الرئيسي (NSIS)
+│   └── electron-builder.admin.json    # إعدادات بناء مولد ومدير التراخيص (NSIS)
+├── prepare-release.ps1           # سكريبت PowerShell لتجميع وترتيب ملفات backend للـ Electron
+└── developer_guide.html          # هذا الملف الإرشادي البرمجي المكتوب لك كمطور
+</code></pre>
+    </section>
+
+    <!-- Components Section -->
+    <section id="components">
+      <h2>المكونات الأساسية</h2>
+      <h3>1. مولد التراخيص وإدارتها (License Manager)</h3>
+      <p>أداة إدارية داخلية لبناء وإدارة مفاتيح التراخيص للمشتركين. يتم تفعيلها عبر:</p>
+      <pre><code>npm run admin (داخل مجلد launcher)</code></pre>
+      
+      <h3>2. قاعدة البيانات المدمجة (Embedded MariaDB)</h3>
+      <p>يتم تحميل حزمة MariaDB المحمولة تلقائياً وضغطها كملف مدمج. يتم بدء تشغيل قواعد البيانات على منفذ <code>3307</code> تلقائياً عند تشغيل الـ Launcher لتجنب أي تعارض مع نسخ قواعد البيانات المثبتة مسبقاً على جهاز العميل.</p>
+    </section>
+
+    <!-- Commands Section -->
+    <section id="commands">
+      <h2>أوامر التطوير والتشغيل</h2>
+      <p>إليك أهم الأوامر التي تحتاجها لتشغيل وتطوير أجزاء النظام محلياً:</p>
+
+      <h3>تشغيل بيئة التطوير للواجهة الخلفية والأمامية والمشغل:</h3>
+      <pre><code># 1. تشغيل قاعدة البيانات والـ Backend
+cd backend
+npm run start:dev
+
+# 2. تشغيل واجهة Next.js
+cd frontend
+npm run dev
+
+# 3. تشغيل مشغل Electron (Launcher)
+cd launcher
+npm run dev
+
+# 4. تشغيل مدير التراخيص (Admin)
+cd launcher
+npm run admin</code></pre>
+    </section>
+
+    <!-- Building Section -->
+    <section id="building">
+      <h2>بناء وتجهيز الإصدارات</h2>
+      <p>يتم بناء وتجهيز التطبيق للإنتاج محلياً أو أوتوماتيكياً عبر خطوتين أساسيتين:</p>
+
+      <h3>الخطوة الأولى: تجميع ملفات الإنتاج للـ Backend</h3>
+      <p>نقوم بتشغيل سكريبت التجميع في جذر المشروع لبناء الكود وتجهيز المجلد <code>launcher/backend-release</code>:</p>
+      <pre><code># من المجلد الرئيسي للمشروع:
+./prepare-release.ps1</code></pre>
+
+      <h3>الخطوة الثانية: بناء ملفات التثبيت (Installers) للـ Launcher والـ Admin</h3>
+      <p>نقوم بالدخول إلى مجلد المشغل وتشغيل أمر التوزيع التلقائي:</p>
+      <pre><code>cd launcher
+# لبناء المشغل والمسؤول معاً:
+npm run dist:all</code></pre>
+      <p>سينتج عن ذلك ملفات تثبيت مستقلة بصيغة <code>.exe</code> داخل المجلدات التالية:</p>
+      <ul>
+        <li><code>launcher/release/launcher/</code> - ملف تثبيت العميل النهائي.</li>
+        <li><code>launcher/release/admin/</code> - ملف تثبيت مولّد ومدير التراخيص.</li>
+      </ul>
+    </section>
+
+    <!-- Troubleshooting Section -->
+    <section id="troubleshooting">
+      <h2>المشاكل الشائعة والحلول</h2>
+      
+      <div class="card">
+        <h4>1. فشل تشغيل قاعدة البيانات المدمجة</h4>
+        <p>تأكد من عدم وجود عملية أخرى تستخدم المنفذ <code>3307</code>. يمكنك قتل العمليات العالقة لـ MariaDB عبر إغلاق المشغل بالكامل من شريط المهام (Tray -> Quit) حيث يقوم تلقائياً بإيقاف الخدمات.</p>
+      </div>
+      <br>
+      <div class="card">
+        <h4>2. تعذر الاتصال بالخادم الخلفي</h4>
+        <p>يقوم المشغل بإنشاء ملف <code>backend.env</code> تلقائياً في مسار بيانات التطبيق (AppData) للمستخدم لتهيئة بيئة التشغيل السليمة. في حال حدوث مشاكل، يمكنك مسح ملف <code>config.json</code> و <code>backend.env</code> من مجلد AppData لإعادة التهيئة النظيفة.</p>
+      </div>
+    </section>
+
+    <footer>
+      <p>© 2026 idiibi team — دليل المطور الشامل ونظام البناء لـ Electron & electron-builder</p>
+    </footer>
+  </main>
+
+  <script>
+    // Simple navigation highlight
+    const links = document.querySelectorAll('.nav-link');
+    window.addEventListener('scroll', () => {
+      let fromTop = window.scrollY + 100;
+      links.forEach(link => {
+        let section = document.querySelector(link.hash);
+        if (
+          section.offsetTop <= fromTop &&
+          section.offsetTop + section.offsetHeight > fromTop
+        ) {
+          links.forEach(l => l.classList.remove('active'));
+          link.classList.add('active');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

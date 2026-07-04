@@ -21,7 +21,7 @@ New-Item $staging -ItemType Directory | Out-Null
 
 Write-Host "`n[3/5] Copying production files..." -ForegroundColor Cyan
 Copy-Item "$backend\dist"                "$staging\dist"     -Recurse
-Copy-Item "$backend\frontend\out"        "$staging\frontend" -Recurse
+Copy-Item "$root\frontend\out"        "$staging\frontend" -Recurse
 Copy-Item "$backend\prisma"              "$staging\prisma"   -Recurse
 
 # package.json without postinstall (avoid prisma generate on install)
