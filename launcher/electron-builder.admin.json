@@ -14,6 +14,7 @@
     "!node_modules/electron-builder/**/*"
   ],
   "win": {
+    "icon": "assets/admin.ico",
     "target": [{ "target": "nsis", "arch": ["x64"] }]
   },
   "nsis": {

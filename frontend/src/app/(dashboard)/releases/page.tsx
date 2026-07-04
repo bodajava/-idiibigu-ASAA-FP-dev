@@ -8,6 +8,17 @@ import { useI18n } from '@/lib/i18n/i18n-context';
 
 const LOCAL_RELEASES: GitHubRelease[] = [
   {
+    id: 9,
+    tag_name: 'v2.2.0',
+    name: 'idiibi FPA pro v2.2.0 — Route Prefetch Optimization & Bug Fixes',
+    body: `## What's New\n- Optimized route prefetching queries in the dashboard and sidebar\n- Adjusted NestJS API endpoint mappings to prevent 404/500 errors\n- Unified release assets versioning to 2.2.0`,
+    published_at: '2026-07-04T21:30:00Z',
+    html_url: 'https://github.com/bodajava/ASAA-FP-A/releases/tag/v2.2.0',
+    prerelease: false,
+    draft: false,
+    assets: [],
+  },
+  {
     id: 8,
     tag_name: 'v2.1.2',
     name: 'idiibi FPA pro v2.1.2 — GitHub Update Integration & Changelog Improvements',

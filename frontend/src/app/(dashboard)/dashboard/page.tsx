@@ -325,7 +325,7 @@ export default function DashboardPage() {
       {
         queryKey: queryKeys.dashboard.alerts(activeCompanyId!),
         queryFn: ({ signal }: { signal: AbortSignal }) =>
-          apiGet<{ data: Alert[]; total: number }>(`/notifications/alerts?limit=10&isArchived=false`, { signal }),
+          apiGet<{ data: Alert[]; total: number }>(`/notifications/alerts?limit=10`, { signal }),
         enabled: Boolean(activeCompanyId),
         staleTime: 2 * 60 * 1000,
       },

@@ -20,7 +20,7 @@ const ROUTE_PREFETCH_CONFIG: Record<string, (companyId: string) => {
     const year = getCurrentFiscalYear();
     return {
       queryKey: queryKeys.dashboard.kpis(companyId, year, 'ytd'),
-      endpoint: `/dashboard/summary?fiscal_year=${year}&period=ytd`,
+      endpoint: `/dashboard/summary?fiscal_year=${year}`,
     };
   },
   '/budgets': (companyId) => ({
@@ -32,44 +32,59 @@ const ROUTE_PREFETCH_CONFIG: Record<string, (companyId: string) => {
     endpoint: `/forecasts?page=1&limit=10`,
   }),
   '/scenarios': (companyId) => ({
-    queryKey: queryKeys.scenarios.list(companyId, { page: '1', limit: '10' }),
-    endpoint: `/scenarios?companyId=${companyId}&page=1&limit=10`,
+    queryKey: queryKeys.scenarios.list(companyId, { page: '1', search: '' }),
+    endpoint: `/scenarios?page=1&limit=10`,
   }),
   '/actuals': (companyId) => ({
     queryKey: queryKeys.actuals.list(companyId, { page: '1', limit: '10' }),
-    endpoint: `/actual-imports?companyId=${companyId}&page=1&limit=10`,
+    endpoint: `/actual-imports?page=1&limit=10`,
   }),
   '/products': (companyId) => ({
     queryKey: queryKeys.products.list(companyId, { page: '1', limit: '10' }),
-    endpoint: `/products?companyId=${companyId}&page=1&limit=10`,
+    endpoint: `/products?page=1&limit=10`,
   }),
   '/materials': (companyId) => ({
     queryKey: queryKeys.materials.list(companyId, { page: '1', limit: '10' }),
-    endpoint: `/materials?companyId=${companyId}&page=1&limit=10`,
+    endpoint: `/materials?page=1&limit=10`,
   }),
   '/users': (companyId) => ({
     queryKey: queryKeys.users.list(companyId, { page: '1', limit: '10' }),
-    endpoint: `/users?companyId=${companyId}&page=1&limit=10`,
+    endpoint: `/users?page=1&limit=10`,
   }),
   '/reports': (companyId) => ({
-    queryKey: [...queryKeys.reports.all, companyId] as const,
-    endpoint: `/reports/summary?companyId=${companyId}`,
+    queryKey: [...queryKeys.reports.all, 'meta', companyId] as const,
+    endpoint: `/reports/meta`,
   }),
-  '/variance': (companyId) => ({
-    queryKey: [...queryKeys.variance.all, companyId] as const,
-    endpoint: `/variance/summary?companyId=${companyId}`,
-  }),
+  '/variance': (companyId) => {
+    const year = getCurrentFiscalYear();
+    return {
+      queryKey: [
+        ...queryKeys.variance.all,
+        companyId,
+        'budget-vs-actual',
+        1,
+        String(year),
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+      ] as const,
+      endpoint: `/variance/budget-vs-actual?page=1&limit=15&fiscal_year=${year}`,
+    };
+  },
   '/integrations': (companyId) => ({
     queryKey: queryKeys.integrations.list(companyId),
-    endpoint: `/connections?companyId=${companyId}`,
+    endpoint: `/integrations/connections?page=1&limit=10`,
   }),
   '/inventory': (companyId) => ({
-    queryKey: queryKeys.inventory.list(companyId, { page: '1', limit: '10' }),
-    endpoint: `/inventory?companyId=${companyId}&page=1&limit=10`,
+    queryKey: ['inventory', 'coverage', companyId] as const,
+    endpoint: `/inventory/coverage`,
   }),
   '/approvals': (companyId) => ({
     queryKey: queryKeys.approvals.list(companyId, { page: '1', limit: '10' }),
-    endpoint: `/approvals?companyId=${companyId}&page=1&limit=10`,
+    endpoint: `/approvals?page=1&limit=10`,
   }),
   '/companies': () => ({
     queryKey: queryKeys.companies.list(),
@@ -77,19 +92,19 @@ const ROUTE_PREFETCH_CONFIG: Record<string, (companyId: string) => {
   }),
   '/accounts': (companyId) => ({
     queryKey: queryKeys.accounts.list(companyId, { page: '1', limit: '10' }),
-    endpoint: `/accounts?companyId=${companyId}&page=1&limit=10`,
+    endpoint: `/accounts?page=1&limit=10`,
   }),
   '/suppliers': (companyId) => ({
     queryKey: queryKeys.suppliers.list(companyId, { page: '1', limit: '10' }),
-    endpoint: `/suppliers?companyId=${companyId}&page=1&limit=10`,
+    endpoint: `/suppliers?page=1&limit=10`,
   }),
   '/customers': (companyId) => ({
     queryKey: queryKeys.customers.list(companyId, { page: '1', limit: '10' }),
-    endpoint: `/customers?companyId=${companyId}&page=1&limit=10`,
+    endpoint: `/customers?page=1&limit=10`,
   }),
   '/sites': (companyId) => ({
     queryKey: queryKeys.sites.list(companyId, { page: '1', limit: '10' }),
-    endpoint: `/sites?companyId=${companyId}&page=1&limit=10`,
+    endpoint: `/sites?page=1&limit=10`,
   }),
 };
 

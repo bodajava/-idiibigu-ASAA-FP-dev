@@ -1,6 +1,6 @@
 {
   "name": "idiibi-fpa-launcher",
-  "version": "2.1.2",
+  "version": "2.2.0",
   "description": "idiibi FPA pro — Launcher & License Manager",
   "main": "dist/main.js",
   "private": true,
@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "axios": "^1.18.1",
-    "node-machine-id": "^1.1.12"
+    "node-machine-id": "^1.1.12",
+    "png-to-ico": "^3.0.1"
   }
 }
