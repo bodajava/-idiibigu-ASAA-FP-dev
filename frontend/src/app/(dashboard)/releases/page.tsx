@@ -9,11 +9,11 @@ import { useI18n } from '@/lib/i18n/i18n-context';
 const LOCAL_RELEASES: GitHubRelease[] = [
   {
     id: 3,
-    tag_name: 'v2.0.1',
-    name: 'idiibi FPA pro v2.0.1 — Auto-Update & Dashboard Fixes',
-    body: `## What's New\n- In-launcher auto-update: check, download with progress, and install new versions\n- Dashboard fixed: database views now deploy automatically on every server start\n## Bug Fixes\n- Dashboard endpoints returned 500 on fresh installations\n- Web app root page now opens the interface correctly`,
+    tag_name: 'v2.0.2',
+    name: 'idiibi FPA pro v2.0.2 — Official Launcher + Integrated Web App',
+    body: `## What's New\n- Official v2.0.2 launcher and integrated web app package\n- GitHub release update detection and installer asset matching improved\n## Bug Fixes\n- Release packaging no longer fails when copying Prisma schema\n- Update notification flow now handles repositories without /releases/latest`,
     published_at: '2026-07-04T12:00:00Z',
-    html_url: 'https://github.com/idiibigu/ASAA-FP-A/releases/tag/v2.0.1',
+    html_url: 'https://github.com/idiibigu/ASAA-FP-A/releases/tag/v2.0.2',
     prerelease: false,
     draft: false,
     assets: [],

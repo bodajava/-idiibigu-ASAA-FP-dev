@@ -260,7 +260,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         {/* Version footer */}
         <div className="px-4 pb-1 pt-2 text-center">
           <p className="text-[9px] text-muted-foreground/60 leading-relaxed">
-            v{process.env.NEXT_PUBLIC_APP_VERSION ?? '1.0.0'} &bull; idiibi team &bull; 2026
+            v{process.env.NEXT_PUBLIC_APP_VERSION ?? '2.0.2'} &bull; idiibi team &bull; 2026
           </p>
         </div>
 
