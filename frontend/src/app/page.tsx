@@ -1,6 +1,12 @@
-import { redirect } from 'next/navigation';
+'use client';
 
-// Root page: redirect to the dashboard (auth guard in layout handles unauthenticated users)
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+
+// Root page: client-side redirect to the dashboard (works with static export;
+// the auth guard in the dashboard layout sends unauthenticated users to /login)
 export default function RootPage() {
-  redirect('/dashboard');
+  const router = useRouter();
+  useEffect(() => { router.replace('/dashboard'); }, [router]);
+  return null;
 }

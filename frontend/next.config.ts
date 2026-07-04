@@ -7,6 +7,9 @@ const pkg = JSON.parse(readFileSync(join(__dirname, "package.json"), "utf8"));
 
 const nextConfig: NextConfig = {
   output: "export",
+  // Export each route as folder/index.html so clean URLs (/login, /dashboard)
+  // work when served by the backend's static file server
+  trailingSlash: true,
   typescript: { ignoreBuildErrors: true },
   eslint: { ignoreDuringBuilds: true },
   devIndicators: false,
