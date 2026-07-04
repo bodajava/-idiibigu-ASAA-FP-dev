@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
         mc:Ignorable="d"
-        Title="Harvest ERP" Height="900" Width="1400"
+        Title="idiibi FPA" Height="900" Width="1400"
         WindowState="Maximized"
         WindowStartupLocation="CenterScreen"
         Closing="MainWindow_Closing">
@@ -38,7 +38,7 @@
                 <!-- Logo -->
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="🌾" FontSize="16" Margin="0,0,6,0"/>
-                    <TextBlock Text="Harvest ERP" Foreground="#3498db" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
+                    <TextBlock Text="idiibi FPA" Foreground="#3498db" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
                 </StackPanel>
 
                 <!-- Nav Buttons -->

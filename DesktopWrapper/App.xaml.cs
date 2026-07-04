@@ -13,7 +13,7 @@ public partial class App : Application
         _mutex = new Mutex(true, "HarvestERP_SingleInstance", out bool isNewInstance);
         if (!isNewInstance)
         {
-            MessageBox.Show("Harvest ERP is already running.", "Harvest ERP", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show("idiibi FPA is already running.", "idiibi FPA", MessageBoxButton.OK, MessageBoxImage.Information);
             Shutdown();
             return;
         }

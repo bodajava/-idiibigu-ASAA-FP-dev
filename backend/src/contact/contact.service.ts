@@ -45,7 +45,7 @@ export class ContactService {
 
   private buildWhatsAppUrl(dto: ContactDto): string {
     const lines = [
-      `🛠️ *Harvest ERP – Support Request*`,
+      `🛠️ *idiibi FPA – Support Request*`,
       ``,
       `👤 *Name:* ${dto.fullName}`,
       `📧 *Email:* ${dto.email}`,
@@ -103,7 +103,7 @@ export class ContactService {
 
   <!-- Header -->
   <div style="background:linear-gradient(135deg,#059669 0%,#0284c7 100%);padding:28px 32px;">
-    <h1 style="margin:0;color:#fff;font-size:22px;font-weight:700;">🛠️ Harvest ERP – Support Request</h1>
+    <h1 style="margin:0;color:#fff;font-size:22px;font-weight:700;">🛠️ idiibi FPA – Support Request</h1>
     <p style="margin:6px 0 0;color:rgba(255,255,255,0.85);font-size:14px;">
       New ticket received • ${new Date().toLocaleString('en-GB', { timeZone: 'Africa/Cairo' })} (Cairo)
     </p>

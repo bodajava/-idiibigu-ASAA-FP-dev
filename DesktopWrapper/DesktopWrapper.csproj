@@ -9,10 +9,10 @@
     <AssemblyName>HarvestERP</AssemblyName>
     <RootNamespace>DesktopWrapper</RootNamespace>
     <ApplicationIcon>Resources\app.ico</ApplicationIcon>
-    <AssemblyTitle>Harvest ERP</AssemblyTitle>
-    <AssemblyDescription>Harvest ERP - Financial Planning and Analysis</AssemblyDescription>
+    <AssemblyTitle>idiibi FPA</AssemblyTitle>
+    <AssemblyDescription>idiibi FPA - Financial Planning and Analysis</AssemblyDescription>
     <AssemblyCompany>ASAA</AssemblyCompany>
-    <AssemblyProduct>Harvest ERP</AssemblyProduct>
+    <AssemblyProduct>idiibi FPA</AssemblyProduct>
     <AssemblyCopyright>Copyright © 2024 ASAA</AssemblyCopyright>
     <Version>1.0.0</Version>
     <FileVersion>1.0.0.0</FileVersion>

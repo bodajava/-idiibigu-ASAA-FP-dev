@@ -1,7 +1,7 @@
 <Window x:Class="DesktopWrapper.SplashWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Harvest ERP" Height="400" Width="650"
+        Title="idiibi FPA" Height="400" Width="650"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         WindowStartupLocation="CenterScreen" Topmost="True"
         ResizeMode="NoResize">
@@ -22,7 +22,7 @@
                 <!-- Logo / Title -->
                 <StackPanel Grid.Row="0" VerticalAlignment="Center" HorizontalAlignment="Center">
                     <TextBlock Text="🌾" FontSize="60" HorizontalAlignment="Center" Margin="0,0,0,10"/>
-                    <TextBlock Text="Harvest ERP" FontSize="32" FontWeight="Bold"
+                    <TextBlock Text="idiibi FPA" FontSize="32" FontWeight="Bold"
                                Foreground="#3498db" HorizontalAlignment="Center"/>
                     <TextBlock Text="Financial Planning &amp; Analysis" FontSize="14"
                                Foreground="#7f8c8d" HorizontalAlignment="Center" Margin="0,6,0,0"/>

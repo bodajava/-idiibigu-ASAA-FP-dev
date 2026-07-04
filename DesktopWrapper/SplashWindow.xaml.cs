@@ -53,7 +53,7 @@ public partial class SplashWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Failed to start Harvest ERP:\n\n{ex.Message}\n\nPlease check the installation and try again.",
+            MessageBox.Show($"Failed to start idiibi FPA:\n\n{ex.Message}\n\nPlease check the installation and try again.",
                 "Startup Error", MessageBoxButton.OK, MessageBoxImage.Error);
             Application.Current.Shutdown(1);
         }

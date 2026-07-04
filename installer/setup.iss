@@ -1,4 +1,4 @@
-#define AppName "Harvest ERP"
+#define AppName "idiibi FPA"
 #define AppVersion "1.0.0"
 #define AppPublisher "ASAA"
 #define AppURL "https://github.com/bodajava/ASAA-FP-A"
@@ -18,7 +18,7 @@ DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 AllowNoIcons=yes
 OutputDir=..\dist
-OutputBaseFilename=HarvestERP_{#AppVersion}_Setup
+OutputBaseFilename=idiibiFPA_{#AppVersion}_Setup
 SetupIconFile=..\DesktopWrapper\Resources\app.ico
 Compression=lzma2/ultra64
 SolidCompression=yes
@@ -47,7 +47,7 @@ Name: "arabic"; MessagesFile: "compiler:Languages\Arabic.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: checked
-Name: "startupicon"; Description: "Start Harvest ERP with &Windows"; GroupDescription: "Additional shortcuts:"
+Name: "startupicon"; Description: "Start idiibi FPA with &Windows"; GroupDescription: "Additional shortcuts:"
 
 [Files]
 ; ── Main Application ──────────────────────────────────────────────
@@ -109,7 +109,7 @@ Root: HKLM; Subkey: "SOFTWARE\{#AppPublisher}\{#AppName}"; \
 ; Add to Windows firewall (allow Node.js)
 Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules"; \
     ValueType: string; ValueName: "HarvestERP_NodeJS"; \
-    ValueData: "v2.30|Action=Allow|Active=TRUE|Dir=In|Protocol=6|LPort=3001|Name=HarvestERP NodeJS|Desc=Allow Harvest ERP server|App={app}\runtime\node\node.exe|"; \
+    ValueData: "v2.30|Action=Allow|Active=TRUE|Dir=In|Protocol=6|LPort=3001|Name=idiibi FPA NodeJS|Desc=Allow idiibi FPA server|App={app}\runtime\node\node.exe|"; \
     Flags: uninsdeletevalue
 
 [Run]
@@ -323,7 +323,7 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then
   begin
-    if MsgBox('Do you want to remove all Harvest ERP data (database, settings, logs)?'
+    if MsgBox('Do you want to remove all idiibi FPA data (database, settings, logs)?'
       + #13#10 + 'Warning: This cannot be undone!',
       mbConfirmation, MB_YESNO) = IDYES then
     begin
