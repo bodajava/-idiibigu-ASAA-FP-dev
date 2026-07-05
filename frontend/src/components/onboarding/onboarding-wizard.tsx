@@ -112,48 +112,43 @@ export function OnboardingWizard() {
           </div>
         ),
     },
-    // ── 2. Demo credentials ─────────────────────────────────────
+    // ── 2. Your account ─────────────────────────────────────────
     {
       icon: <KeyRound className="h-6 w-6" />,
-      titleEn: 'First-time login (demo account)',
-      titleAr: 'الدخول لأول مرة (الحساب التجريبي)',
-      body: (l, copiedNow, onCopy) => (
+      titleEn: 'Your account',
+      titleAr: 'حسابك',
+      body: (l) => (
         <div className="space-y-3">
           {l === 'ar' ? (
-            <p>استخدم بيانات الحساب التجريبي التالية لتسجيل الدخول لأول مرة:</p>
+            <>
+              <p>
+                عند أول تشغيل يظهر <b>معالج الإعداد الأولي</b> الذي أنشأت من خلاله
+                شركتك وحساب المدير الخاص بك — سجّل الدخول دائماً بالبريد وكلمة
+                المرور اللذين اخترتهما هناك.
+              </p>
+              <p className="text-slate-500 text-xs">
+                (في النسخ التجريبية القديمة فقط كان الدخول بحساب
+                <span dir="ltr" className="font-mono"> admin@idiibi.com</span>)
+              </p>
+            </>
           ) : (
-            <p>Use the demo administrator account for your first sign-in:</p>
+            <>
+              <p>
+                On first run, the <b>setup wizard</b> created your company and
+                your administrator account — always sign in with the email and
+                password you chose there.
+              </p>
+              <p className="text-slate-500 text-xs">
+                (Only legacy demo installations used{' '}
+                <span dir="ltr" className="font-mono">admin@idiibi.com</span>)
+              </p>
+            </>
           )}
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 font-mono text-sm" dir="ltr">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <div>
-                  <span className="text-slate-500">Email:&nbsp;&nbsp;&nbsp;</span>
-                  <b>admin@idiibi.com</b>
-                </div>
-                <div>
-                  <span className="text-slate-500">Password:</span>{' '}
-                  <b>Admin@123456</b>
-                </div>
-              </div>
-              <button
-                onClick={onCopy}
-                className="flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
-              >
-                {copiedNow ? (
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" />
-                )}
-                {copiedNow ? (l === 'ar' ? 'تم النسخ' : 'Copied') : l === 'ar' ? 'نسخ' : 'Copy'}
-              </button>
-            </div>
-          </div>
           <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs font-semibold text-amber-800">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
             {l === 'ar'
-              ? 'مهم جداً: غيّر كلمة المرور هذه فور أول تسجيل دخول — الخطوة التالية توضح الطريقة.'
-              : 'Important: change this password immediately after your first login — the next step shows how.'}
+              ? 'نصيحة أمنية: استخدم كلمة مرور قوية، ويمكنك تغييرها في أي وقت من الإعدادات — الخطوة التالية توضح الطريقة.'
+              : 'Security tip: use a strong password — you can change it anytime from Settings; the next step shows how.'}
           </div>
         </div>
       ),

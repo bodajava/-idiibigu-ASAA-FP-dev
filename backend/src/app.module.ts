@@ -48,6 +48,7 @@ import { ExcelIntegrationModule } from './excel-integration/excel-integration.mo
 import { ContactModule } from './contact/contact.module';
 import { AiSettingsModule } from './ai-settings/ai-settings.module';
 import { OrgSettingsModule } from './org-settings/org-settings.module';
+import { SetupModule } from './setup/setup.module';
 import { LicenseModule } from './license/license.module';
 import { BenchmarkController } from './common/controllers/benchmark.controller';
 import { BenchmarkService } from './common/services/benchmark.service';
@@ -101,6 +102,7 @@ import { CommonModule } from './common/common.module';
     ExcelIntegrationModule,
     AiSettingsModule,
     OrgSettingsModule,
+    SetupModule,
     ContactModule,
     LicenseModule,
   ],

@@ -36,7 +36,11 @@ New-Item $dbInit -ItemType Directory | Out-Null
 
 Push-Location $backend
 Write-Host "Generating database schema.sql..." -ForegroundColor DarkCyan
-npx prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script > (Join-Path $dbInit "schema.sql")
+# IMPORTANT: use prisma's own -o flag, NOT PowerShell '>' redirection.
+# In Windows PowerShell 5.1 '>' writes UTF-16 LE, which mariadb.exe rejects
+# ("ASCII '\0' appeared...") leaving new installations with an EMPTY database
+# and a login that can never succeed. -o writes clean UTF-8.
+npx prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script -o (Join-Path $dbInit "schema.sql")
 
 Write-Host "Compiling database seed.ts..." -ForegroundColor DarkCyan
 npx tsc prisma/seed.ts --outDir dist/prisma --module commonjs --target es2021 --esModuleInterop --skipLibCheck

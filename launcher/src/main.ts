@@ -166,35 +166,54 @@ async function ensureDbRunning(): Promise<{ ok: boolean; detail: string; embedde
     usingEmbeddedDb = true;
     sendLog(`Embedded MariaDB running on port ${DB_PORT}`, 'ok');
 
-    // 5. First run: create database, import schema, seed
-    if (firstRun) {
+    // 5. Self-healing schema check — runs on EVERY start, not just the first.
+    //    A previous half-finished initialization (user closed the app mid-init,
+    //    power loss, failed seed…) used to leave an empty database behind and
+    //    the old firstRun flag would never retry — logins then failed on the
+    //    new machine. Now we always verify the schema and re-import if needed.
+    {
       const backendDir = resolveBackendDir();
       const { mysql } = dbClientCmds();
       const schemaSql = path.join(backendDir, 'db-init', 'schema.sql');
-      const seedJs    = path.join(backendDir, 'db-init', 'seed.js');
 
-      sendLog('Creating application database…', 'info');
       await runCmd(`${mysql} -h127.0.0.1 -P${DB_PORT} -uroot -e "CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"`);
 
-      if (fs.existsSync(schemaSql)) {
-        sendLog('Importing database schema…', 'info');
-        await runCmd(`${mysql} -h127.0.0.1 -P${DB_PORT} -uroot ${DB_NAME} < "${schemaSql}"`);
-        sendLog('Schema imported', 'ok');
-      }
+      const countOut = await runCmd(
+        `${mysql} -h127.0.0.1 -P${DB_PORT} -uroot -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='${DB_NAME}'"`,
+      );
+      const tableCount = parseInt(countOut.trim(), 10) || 0;
 
-      if (fs.existsSync(seedJs)) {
-        sendLog('Seeding initial data…', 'info');
-        await new Promise<void>((resolve, reject) => {
-          const p = child_process.spawn(process.execPath, [seedJs], {
-            cwd: backendDir,
-            env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', DATABASE_URL: DB_URL_EMBED },
-            stdio: 'ignore',
-          });
-          p.on('exit', (c) => c === 0 ? resolve() : reject(new Error(`Seed failed (code ${c})`)));
-          p.on('error', reject);
-        });
-        sendLog('Initial data ready — login: admin / (see docs)', 'ok');
+      if (tableCount === 0 && fs.existsSync(schemaSql)) {
+        sendLog('Database is empty — importing schema…', 'info');
+        // Hardening: schema.sql may have been produced with a UTF-16 BOM
+        // (e.g. PowerShell `>` redirection) which mariadb.exe rejects with a
+        // NUL-byte error, silently leaving the DB empty. Normalize to UTF-8.
+        const raw = fs.readFileSync(schemaSql);
+        let importPath = schemaSql;
+        if (raw.length >= 2 && ((raw[0] === 0xff && raw[1] === 0xfe) || (raw[0] === 0xfe && raw[1] === 0xff))) {
+          const decoded = raw[0] === 0xff
+            ? raw.toString('utf16le', 2)
+            : Buffer.from(raw.subarray(2)).swap16().toString('utf16le');
+          importPath = path.join(app.getPath('temp'), 'idiibi-schema-utf8.sql');
+          fs.writeFileSync(importPath, decoded, 'utf8');
+          sendLog('schema.sql was UTF-16 — converted to UTF-8 before import', 'info');
+        }
+        await runCmd(`${mysql} -h127.0.0.1 -P${DB_PORT} -uroot ${DB_NAME} < "${importPath}"`);
+
+        // Verify the import actually produced tables — fail loudly otherwise
+        const verifyOut = await runCmd(
+          `${mysql} -h127.0.0.1 -P${DB_PORT} -uroot -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='${DB_NAME}'"`,
+        );
+        const imported = parseInt(verifyOut.trim(), 10) || 0;
+        if (imported === 0) {
+          return { ok: false, detail: 'Schema import produced no tables — reinstall the application', embedded: true };
+        }
+        sendLog(`Schema imported (${imported} tables) — complete the setup wizard in the app to create your account`, 'ok');
+      } else if (tableCount > 0) {
+        sendLog(`Database schema OK (${tableCount} tables)`, 'info');
       }
+      // Note: initial data (company + admin account) is now created by the
+      // in-app setup wizard (/setup) — no automatic demo seed anymore.
     }
 
     return { ok: true, detail: `Embedded MariaDB online (port ${DB_PORT})`, embedded: true };

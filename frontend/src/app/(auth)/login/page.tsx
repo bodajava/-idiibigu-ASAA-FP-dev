@@ -1,6 +1,6 @@
 'use client';
 
-import React, { FormEvent, useState } from 'react';
+import React, { FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { Button } from '@/components/ui/button';
@@ -18,6 +18,21 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // First-run detection: if the system has no users yet, send the user to
+  // the setup wizard instead of a login form that can never succeed.
+  useEffect(() => {
+    void (async () => {
+      try {
+        const res = await fetch('/api/setup/status', { cache: 'no-store' });
+        if (!res.ok) return;
+        const s = (await res.json()) as { initialized: boolean; dbOk: boolean };
+        if (!s.initialized) router.replace('/setup');
+      } catch {
+        /* backend unreachable — leave login as-is */
+      }
+    })();
+  }, [router]);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
