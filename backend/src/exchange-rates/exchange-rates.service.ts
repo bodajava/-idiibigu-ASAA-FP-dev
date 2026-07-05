@@ -41,7 +41,10 @@ export class ExchangeRatesService {
     fromCurrencies: readonly string[],
     toCurrency: string,
   ): Promise<LiveRateResult | null> {
-    const apiKey = process.env.EXCHANGE_RATE_API_KEY;
+    let apiKey = process.env.EXCHANGE_RATE_API_KEY;
+    if (apiKey) {
+      apiKey = apiKey.trim().replace(/^["']|["']$/g, '');
+    }
     if (!apiKey) {
       this.logger.debug('EXCHANGE_RATE_API_KEY not set, skipping FastForex');
       return null;
@@ -95,7 +98,10 @@ export class ExchangeRatesService {
   private async fetchFromExchangeRateApi(
     baseCurrency: string,
   ): Promise<LiveRateResult | null> {
-    const apiKey = process.env.EXCHANGE_RATE_API_KEY;
+    let apiKey = process.env.EXCHANGE_RATE_API_KEY;
+    if (apiKey) {
+      apiKey = apiKey.trim().replace(/^["']|["']$/g, '');
+    }
     const baseUrl =
       process.env.EXCHANGE_RATE_BASE_URL ??
       'https://v6.exchangerate-api.com/v6';

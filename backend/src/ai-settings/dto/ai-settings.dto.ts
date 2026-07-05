@@ -6,10 +6,10 @@ export class UpdateAiSettingsDto {
   @MaxLength(100)
   provider!: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
   @MaxLength(500)
-  apiKey!: string;
+  apiKey?: string;
 
   @IsOptional()
   @IsString()

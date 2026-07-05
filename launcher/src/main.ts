@@ -395,10 +395,13 @@ function ensureEnvFile(backendDir: string): void {
     `JWT_REFRESH_SECRET=${rand(32)}`,
     `ENCRYPTION_KEY=${rand(32)}`,
     `FRONTEND_URL=${APP_URL}`,
+    `EXCHANGE_RATE_PROVIDER=fastforex`,
+    `EXCHANGE_RATE_API_KEY=a5c822d495-4de0a18bf0-th94vf`,
+    `EXCHANGE_RATE_BASE_URL=https://api.fastforex.io`,
   ].join('\n');
   fs.mkdirSync(path.dirname(ENV_FILE), { recursive: true });
   fs.writeFileSync(ENV_FILE, envContent, 'utf8');
-  sendLog('Created backend.env with secure secrets', 'ok');
+  sendLog('Created backend.env with secure secrets and exchange rate configuration', 'ok');
 }
 
 async function startServer(): Promise<void> {

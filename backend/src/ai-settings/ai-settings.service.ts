@@ -89,8 +89,6 @@ export class AiSettingsService {
   }
 
   async updateSettings(companyId: bigint, dto: UpdateAiSettingsDto) {
-    const encryptedKey = encryptApiKey(dto.apiKey);
-
     try {
       await this.prisma.$executeRawUnsafe(`
         CREATE TABLE IF NOT EXISTS ai_settings (
@@ -105,6 +103,25 @@ export class AiSettingsService {
           UNIQUE KEY uk_company (company_id)
         )
       `);
+
+      let encryptedKey: string;
+      if (dto.apiKey) {
+        encryptedKey = encryptApiKey(dto.apiKey);
+      } else {
+        const existing = await this.prisma.$queryRawUnsafe<
+          { api_key_encrypted: string }[]
+        >(
+          `SELECT api_key_encrypted FROM ai_settings WHERE company_id = ? LIMIT 1`,
+          companyId,
+        );
+        if (existing.length === 0) {
+          return {
+            success: false,
+            message: 'API Key is required for initial configuration',
+          };
+        }
+        encryptedKey = existing[0].api_key_encrypted;
+      }
 
       await this.prisma.$executeRawUnsafe(
         `INSERT INTO ai_settings (company_id, provider, api_key_encrypted, model, is_enabled)
@@ -121,10 +138,11 @@ export class AiSettingsService {
         `AI settings updated for company ${companyId.toString()}`,
       );
 
+      const decrypted = decryptApiKey(encryptedKey);
       return {
         success: true,
         message: 'AI settings saved successfully',
-        apiKeyMasked: maskApiKey(dto.apiKey),
+        apiKeyMasked: maskApiKey(decrypted),
       };
     } catch (error) {
       this.logger.error(

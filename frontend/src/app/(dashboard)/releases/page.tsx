@@ -8,6 +8,17 @@ import { useI18n } from '@/lib/i18n/i18n-context';
 
 const LOCAL_RELEASES: GitHubRelease[] = [
   {
+    id: 13,
+    tag_name: 'v2.2.4',
+    name: 'idiibi FPA pro v2.2.4 — Fix AI Configuration & Add Exchange Rates Provider Settings',
+    body: `## What's New\n- Resolved AI integration settings save failure (400 Bad Request) by allowing optional API keys when updating status only.\n- Added EXCHANGE_RATE_* provider variables to default launcher configuration for out-of-the-box syncing on new installations.\n- Cleaned quotes from API keys to ensure correct live rates updates.`,
+    published_at: '2026-07-05T02:40:00Z',
+    html_url: 'https://github.com/idiibigu/ASAA-FP-A/releases/tag/v2.2.4',
+    prerelease: false,
+    draft: false,
+    assets: [],
+  },
+  {
     id: 12,
     tag_name: 'v2.2.3',
     name: 'idiibi FPA pro v2.2.3 — Fix Route API Prefix Validation',
