@@ -14,7 +14,7 @@ import {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const APP_VERSION   = app.getVersion();
-const GITHUB_REPO   = 'bodajava/ASAA-FP-A';
+const GITHUB_REPO   = 'idiibigu/ASAA-FP-A';
 const SERVER_PORT   = 3001;
 const APP_URL       = `http://localhost:${SERVER_PORT}`;
 const DB_PORT       = 3307;                 // embedded MariaDB port (avoids clashes with existing 3306)
