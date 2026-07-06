@@ -19,7 +19,8 @@ import { PaginationDto } from '../common/dto/pagination.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { AuthUser } from '../auth/auth.service';
-import { Request as ExpressRequest, Response } from 'express';
+import { Request as ExpressRequest } from 'express';
+import type { Response } from 'express';
 import { sendCsv } from '../common/utils/csv.util';
 
 interface RequestWithUser extends ExpressRequest {

@@ -32,7 +32,8 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CompanyId } from '../common/decorators/company.decorator';
 import { AuthUser } from '../auth/auth.service';
-import { Request as ExpressRequest, Response } from 'express';
+import { Request as ExpressRequest } from 'express';
+import type { Response } from 'express';
 import { sendCsv } from '../common/utils/csv.util';
 
 interface RequestWithUser extends ExpressRequest {
@@ -103,7 +104,7 @@ export class ForecastsController {
       req.user.id,
       req.user.role?.name,
     );
-    const rows = (result as { data?: Record<string, unknown>[] }).data ?? [];
+    const rows = (result as unknown as { data?: Record<string, unknown>[] }).data ?? [];
     sendCsv(res, 'forecast-cycles.csv', rows);
   }
 
