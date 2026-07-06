@@ -8,6 +8,17 @@ import { useI18n } from '@/lib/i18n/i18n-context';
 
 const LOCAL_RELEASES: GitHubRelease[] = [
   {
+    id: 16,
+    tag_name: 'v2.2.7',
+    name: 'idiibi FPA pro v2.2.7 — Fix Exchange Rates Sync & Inversion',
+    body: `## What's New\n- Implemented a completely free, keyless fallback provider using open.er-api.com to fetch live exchange rates to EGP out-of-the-box.\n- Fixed exchange rate inversion bugs in Frankfurter and ExchangeRate-API provider integrations to correctly compute rates as foreign currency to EGP.`,
+    published_at: '2026-07-06T08:48:00Z',
+    html_url: 'https://github.com/idiibigu/ASAA-FP-A/releases/tag/v2.2.7',
+    prerelease: false,
+    draft: false,
+    assets: [],
+  },
+  {
     id: 15,
     tag_name: 'v2.2.6',
     name: 'idiibi FPA pro v2.2.6 — Dynamic Exchange Rates Base URL & Fallback Keys',

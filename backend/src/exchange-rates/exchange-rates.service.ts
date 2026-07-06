@@ -133,13 +133,65 @@ export class ExchangeRatesService {
       };
 
       if (data.result === 'success' && data.rates) {
-        return { rates: data.rates, provider: 'exchangerate-api' };
+        // Invert rates to get foreign_currency -> EGP
+        const rates: Record<string, number> = {};
+        for (const [curr, r] of Object.entries(data.rates)) {
+          if (r > 0) {
+            rates[curr] = 1 / r;
+          }
+        }
+        return { rates, provider: 'exchangerate-api' };
       }
 
       this.logger.warn('ExchangeRate-API returned unexpected structure');
       return null;
     } catch (err) {
       this.logger.warn(`ExchangeRate-API fetch failed: ${err}`);
+      return null;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Free ExchangeRate-API (keyless fallback)
+  // ---------------------------------------------------------------------------
+  private async fetchFromFreeExchangeRateApi(
+    toCurrency: string,
+  ): Promise<LiveRateResult | null> {
+    try {
+      // Query with USD as base to get rates for all required currencies
+      const url = `https://open.er-api.com/v6/latest/USD`;
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(10000),
+      });
+
+      if (!response.ok) {
+        this.logger.warn(`Free ExchangeRate-API returned ${response.status}`);
+        return null;
+      }
+
+      const data = (await response.json()) as {
+        result?: string;
+        rates?: Record<string, number>;
+      };
+
+      if (data.result === 'success' && data.rates && data.rates[toCurrency]) {
+        const egpRateInUsd = data.rates[toCurrency];
+        const rates: Record<string, number> = {};
+
+        for (const currency of ExchangeRatesService.WIDGET_CURRENCIES) {
+          const rateInUsd = data.rates[currency];
+          if (rateInUsd !== undefined && rateInUsd > 0) {
+            rates[currency] = egpRateInUsd / rateInUsd;
+          }
+        }
+
+        return { rates, provider: 'free-exchangerate-api' };
+      }
+
+      this.logger.warn('Free ExchangeRate-API returned unexpected structure or missing base currency');
+      return null;
+    } catch (err) {
+      this.logger.warn(`Free ExchangeRate-API fetch failed: ${err}`);
       return null;
     }
   }
@@ -166,7 +218,14 @@ export class ExchangeRatesService {
       };
 
       if (data.rates) {
-        return { rates: data.rates, provider: 'frankfurter' };
+        // Invert rates to get foreign_currency -> EGP
+        const rates: Record<string, number> = {};
+        for (const [curr, r] of Object.entries(data.rates)) {
+          if (r > 0) {
+            rates[curr] = 1 / r;
+          }
+        }
+        return { rates, provider: 'frankfurter' };
       }
 
       return null;
@@ -258,6 +317,13 @@ export class ExchangeRatesService {
         this.validateRates(era.rates);
         return era;
       }
+    }
+
+    this.logger.log('Trying Free ExchangeRate-API as fallback');
+    const freeEra = await this.fetchFromFreeExchangeRateApi(toCurrency);
+    if (freeEra) {
+      this.validateRates(freeEra.rates);
+      return freeEra;
     }
 
     this.logger.log('Trying Frankfurter as fallback');
