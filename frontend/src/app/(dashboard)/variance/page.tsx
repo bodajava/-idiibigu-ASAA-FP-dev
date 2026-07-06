@@ -18,6 +18,7 @@ import { useAuth } from '@/lib/auth-context';
 import { apiGet } from '@/lib/api';
 import { MONTH_NAMES, getCurrentFiscalYear } from '@/lib/constants';
 import { useI18n } from '@/lib/i18n/i18n-context';
+import { useToast } from '@/components/ui/toast';
 import { getApiErrorMessage } from '@/lib/api-error-handler';
 import { queryKeys } from '@/lib/query-keys';
 import type {
@@ -34,6 +35,7 @@ type CompareType = 'budget-vs-actual' | 'budget-vs-forecast' | 'actual-vs-foreca
 export default function VariancePage() {
   const { activeCompanyId } = useAuth();
   const { t } = useI18n();
+  const { error: toastError } = useToast();
   const queryClient = useQueryClient();
 
   // Comparison Tab
@@ -149,8 +151,8 @@ export default function VariancePage() {
       a.download = `variance-${compareType}.csv`;
       a.click();
       URL.revokeObjectURL(url);
-    } catch {
-      // Export failed silently
+    } catch (err) {
+      toastError(t('common.exportFailed', { error: err instanceof Error ? err.message : 'unknown' }));
     }
   }
 

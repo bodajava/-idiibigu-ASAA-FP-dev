@@ -429,6 +429,14 @@ async function startServer(): Promise<void> {
     return;
   }
 
+  // Port-conflict guard: another process already owns the app port
+  if (await checkTcpPort('127.0.0.1', SERVER_PORT, 1000)) {
+    sendLog(`Port ${SERVER_PORT} is already in use by another application.`, 'err');
+    sendLog('Close the conflicting program (or a previous copy of this server) and try again.', 'err');
+    sendStatus(false);
+    return;
+  }
+
   const backendDir = resolveBackendDir();
   const entryPoint = path.join(backendDir, 'dist', 'src', 'main.js');
 
@@ -841,6 +849,20 @@ ipcMain.handle('list-backups', () => {
 });
 
 ipcMain.handle('open-backup-dir', () => shell.openPath(BACKUP_DIR));
+
+// Save the launcher session log to a file chosen by the user
+ipcMain.handle('save-logs', async (_e, text: string) => {
+  const { filePath } = await dialog.showSaveDialog(mainWindow!, {
+    title: 'Save Launcher Log',
+    defaultPath: `idiibi-launcher-log-${new Date().toISOString().split('T')[0]}.txt`,
+    filters: [{ name: 'Text Files', extensions: ['txt'] }],
+  });
+  if (!filePath) return { success: false, message: 'Cancelled' };
+  try {
+    fs.writeFileSync(filePath, String(text ?? ''), 'utf8');
+    return { success: true, file: filePath };
+  } catch (e: any) { return { success: false, message: e.message }; }
+});
 
 // Backup file management (name is validated to stay inside BACKUP_DIR)
 function safeBackupPath(name: string): string | null {

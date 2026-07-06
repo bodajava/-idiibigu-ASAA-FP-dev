@@ -47,7 +47,21 @@ export function Topbar({ onMenuClick, className }: TopbarProps) {
                 shownNotifIdsRef.current.add(n.id);
                 const title = translateNotificationTitle(n, locale);
                 const body = translateNotificationBody(n, locale);
-                new Notification(title, { body });
+                // Interactive OS notification: branded icon, RTL-aware text,
+                // deduplicated by tag; clicking focuses the app on the
+                // notifications page.
+                const osNotif = new Notification(title, {
+                  body,
+                  icon: '/icons/icon-192.svg',
+                  tag: `idiibi-notif-${n.id}`,
+                  dir: 'auto',
+                  lang: locale,
+                });
+                osNotif.onclick = () => {
+                  window.focus();
+                  window.location.href = '/notifications/';
+                  osNotif.close();
+                };
               }
             });
           }

@@ -309,8 +309,8 @@ export default function BudgetsPage() {
       a.download = 'budget-cycles.csv';
       a.click();
       URL.revokeObjectURL(url);
-    } catch {
-      // Export failed silently
+    } catch (err) {
+      toastError(t('common.exportFailed', { error: err instanceof Error ? err.message : 'unknown' }));
     }
   }
 

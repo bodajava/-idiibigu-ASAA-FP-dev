@@ -45,6 +45,7 @@ contextBridge.exposeInMainWorld('api', {
   dbOptimize:   () => ipcRenderer.invoke('db-optimize'),
   listBackups:  () => ipcRenderer.invoke('list-backups'),
   openBackupDir:() => ipcRenderer.invoke('open-backup-dir'),
+  saveLogs:      (t: string) => ipcRenderer.invoke('save-logs', t),
   deleteBackup:  (n: string) => ipcRenderer.invoke('delete-backup', n),
   restoreBackup: (n: string) => ipcRenderer.invoke('restore-backup', n),
   backupNowAuto: ()          => ipcRenderer.invoke('backup-now-auto'),

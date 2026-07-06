@@ -277,3 +277,148 @@ body {
     color: black !important;
   }
 }
+
+/* =========================================================================
+   v2.2.8 — Professional polish pack (light + dark)
+   Purely visual: transitions, contrast coverage, selection, scrollbars.
+   ========================================================================= */
+
+/* Smooth color transitions on interactive elements (never layout-affecting) */
+button, a, input, select, textarea,
+.rounded-2xl, .rounded-xl, .rounded-lg {
+  transition-property: background-color, border-color, color, box-shadow, opacity;
+  transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Text selection */
+::selection { background: rgba(16, 185, 129, 0.25); }
+.dark ::selection { background: rgba(52, 211, 153, 0.35); color: #f1f5f9; }
+
+/* Light-mode scrollbar (dark already styled below) */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+/* Native form controls follow the active theme (date pickers, checkboxes…) */
+:root { color-scheme: light; }
+.dark { color-scheme: dark; }
+
+/* Subtle card lift on hover for interactive cards */
+a .rounded-2xl:hover, button.rounded-2xl:hover { box-shadow: 0 4px 12px rgb(0 0 0 / 0.06); }
+
+/* Page content fade-in */
+@keyframes idiibi-fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: none; }
+}
+#main-content > * { animation: idiibi-fade-in 0.22s ease-out; }
+
+/* Dark-mode coverage for palettes missing from the base overrides
+   (violet/indigo/purple/sky/rose are used in settings, AI, integrations) */
+.dark .bg-violet-50 { background-color: #2e1065 !important; }
+.dark .bg-violet-100 { background-color: #4c1d95 !important; }
+.dark .text-violet-600, .dark .text-violet-700 { color: #c4b5fd !important; }
+.dark .hover\:bg-violet-100:hover { background-color: #4c1d95 !important; }
+.dark .border-violet-200 { border-color: #4c1d95 !important; }
+.dark .bg-purple-50 { background-color: #3b0764 !important; }
+.dark .text-purple-600, .dark .text-purple-700 { color: #d8b4fe !important; }
+.dark .bg-sky-50 { background-color: #082f49 !important; }
+.dark .text-sky-600, .dark .text-sky-700 { color: #7dd3fc !important; }
+.dark .border-sky-200 { border-color: #0c4a6e !important; }
+.dark .bg-rose-50 { background-color: #4c0519 !important; }
+.dark .text-rose-600, .dark .text-rose-700 { color: #fda4af !important; }
+.dark .bg-indigo-100 { background-color: #312e81 !important; }
+.dark .text-indigo-600, .dark .text-indigo-700 { color: #a5b4fc !important; }
+.dark .border-indigo-200 { border-color: #312e81 !important; }
+.dark .bg-teal-50 { background-color: #042f2e !important; }
+.dark .text-teal-600, .dark .text-teal-700 { color: #5eead4 !important; }
+.dark .bg-cyan-50 { background-color: #083344 !important; }
+.dark .text-cyan-600, .dark .text-cyan-700 { color: #67e8f9 !important; }
+.dark .bg-orange-50 { background-color: #431407 !important; }
+.dark .text-orange-600, .dark .text-orange-700 { color: #fdba74 !important; }
+.dark .bg-green-50 { background-color: #052e16 !important; }
+.dark .text-green-600, .dark .text-green-700 { color: #86efac !important; }
+.dark .text-gray-400, .dark .text-gray-500 { color: #94a3b8 !important; }
+.dark .text-gray-600, .dark .text-gray-700 { color: #cbd5e1 !important; }
+.dark .bg-gray-50, .dark .bg-gray-100 { background-color: #1e293b !important; }
+.dark .border-gray-200 { border-color: #334155 !important; }
+
+/* Better disabled + skeleton states */
+.dark [disabled] { opacity: 0.55; }
+.dark .animate-pulse { background-color: #1e293b; }
+
+/* Table row hover unified */
+.dark tbody tr:hover { background-color: rgba(51, 65, 85, 0.35); }
+
+/* =========================================================================
+   v2.2.8 — RTL responsiveness fixes
+   Flip the most common physical utilities used across pages so Arabic
+   layouts mirror correctly without touching every component.
+   ========================================================================= */
+[dir="rtl"] .text-left { text-align: right; }
+[dir="rtl"] .text-right { text-align: left; }
+
+[dir="rtl"] .ml-1 { margin-left: 0; margin-right: 0.25rem; }
+[dir="rtl"] .ml-2 { margin-left: 0; margin-right: 0.5rem; }
+[dir="rtl"] .ml-3 { margin-left: 0; margin-right: 0.75rem; }
+[dir="rtl"] .ml-4 { margin-left: 0; margin-right: 1rem; }
+[dir="rtl"] .mr-1 { margin-right: 0; margin-left: 0.25rem; }
+[dir="rtl"] .mr-2 { margin-right: 0; margin-left: 0.5rem; }
+[dir="rtl"] .mr-3 { margin-right: 0; margin-left: 0.75rem; }
+[dir="rtl"] .mr-4 { margin-right: 0; margin-left: 1rem; }
+
+[dir="rtl"] .pl-3 { padding-left: 0; padding-right: 0.75rem; }
+[dir="rtl"] .pl-4 { padding-left: 0; padding-right: 1rem; }
+[dir="rtl"] .pl-10 { padding-left: 0; padding-right: 2.5rem; }
+[dir="rtl"] .pr-3 { padding-right: 0; padding-left: 0.75rem; }
+[dir="rtl"] .pr-4 { padding-right: 0; padding-left: 1rem; }
+[dir="rtl"] .pr-8 { padding-right: 0; padding-left: 2rem; }
+[dir="rtl"] .pr-10 { padding-right: 0; padding-left: 2.5rem; }
+
+/* Search icons positioned inside inputs */
+[dir="rtl"] .left-3 { left: auto; right: 0.75rem; }
+[dir="rtl"] .right-3 { right: auto; left: 0.75rem; }
+[dir="rtl"] .left-2 { left: auto; right: 0.5rem; }
+[dir="rtl"] .right-2 { right: auto; left: 0.5rem; }
+
+/* Dropdown/popover anchoring */
+[dir="rtl"] .right-0 { right: auto; left: 0; }
+[dir="rtl"] .left-0:not(aside) { left: auto; right: 0; }
+
+/* Numbers, codes and emails always LTR inside RTL text */
+[dir="rtl"] input[type="email"],
+[dir="rtl"] input[type="number"],
+[dir="rtl"] input[type="tel"],
+[dir="rtl"] .font-mono {
+  direction: ltr;
+  text-align: right;
+}
+[dir="rtl"] table .tabular-nums,
+[dir="rtl"] td[data-numeric] { direction: ltr; }
+
+/* Arabic font rendering improvements */
+[dir="rtl"] body {
+  letter-spacing: 0 !important;
+  line-height: 1.65;
+}
+[dir="rtl"] .tracking-wider,
+[dir="rtl"] .tracking-wide,
+[dir="rtl"] .tracking-tight { letter-spacing: 0 !important; }
+
+/* =========================================================================
+   v2.2.8 — PWA window-controls-overlay support
+   When installed as a PWA with WCO, keep content clear of the title bar.
+   ========================================================================= */
+@media (display-mode: window-controls-overlay) {
+  body {
+    padding-top: env(titlebar-area-height, 0px);
+  }
+}

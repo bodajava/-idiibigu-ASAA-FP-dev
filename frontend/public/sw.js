@@ -1,5 +1,5 @@
 // idiibi FPA pro — Service Worker
-const CACHE = 'idiibi-fpa-v2.2.7';
+const CACHE = 'idiibi-fpa-v2.2.8';
 
 const PRECACHE = [
   '/manifest.json',
@@ -72,6 +72,23 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(() => cached);
       return cached || network;
+    }),
+  );
+});
+
+// Interactive notifications: clicking one focuses (or opens) the app
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if ('focus' in client) {
+          client.focus();
+          if ('navigate' in client) client.navigate('/notifications/');
+          return;
+        }
+      }
+      return self.clients.openWindow('/notifications/');
     }),
   );
 });

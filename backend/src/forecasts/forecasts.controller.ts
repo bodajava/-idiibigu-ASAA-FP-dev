@@ -9,6 +9,7 @@ import {
   UseGuards,
   Query,
   Request,
+  Res,
   BadRequestException,
 } from '@nestjs/common';
 import {
@@ -31,7 +32,8 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CompanyId } from '../common/decorators/company.decorator';
 import { AuthUser } from '../auth/auth.service';
-import { Request as ExpressRequest } from 'express';
+import { Request as ExpressRequest, Response } from 'express';
+import { sendCsv } from '../common/utils/csv.util';
 
 interface RequestWithUser extends ExpressRequest {
   user: AuthUser;
@@ -83,6 +85,26 @@ export class ForecastsController {
       req.user.id,
       req.user.role?.name,
     );
+  }
+
+  @Get('export')
+  @ApiOperation({ summary: 'Export forecast cycles as CSV' })
+  @ApiResponse({ status: 200, description: 'CSV file returned.' })
+  async exportCsv(
+    @CompanyId() companyId: bigint,
+    @Query() paginationDto: PaginationDto,
+    @Request() req: RequestWithUser,
+    @Res() res: Response,
+  ) {
+    const result = await this.forecastsService.findAll(
+      companyId,
+      req.user.tenantId,
+      { ...paginationDto, page: 1, limit: 1000 },
+      req.user.id,
+      req.user.role?.name,
+    );
+    const rows = (result as { data?: Record<string, unknown>[] }).data ?? [];
+    sendCsv(res, 'forecast-cycles.csv', rows);
   }
 
   @Get(':id')

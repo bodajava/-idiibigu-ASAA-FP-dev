@@ -507,6 +507,7 @@ textarea#lic-input:focus{border-color:var(--accent)}
       <div class="card">
         <div class="log-head">
           <div class="card-label" style="margin:0">Server Log</div>
+          <button class="btn btn-ghost btn-sm" onclick="saveLog()">💾 Save Log</button>
           <button class="btn btn-ghost btn-sm" onclick="clearLog()">Clear</button>
         </div>
         <div id="log-box"></div>
@@ -646,7 +647,7 @@ textarea#lic-input:focus{border-color:var(--accent)}
         <div class="card-label">About</div>
         <div style="color:var(--muted2);font-size:12.5px;line-height:2">
           idiibi FPA pro — Financial Planning &amp; Analysis<br>
-          Launcher <b id="about-ver">v2.2.0</b> · Web App <b id="about-webver">v2.2.0</b><br>
+          Launcher <b id="about-ver">v2.2.8</b> · Web App <b id="about-webver">v2.2.8</b><br>
           © 2026 idiibi team — All rights reserved
         </div>
       </div>
@@ -717,6 +718,13 @@ function logLine(msg, level){
   box.appendChild(div);
   while (box.childNodes.length > 400) box.removeChild(box.firstChild);
   box.scrollTop = box.scrollHeight;
+}
+async function saveLog(){
+  const text = Array.from(document.querySelectorAll('#log-box > div')).map(d => d.textContent).join('
+');
+  const r = await api.saveLogs(text);
+  if (r.success) toast('Log saved: ' + r.file, 'ok');
+  else if (r.message !== 'Cancelled') toast('Save failed: ' + r.message, 'err');
 }
 function clearLog(){ $('log-box').innerHTML = ''; }
 

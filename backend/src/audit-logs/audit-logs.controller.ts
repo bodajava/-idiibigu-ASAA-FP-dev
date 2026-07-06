@@ -5,6 +5,7 @@ import {
   UseGuards,
   Query,
   Request,
+  Res,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -18,7 +19,8 @@ import { PaginationDto } from '../common/dto/pagination.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { AuthUser } from '../auth/auth.service';
-import { Request as ExpressRequest } from 'express';
+import { Request as ExpressRequest, Response } from 'express';
+import { sendCsv } from '../common/utils/csv.util';
 
 interface RequestWithUser extends ExpressRequest {
   user: AuthUser;
@@ -39,6 +41,23 @@ export class AuditLogsController {
     @Request() req: RequestWithUser,
   ): Promise<{ total: number; data: AuditLogResponseDto[] }> {
     return this.auditLogsService.findAll(req.user.tenantId, paginationDto);
+  }
+
+  @Get('export')
+  @ApiOperation({ summary: 'Export audit logs as CSV' })
+  @ApiResponse({ status: 200, description: 'CSV file returned.' })
+  async exportCsv(
+    @Query() paginationDto: PaginationDto,
+    @Request() req: RequestWithUser,
+    @Res() res: Response,
+  ) {
+    const result = await this.auditLogsService.findAll(req.user.tenantId, {
+      ...paginationDto,
+      page: 1,
+      limit: 1000,
+    });
+    const rows = (result.data ?? []) as unknown as Record<string, unknown>[];
+    sendCsv(res, 'audit-logs.csv', rows);
   }
 
   @Get(':id')

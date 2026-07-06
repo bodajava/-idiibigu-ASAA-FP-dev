@@ -83,6 +83,7 @@ export type TranslationKey =
   | 'common.filter'
   | 'common.clear'
   | 'common.export'
+  | 'common.exportFailed'
   | 'common.import'
   | 'common.download'
   | 'common.upload'
@@ -2079,6 +2080,7 @@ export const translations: Record<Locale, Record<TranslationKey, string>> = {
     'common.filter': 'Filter',
     'common.clear': 'Clear',
     'common.export': 'Export',
+    'common.exportFailed': 'Export failed — {error}',
     'common.import': 'Import',
     'common.download': 'Download',
     'common.upload': 'Upload',
@@ -4106,6 +4108,7 @@ export const translations: Record<Locale, Record<TranslationKey, string>> = {
     'common.filter': 'تصفية',
     'common.clear': 'مسح',
     'common.export': 'تصدير',
+    'common.exportFailed': 'فشل التصدير — {error}',
     'common.import': 'استيراد',
     'common.download': 'تحميل',
     'common.upload': 'رفع',

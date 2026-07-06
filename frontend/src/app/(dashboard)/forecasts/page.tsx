@@ -324,8 +324,8 @@ export default function ForecastsPage() {
       a.download = 'forecast-cycles.csv';
       a.click();
       URL.revokeObjectURL(url);
-    } catch {
-      // Export failed silently
+    } catch (err) {
+      toastError(t('common.exportFailed', { error: err instanceof Error ? err.message : 'unknown' }));
     }
   }
 
