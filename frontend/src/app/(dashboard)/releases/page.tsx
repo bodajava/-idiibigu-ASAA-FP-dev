@@ -8,6 +8,28 @@ import { useI18n } from '@/lib/i18n/i18n-context';
 
 const LOCAL_RELEASES: GitHubRelease[] = [
   {
+    id: 15,
+    tag_name: 'v2.2.6',
+    name: 'idiibi FPA pro v2.2.6 — Dynamic Exchange Rates Base URL & Fallback Keys',
+    body: `## What's New\n- Configured the FastForex provider client to use process.env.EXCHANGE_RATE_BASE_URL instead of a hardcoded API endpoint.\n- Provided robust fallback configurations for EXCHANGE_RATE_API_KEY and EXCHANGE_RATE_BASE_URL to ensure working exchange rates syncing in local and dev environments out-of-the-box.`,
+    published_at: '2026-07-06T08:15:00Z',
+    html_url: 'https://github.com/idiibigu/ASAA-FP-A/releases/tag/v2.2.6',
+    prerelease: false,
+    draft: false,
+    assets: [],
+  },
+  {
+    id: 14,
+    tag_name: 'v2.2.5',
+    name: 'idiibi FPA pro v2.2.5 — First-Run Setup Wizard & Database Bootstrapping Fixes',
+    body: `## What's New\n- Hardened database schema bootstrapping by enforcing UTF-8 encoding during schema generation.\n- Replaced firstRun flag with self-healing table checks on startup.\n- Added a new multi-step first-run setup wizard for initializing tenant, company metadata, and superadmin accounts, replacing automatic demo seeds.`,
+    published_at: '2026-07-05T11:19:00Z',
+    html_url: 'https://github.com/idiibigu/ASAA-FP-A/releases/tag/v2.2.5',
+    prerelease: false,
+    draft: false,
+    assets: [],
+  },
+  {
     id: 13,
     tag_name: 'v2.2.4',
     name: 'idiibi FPA pro v2.2.4 — Fix AI Configuration & Add Exchange Rates Provider Settings',

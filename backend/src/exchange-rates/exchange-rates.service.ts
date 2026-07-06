@@ -41,7 +41,7 @@ export class ExchangeRatesService {
     fromCurrencies: readonly string[],
     toCurrency: string,
   ): Promise<LiveRateResult | null> {
-    let apiKey = process.env.EXCHANGE_RATE_API_KEY;
+    let apiKey = process.env.EXCHANGE_RATE_API_KEY || 'a5c822d495-4de0a18bf0-th94vf';
     if (apiKey) {
       apiKey = apiKey.trim().replace(/^["']|["']$/g, '');
     }
@@ -50,11 +50,14 @@ export class ExchangeRatesService {
       return null;
     }
 
+    let baseUrl = process.env.EXCHANGE_RATE_BASE_URL || 'https://api.fastforex.io';
+    baseUrl = baseUrl.trim().replace(/\/+$/, '');
+
     const rates: Record<string, number> = {};
 
     const results = await Promise.allSettled(
       fromCurrencies.map(async (from) => {
-        const url = `https://api.fastforex.io/fetch-multi?from=${from}&to=${toCurrency}`;
+        const url = `${baseUrl}/fetch-multi?from=${from}&to=${toCurrency}`;
         const response = await fetch(url, {
           headers: { 'X-API-Key': apiKey },
           signal: AbortSignal.timeout(10000),
