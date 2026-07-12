@@ -116,111 +116,100 @@ async function waitForPort(host: string, port: number, timeoutMs: number): Promi
 }
 
 async function ensureDbRunning(): Promise<{ ok: boolean; detail: string; embedded: boolean }> {
-  // 1. Is the configured database already reachable? (external MySQL/MariaDB)
   const { host, port } = getDbHostPort();
+  let embedded: boolean;
+  let dbUrl: string;
+  let startupDetail: string;
+
+  // 1. Is the configured database already reachable? (external MySQL/MariaDB,
+  //    or the embedded one still running from an earlier session in this
+  //    process tree that never fully shut down.)
   if (await checkTcpPort(host, port, 1500)) {
-    return { ok: true, detail: `Database online (${host}:${port})`, embedded: usingEmbeddedDb };
-  }
-
-  // 2. Embedded MariaDB available?
-  const mariaDir = resolveMariaDbDir();
-  if (!mariaDir) {
-    return { ok: false, detail: `No database on ${host}:${port} and no embedded MariaDB`, embedded: false };
-  }
-
-  // Already running from a previous session?
-  if (await checkTcpPort('127.0.0.1', DB_PORT, 1000)) {
-    usingEmbeddedDb = true;
-    return { ok: true, detail: `Embedded MariaDB online (port ${DB_PORT})`, embedded: true };
-  }
-
-  const mariadbd  = path.join(mariaDir, 'bin', 'mariadbd.exe');
-  const installDb = path.join(mariaDir, 'bin', 'mariadb-install-db.exe');
-  const firstRun  = !fs.existsSync(path.join(DB_DATA_DIR, 'mysql'));
-
-  try {
-    // 3. First run: initialize the data directory
-    if (firstRun) {
-      sendLog('Initializing embedded database (first run)…', 'info');
-      fs.mkdirSync(DB_DATA_DIR, { recursive: true });
-      await execFileP(installDb, [`--datadir=${DB_DATA_DIR}`], { cwd: mariaDir });
-      sendLog('Data directory initialized', 'ok');
+    embedded = host === '127.0.0.1' && port === DB_PORT;
+    usingEmbeddedDb = embedded;
+    dbUrl = getConfiguredDbUrl();
+    startupDetail = embedded
+      ? `Embedded MariaDB online (port ${DB_PORT})`
+      : `Database online (${host}:${port})`;
+  } else {
+    // 2. Embedded MariaDB available?
+    const mariaDir = resolveMariaDbDir();
+    if (!mariaDir) {
+      return { ok: false, detail: `No database on ${host}:${port} and no embedded MariaDB`, embedded: false };
     }
 
-    // 4. Start the server
-    sendLog('Starting embedded MariaDB…', 'info');
-    dbProcess = child_process.spawn(mariadbd, [
-      `--datadir=${DB_DATA_DIR}`,
-      `--port=${DB_PORT}`,
-      '--bind-address=127.0.0.1',
-      '--console',
-    ], { detached: false, stdio: 'ignore', cwd: mariaDir });
+    const mariadbd  = path.join(mariaDir, 'bin', 'mariadbd.exe');
+    const installDb = path.join(mariaDir, 'bin', 'mariadb-install-db.exe');
+    const firstRun  = !fs.existsSync(path.join(DB_DATA_DIR, 'mysql'));
 
-    dbProcess.on('exit', (code) => {
-      if (code !== null && code !== 0) sendLog(`Embedded MariaDB exited with code ${code}`, 'err');
-      dbProcess = null;
-    });
-
-    const up = await waitForPort('127.0.0.1', DB_PORT, 30000);
-    if (!up) return { ok: false, detail: 'Embedded MariaDB failed to start (timeout)', embedded: true };
-    usingEmbeddedDb = true;
-    sendLog(`Embedded MariaDB running on port ${DB_PORT}`, 'ok');
-
-    // 5. Self-healing schema check — runs on EVERY start, not just the first.
-    //    A previous half-finished initialization (user closed the app mid-init,
-    //    power loss, failed seed…) used to leave an empty database behind and
-    //    the old firstRun flag would never retry — logins then failed on the
-    //    new machine. Now we always verify the schema and re-import if needed.
-    {
-      const backendDir = resolveBackendDir();
-      const { mysql } = dbClientCmds();
-      const schemaSql = path.join(backendDir, 'db-init', 'schema.sql');
-
-      await runCmd(`${mysql} -h127.0.0.1 -P${DB_PORT} -uroot -e "CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"`);
-
-      const countOut = await runCmd(
-        `${mysql} -h127.0.0.1 -P${DB_PORT} -uroot -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='${DB_NAME}'"`,
-      );
-      const tableCount = parseInt(countOut.trim(), 10) || 0;
-
-      if (tableCount === 0 && fs.existsSync(schemaSql)) {
-        sendLog('Database is empty — importing schema…', 'info');
-        // Hardening: schema.sql may have been produced with a UTF-16 BOM
-        // (e.g. PowerShell `>` redirection) which mariadb.exe rejects with a
-        // NUL-byte error, silently leaving the DB empty. Normalize to UTF-8.
-        const raw = fs.readFileSync(schemaSql);
-        let importPath = schemaSql;
-        if (raw.length >= 2 && ((raw[0] === 0xff && raw[1] === 0xfe) || (raw[0] === 0xfe && raw[1] === 0xff))) {
-          const decoded = raw[0] === 0xff
-            ? raw.toString('utf16le', 2)
-            : Buffer.from(raw.subarray(2)).swap16().toString('utf16le');
-          importPath = path.join(app.getPath('temp'), 'idiibi-schema-utf8.sql');
-          fs.writeFileSync(importPath, decoded, 'utf8');
-          sendLog('schema.sql was UTF-16 — converted to UTF-8 before import', 'info');
-        }
-        await runCmd(`${mysql} -h127.0.0.1 -P${DB_PORT} -uroot ${DB_NAME} < "${importPath}"`);
-
-        // Verify the import actually produced tables — fail loudly otherwise
-        const verifyOut = await runCmd(
-          `${mysql} -h127.0.0.1 -P${DB_PORT} -uroot -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='${DB_NAME}'"`,
-        );
-        const imported = parseInt(verifyOut.trim(), 10) || 0;
-        if (imported === 0) {
-          return { ok: false, detail: 'Schema import produced no tables — reinstall the application', embedded: true };
-        }
-        sendLog(`Schema imported (${imported} tables) — complete the setup wizard in the app to create your account`, 'ok');
-      } else if (tableCount > 0) {
-        sendLog(`Database schema OK (${tableCount} tables)`, 'info');
+    try {
+      // 3. First run: initialize the data directory
+      if (firstRun) {
+        sendLog('Initializing embedded database (first run)…', 'info');
+        fs.mkdirSync(DB_DATA_DIR, { recursive: true });
+        await execFileP(installDb, [`--datadir=${DB_DATA_DIR}`], { cwd: mariaDir });
+        sendLog('Data directory initialized', 'ok');
       }
-      // Note: initial data (company + admin account) is now created by the
-      // in-app setup wizard (/setup) — no automatic demo seed anymore.
+
+      // 4. Start the server
+      sendLog('Starting embedded MariaDB…', 'info');
+      dbProcess = child_process.spawn(mariadbd, [
+        `--datadir=${DB_DATA_DIR}`,
+        `--port=${DB_PORT}`,
+        '--bind-address=127.0.0.1',
+        '--console',
+      ], { detached: false, stdio: 'ignore', cwd: mariaDir });
+
+      dbProcess.on('exit', (code) => {
+        if (code !== null && code !== 0) sendLog(`Embedded MariaDB exited with code ${code}`, 'err');
+        dbProcess = null;
+      });
+
+      const up = await waitForPort('127.0.0.1', DB_PORT, 30000);
+      if (!up) return { ok: false, detail: 'Embedded MariaDB failed to start (timeout)', embedded: true };
+      sendLog(`Embedded MariaDB running on port ${DB_PORT}`, 'ok');
+    } catch (e: any) {
+      sendLog(`Database init error: ${e.message}`, 'err');
+      return { ok: false, detail: `Embedded MariaDB error: ${e.message}`, embedded: true };
     }
 
-    return { ok: true, detail: `Embedded MariaDB online (port ${DB_PORT})`, embedded: true };
-  } catch (e: any) {
-    sendLog(`Database init error: ${e.message}`, 'err');
-    return { ok: false, detail: `Embedded MariaDB error: ${e.message}`, embedded: true };
+    embedded = true;
+    usingEmbeddedDb = true;
+    dbUrl = DB_URL_EMBED;
+    startupDetail = `Embedded MariaDB online (port ${DB_PORT})`;
   }
+
+  // 5. Schema sync — ALWAYS runs, regardless of which path above established
+  //    connectivity. IMPORTANT: this must run for fresh installs, for
+  //    existing installations being upgraded to a newer version, AND for a
+  //    database that was already reachable (e.g. the embedded MariaDB
+  //    surviving across app restarts) — an earlier version of this function
+  //    returned early as soon as ANY database answered on the configured
+  //    port, which skipped schema sync entirely and left upgraded installs
+  //    permanently missing new tables/columns added by later releases
+  //    (customer_sectors, products.deleted_at, etc.) — every query touching
+  //    them kept failing with 500 errors even after "fixing" this once.
+  //    `prisma db push` diffs the live database against schema.prisma and
+  //    applies whatever's missing — everything on an empty DB, just the
+  //    newest additions on an existing one — and is safe to run repeatedly
+  //    (a no-op once already in sync).
+  try {
+    if (embedded) {
+      const { mysql } = dbClientCmds();
+      await runCmd(`${mysql} -h127.0.0.1 -P${DB_PORT} -uroot -e "CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"`);
+    }
+    const pushResult = await runPrismaDbPush(resolveBackendDir(), dbUrl);
+    if (!pushResult.ok) {
+      return { ok: false, detail: `Schema sync failed: ${pushResult.detail}`, embedded };
+    }
+    sendLog(pushResult.detail, 'ok');
+    // Note: initial data (company + admin account) is created by the
+    // in-app setup wizard (/setup) — no automatic demo seed anymore.
+  } catch (e: any) {
+    return { ok: false, detail: `Schema sync error: ${e.message}`, embedded };
+  }
+
+  return { ok: true, detail: startupDetail, embedded };
 }
 
 function stopDb(): void {
@@ -301,14 +290,19 @@ function checkTcpPort(host: string, port: number, timeoutMs = 2500): Promise<boo
   });
 }
 
+/** Single source of truth for the currently-configured DATABASE_URL. */
+function getConfiguredDbUrl(): string {
+  const src = fs.existsSync(ENV_FILE) ? ENV_FILE : path.join(resolveBackendDir(), '.env');
+  if (fs.existsSync(src)) {
+    const m = fs.readFileSync(src, 'utf8').match(/DATABASE_URL=["']?([^"'\r\n]+)/);
+    if (m) return m[1].trim();
+  }
+  return DB_URL_EMBED;
+}
+
 function getDbHostPort(): { host: string; port: number } {
-  let dbUrl = DB_URL_EMBED;
   try {
-    if (fs.existsSync(ENV_FILE)) {
-      const m = fs.readFileSync(ENV_FILE, 'utf8').match(/DATABASE_URL=([^\r\n]+)/);
-      if (m) dbUrl = m[1].trim();
-    }
-    const u = new URL(dbUrl);
+    const u = new URL(getConfiguredDbUrl());
     return { host: u.hostname || '127.0.0.1', port: Number(u.port) || 3306 };
   } catch {
     return { host: '127.0.0.1', port: DB_PORT };
@@ -579,15 +573,7 @@ function getAutoStart(): boolean {
 
 // ─── Database tools ───────────────────────────────────────────────────────────
 function getDbParams() {
-  let dbUrl = usingEmbeddedDb ? DB_URL_EMBED : '';
-  if (!dbUrl) {
-    const src = fs.existsSync(ENV_FILE) ? ENV_FILE : path.join(resolveBackendDir(), '.env');
-    dbUrl = 'mysql://root:@localhost:3306/idiibi_fpa';
-    if (fs.existsSync(src)) {
-      const m = fs.readFileSync(src, 'utf8').match(/DATABASE_URL=["']?([^"'\n\r]+)/);
-      if (m) dbUrl = m[1];
-    }
-  }
+  const dbUrl = usingEmbeddedDb ? DB_URL_EMBED : getConfiguredDbUrl();
   const url  = new URL(dbUrl);
   const host = url.hostname;
   const port = url.port || '3306';
@@ -595,7 +581,7 @@ function getDbParams() {
   const pass = url.password;
   const db   = url.pathname.replace('/', '');
   const pArg = pass ? `-p"${pass}"` : '';
-  return { host, port, user, pArg, db };
+  return { host, port, user, pArg, db, dbUrl };
 }
 
 function runCmd(cmd: string): Promise<string> {
@@ -604,6 +590,73 @@ function runCmd(cmd: string): Promise<string> {
       if (err) reject(new Error(stderr || err.message));
       else resolve(stdout);
     });
+  });
+}
+
+/**
+ * Syncs the target database's structure to match prisma/schema.prisma using
+ * `prisma db push`, via the `prisma` CLI bundled in backendDir/node_modules
+ * (ships as a production dependency specifically for this). Uses Electron's
+ * built-in Node runtime — no system Node.js required.
+ *
+ * Why `db push` instead of `migrate deploy`: this project's databases were
+ * historically bootstrapped from a raw schema.sql dump with no Prisma
+ * migration history table, so `migrate deploy` refuses to run against them
+ * (P3005 "database schema is not empty"). `db push` does a direct structural
+ * diff against the live database instead of relying on migration history, so
+ * it works uniformly for brand-new, legacy, and up-to-date databases alike —
+ * applying only the additive changes actually needed. Idempotent: a no-op
+ * when already in sync. `ai_settings` and `org_settings` (created ad hoc via
+ * raw SQL elsewhere) are modeled in schema.prisma specifically so db push
+ * never proposes dropping them.
+ */
+function runPrismaDbPush(backendDir: string, databaseUrl: string): Promise<{ ok: boolean; detail: string }> {
+  const cliEntry = path.join(backendDir, 'node_modules', 'prisma', 'build', 'index.js');
+  if (!fs.existsSync(cliEntry)) {
+    return Promise.resolve({ ok: false, detail: 'prisma CLI not found in backend bundle' });
+  }
+  return new Promise((resolve) => {
+    let output = '';
+    let settled = false;
+    const finish = (result: { ok: boolean; detail: string }) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      resolve(result);
+    };
+
+    const p = child_process.spawn(process.execPath, [cliEntry, 'db', 'push', '--accept-data-loss'], {
+      cwd: backendDir,
+      env: {
+        ...process.env,
+        ELECTRON_RUN_AS_NODE: '1',
+        DATABASE_URL: databaseUrl,
+        // This app runs fully offline/on-prem — disable Prisma's outbound
+        // update-check/telemetry call. On a machine with no internet access
+        // or a firewall blocking it, that call has been observed to crash
+        // the CLI process with an unhandled promise rejection
+        // ("node:internal/process/promises:394 triggerUncaughtException"),
+        // which surfaced as "Database Service" failing on the boot screen.
+        CHECKPOINT_DISABLE: '1',
+        PRISMA_HIDE_UPDATE_MESSAGE: '1',
+      },
+    });
+    p.stdout?.on('data', (d) => { output += d.toString(); });
+    p.stderr?.on('data', (d) => { output += d.toString(); });
+    p.on('exit', (code) => {
+      if (code === 0) {
+        finish({ ok: true, detail: 'Database schema is in sync' });
+      } else {
+        finish({ ok: false, detail: output.trim().slice(-500) || `exit code ${code}` });
+      }
+    });
+    p.on('error', (err) => finish({ ok: false, detail: err.message }));
+
+    // Defensive timeout: never let a hung/unresponsive CLI call block startup forever.
+    const timeout = setTimeout(() => {
+      try { p.kill(); } catch {}
+      finish({ ok: false, detail: 'Schema sync timed out after 60s' });
+    }, 60000);
   });
 }
 
@@ -821,16 +874,17 @@ ipcMain.handle('db-restore', async () => {
 ipcMain.handle('db-delete', async () => {
   try {
     ensureBackupDir();
-    const { host, port, user, pArg, db } = getDbParams();
+    const { host, port, user, pArg, db, dbUrl } = getDbParams();
     const { mysql, dump } = dbClientCmds();
     const ts   = new Date().toISOString().replace(/[:.]/g, '-');
     const file = path.join(BACKUP_DIR, `pre-delete-${ts}.sql`);
     await runCmd(`${dump} -h${host} -P${port} -u${user} ${pArg} ${db} > "${file}"`);
     await runCmd(`${mysql} -h${host} -P${port} -u${user} ${pArg} -e "DROP DATABASE IF EXISTS \`${db}\`; CREATE DATABASE \`${db}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"`);
-    // Re-import schema so the app keeps working
-    const schemaSql = path.join(resolveBackendDir(), 'db-init', 'schema.sql');
-    if (fs.existsSync(schemaSql)) {
-      await runCmd(`${mysql} -h${host} -P${port} -u${user} ${pArg} ${db} < "${schemaSql}"`);
+    // Rebuild the full current schema on the (now-empty) target database —
+    // whichever database that actually is (embedded or external).
+    const pushResult = await runPrismaDbPush(resolveBackendDir(), dbUrl);
+    if (!pushResult.ok) {
+      return { success: false, message: `Database wiped but schema rebuild failed: ${pushResult.detail}` };
     }
     return { success: true, backupFile: file };
   } catch (e: any) { return { success: false, message: e.message }; }

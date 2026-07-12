@@ -25,28 +25,15 @@ Write-Host "`n[2/5] Creating staging directory..." -ForegroundColor Cyan
 if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
 New-Item $staging -ItemType Directory | Out-Null
 
-Write-Host "`n[3/5] Copying production files and generating DB init..." -ForegroundColor Cyan
+Write-Host "`n[3/5] Copying production files..." -ForegroundColor Cyan
 Copy-Item "$backend\dist"                "$staging\dist"     -Recurse
 Copy-Item "$root\frontend\out"           "$staging\frontend" -Recurse
 Copy-Item "$backend\prisma"              "$staging\prisma"   -Recurse
-
-# Generate DB bootstrapping files
-$dbInit = Join-Path $staging "db-init"
-New-Item $dbInit -ItemType Directory | Out-Null
-
-Push-Location $backend
-Write-Host "Generating database schema.sql..." -ForegroundColor DarkCyan
-# IMPORTANT: use prisma's own -o flag, NOT PowerShell '>' redirection.
-# In Windows PowerShell 5.1 '>' writes UTF-16 LE, which mariadb.exe rejects
-# ("ASCII '\0' appeared...") leaving new installations with an EMPTY database
-# and a login that can never succeed. -o writes clean UTF-8.
-npx prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script -o (Join-Path $dbInit "schema.sql")
-
-Write-Host "Compiling database seed.ts..." -ForegroundColor DarkCyan
-npx tsc prisma/seed.ts --outDir dist/prisma --module commonjs --target es2021 --esModuleInterop --skipLibCheck
-Copy-Item "dist\prisma\seed.js" (Join-Path $dbInit "seed.js")
-Pop-Location
-
+Copy-Item "$backend\prisma.config.ts"    "$staging\prisma.config.ts"
+# Note: no schema.sql/seed.js bootstrapping here anymore — the launcher runs
+# `prisma db push` (via the bundled prisma CLI + prisma/ folder above) against
+# the embedded database on every start, which both creates a fresh schema and
+# upgrades an existing one in a single, idempotent step. See launcher/src/main.ts.
 
 # package.json without postinstall (avoid prisma generate on install)
 $pkg = Get-Content "$backend\package.json" -Raw | ConvertFrom-Json

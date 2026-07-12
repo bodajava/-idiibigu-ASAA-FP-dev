@@ -29,16 +29,16 @@
       "to": "backend/prisma"
     },
     {
+      "from": "backend-release/prisma.config.ts",
+      "to": "backend/prisma.config.ts"
+    },
+    {
       "from": "backend-release/package.json",
       "to": "backend/package.json"
     },
     {
       "from": "backend-release/node_modules",
       "to": "backend/node_modules"
-    },
-    {
-      "from": "backend-release/db-init",
-      "to": "backend/db-init"
     },
     {
       "from": "mariadb-dist",
