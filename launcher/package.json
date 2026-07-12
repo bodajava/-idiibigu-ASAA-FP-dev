@@ -1,6 +1,6 @@
 {
   "name": "idiibi-fpa-launcher",
-  "version": "2.3.2",
+  "version": "2.3.3",
   "description": "idiibi FPA pro — Launcher & License Manager",
   "main": "dist/main.js",
   "private": true,

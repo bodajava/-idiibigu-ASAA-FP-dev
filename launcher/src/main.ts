@@ -116,89 +116,100 @@ async function waitForPort(host: string, port: number, timeoutMs: number): Promi
 }
 
 async function ensureDbRunning(): Promise<{ ok: boolean; detail: string; embedded: boolean }> {
-  // 1. Is the configured database already reachable? (external MySQL/MariaDB)
   const { host, port } = getDbHostPort();
+  let embedded: boolean;
+  let dbUrl: string;
+  let startupDetail: string;
+
+  // 1. Is the configured database already reachable? (external MySQL/MariaDB,
+  //    or the embedded one still running from an earlier session in this
+  //    process tree that never fully shut down.)
   if (await checkTcpPort(host, port, 1500)) {
-    return { ok: true, detail: `Database online (${host}:${port})`, embedded: usingEmbeddedDb };
-  }
-
-  // 2. Embedded MariaDB available?
-  const mariaDir = resolveMariaDbDir();
-  if (!mariaDir) {
-    return { ok: false, detail: `No database on ${host}:${port} and no embedded MariaDB`, embedded: false };
-  }
-
-  // Already running from a previous session?
-  if (await checkTcpPort('127.0.0.1', DB_PORT, 1000)) {
-    usingEmbeddedDb = true;
-    return { ok: true, detail: `Embedded MariaDB online (port ${DB_PORT})`, embedded: true };
-  }
-
-  const mariadbd  = path.join(mariaDir, 'bin', 'mariadbd.exe');
-  const installDb = path.join(mariaDir, 'bin', 'mariadb-install-db.exe');
-  const firstRun  = !fs.existsSync(path.join(DB_DATA_DIR, 'mysql'));
-
-  try {
-    // 3. First run: initialize the data directory
-    if (firstRun) {
-      sendLog('Initializing embedded database (first run)…', 'info');
-      fs.mkdirSync(DB_DATA_DIR, { recursive: true });
-      await execFileP(installDb, [`--datadir=${DB_DATA_DIR}`], { cwd: mariaDir });
-      sendLog('Data directory initialized', 'ok');
+    embedded = host === '127.0.0.1' && port === DB_PORT;
+    usingEmbeddedDb = embedded;
+    dbUrl = getConfiguredDbUrl();
+    startupDetail = embedded
+      ? `Embedded MariaDB online (port ${DB_PORT})`
+      : `Database online (${host}:${port})`;
+  } else {
+    // 2. Embedded MariaDB available?
+    const mariaDir = resolveMariaDbDir();
+    if (!mariaDir) {
+      return { ok: false, detail: `No database on ${host}:${port} and no embedded MariaDB`, embedded: false };
     }
 
-    // 4. Start the server
-    sendLog('Starting embedded MariaDB…', 'info');
-    dbProcess = child_process.spawn(mariadbd, [
-      `--datadir=${DB_DATA_DIR}`,
-      `--port=${DB_PORT}`,
-      '--bind-address=127.0.0.1',
-      '--console',
-    ], { detached: false, stdio: 'ignore', cwd: mariaDir });
+    const mariadbd  = path.join(mariaDir, 'bin', 'mariadbd.exe');
+    const installDb = path.join(mariaDir, 'bin', 'mariadb-install-db.exe');
+    const firstRun  = !fs.existsSync(path.join(DB_DATA_DIR, 'mysql'));
 
-    dbProcess.on('exit', (code) => {
-      if (code !== null && code !== 0) sendLog(`Embedded MariaDB exited with code ${code}`, 'err');
-      dbProcess = null;
-    });
-
-    const up = await waitForPort('127.0.0.1', DB_PORT, 30000);
-    if (!up) return { ok: false, detail: 'Embedded MariaDB failed to start (timeout)', embedded: true };
-    usingEmbeddedDb = true;
-    sendLog(`Embedded MariaDB running on port ${DB_PORT}`, 'ok');
-
-    // 5. Schema sync — runs on EVERY start, not just the first.
-    //    IMPORTANT: this must run for fresh installs AND for existing
-    //    installations being upgraded to a newer version. A prior approach
-    //    only imported a full schema.sql dump when the database was
-    //    completely empty, which left upgraded installs with missing tables
-    //    /columns (e.g. new modules, soft-delete columns) added by later
-    //    releases — every query touching them failed with 500 errors.
-    //    `prisma db push` diffs the live database against schema.prisma and
-    //    applies whatever's missing, whether that's everything (empty DB) or
-    //    just the newest additions (an existing install) — and unlike
-    //    `migrate deploy`, it doesn't require a migration-history table, so
-    //    it works uniformly even on databases bootstrapped before this
-    //    tracking existed. Safe to run repeatedly (no-op when already synced).
-    {
-      const backendDir = resolveBackendDir();
-      const { mysql } = dbClientCmds();
-
-      await runCmd(`${mysql} -h127.0.0.1 -P${DB_PORT} -uroot -e "CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"`);
-
-      const pushResult = await runPrismaDbPush(backendDir, DB_URL_EMBED);
-      if (!pushResult.ok) {
-        return { ok: false, detail: `Schema sync failed: ${pushResult.detail}`, embedded: true };
+    try {
+      // 3. First run: initialize the data directory
+      if (firstRun) {
+        sendLog('Initializing embedded database (first run)…', 'info');
+        fs.mkdirSync(DB_DATA_DIR, { recursive: true });
+        await execFileP(installDb, [`--datadir=${DB_DATA_DIR}`], { cwd: mariaDir });
+        sendLog('Data directory initialized', 'ok');
       }
-      sendLog(pushResult.detail, 'ok');
-      // Note: initial data (company + admin account) is now created by the
-      // in-app setup wizard (/setup) — no automatic demo seed anymore.
+
+      // 4. Start the server
+      sendLog('Starting embedded MariaDB…', 'info');
+      dbProcess = child_process.spawn(mariadbd, [
+        `--datadir=${DB_DATA_DIR}`,
+        `--port=${DB_PORT}`,
+        '--bind-address=127.0.0.1',
+        '--console',
+      ], { detached: false, stdio: 'ignore', cwd: mariaDir });
+
+      dbProcess.on('exit', (code) => {
+        if (code !== null && code !== 0) sendLog(`Embedded MariaDB exited with code ${code}`, 'err');
+        dbProcess = null;
+      });
+
+      const up = await waitForPort('127.0.0.1', DB_PORT, 30000);
+      if (!up) return { ok: false, detail: 'Embedded MariaDB failed to start (timeout)', embedded: true };
+      sendLog(`Embedded MariaDB running on port ${DB_PORT}`, 'ok');
+    } catch (e: any) {
+      sendLog(`Database init error: ${e.message}`, 'err');
+      return { ok: false, detail: `Embedded MariaDB error: ${e.message}`, embedded: true };
     }
 
-    return { ok: true, detail: `Embedded MariaDB online (port ${DB_PORT})`, embedded: true };
-  } catch (e: any) {
-    sendLog(`Database init error: ${e.message}`, 'err');
-    return { ok: false, detail: `Embedded MariaDB error: ${e.message}`, embedded: true };
+    embedded = true;
+    usingEmbeddedDb = true;
+    dbUrl = DB_URL_EMBED;
+    startupDetail = `Embedded MariaDB online (port ${DB_PORT})`;
   }
+
+  // 5. Schema sync — ALWAYS runs, regardless of which path above established
+  //    connectivity. IMPORTANT: this must run for fresh installs, for
+  //    existing installations being upgraded to a newer version, AND for a
+  //    database that was already reachable (e.g. the embedded MariaDB
+  //    surviving across app restarts) — an earlier version of this function
+  //    returned early as soon as ANY database answered on the configured
+  //    port, which skipped schema sync entirely and left upgraded installs
+  //    permanently missing new tables/columns added by later releases
+  //    (customer_sectors, products.deleted_at, etc.) — every query touching
+  //    them kept failing with 500 errors even after "fixing" this once.
+  //    `prisma db push` diffs the live database against schema.prisma and
+  //    applies whatever's missing — everything on an empty DB, just the
+  //    newest additions on an existing one — and is safe to run repeatedly
+  //    (a no-op once already in sync).
+  try {
+    if (embedded) {
+      const { mysql } = dbClientCmds();
+      await runCmd(`${mysql} -h127.0.0.1 -P${DB_PORT} -uroot -e "CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"`);
+    }
+    const pushResult = await runPrismaDbPush(resolveBackendDir(), dbUrl);
+    if (!pushResult.ok) {
+      return { ok: false, detail: `Schema sync failed: ${pushResult.detail}`, embedded };
+    }
+    sendLog(pushResult.detail, 'ok');
+    // Note: initial data (company + admin account) is created by the
+    // in-app setup wizard (/setup) — no automatic demo seed anymore.
+  } catch (e: any) {
+    return { ok: false, detail: `Schema sync error: ${e.message}`, embedded };
+  }
+
+  return { ok: true, detail: startupDetail, embedded };
 }
 
 function stopDb(): void {
@@ -279,14 +290,19 @@ function checkTcpPort(host: string, port: number, timeoutMs = 2500): Promise<boo
   });
 }
 
+/** Single source of truth for the currently-configured DATABASE_URL. */
+function getConfiguredDbUrl(): string {
+  const src = fs.existsSync(ENV_FILE) ? ENV_FILE : path.join(resolveBackendDir(), '.env');
+  if (fs.existsSync(src)) {
+    const m = fs.readFileSync(src, 'utf8').match(/DATABASE_URL=["']?([^"'\r\n]+)/);
+    if (m) return m[1].trim();
+  }
+  return DB_URL_EMBED;
+}
+
 function getDbHostPort(): { host: string; port: number } {
-  let dbUrl = DB_URL_EMBED;
   try {
-    if (fs.existsSync(ENV_FILE)) {
-      const m = fs.readFileSync(ENV_FILE, 'utf8').match(/DATABASE_URL=([^\r\n]+)/);
-      if (m) dbUrl = m[1].trim();
-    }
-    const u = new URL(dbUrl);
+    const u = new URL(getConfiguredDbUrl());
     return { host: u.hostname || '127.0.0.1', port: Number(u.port) || 3306 };
   } catch {
     return { host: '127.0.0.1', port: DB_PORT };
@@ -557,15 +573,7 @@ function getAutoStart(): boolean {
 
 // ─── Database tools ───────────────────────────────────────────────────────────
 function getDbParams() {
-  let dbUrl = usingEmbeddedDb ? DB_URL_EMBED : '';
-  if (!dbUrl) {
-    const src = fs.existsSync(ENV_FILE) ? ENV_FILE : path.join(resolveBackendDir(), '.env');
-    dbUrl = 'mysql://root:@localhost:3306/idiibi_fpa';
-    if (fs.existsSync(src)) {
-      const m = fs.readFileSync(src, 'utf8').match(/DATABASE_URL=["']?([^"'\n\r]+)/);
-      if (m) dbUrl = m[1];
-    }
-  }
+  const dbUrl = usingEmbeddedDb ? DB_URL_EMBED : getConfiguredDbUrl();
   const url  = new URL(dbUrl);
   const host = url.hostname;
   const port = url.port || '3306';
