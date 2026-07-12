@@ -243,6 +243,7 @@ function BomRecipeForm({ item, onClose, onSubmit, isLoading }: FormProps) {
         yieldPct: line.yieldPct ? Number(line.yieldPct) : 100,
         costCategory: line.costCategory || 'Raw Material',
       })),
+      ...(item ? { lockVersion: item.lockVersion } : {}),
     });
   }
 

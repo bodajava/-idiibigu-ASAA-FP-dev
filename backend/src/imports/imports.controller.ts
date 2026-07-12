@@ -25,13 +25,17 @@ import { TemplateGeneratorService } from '../excel-integration/template-generato
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { CompanyId } from '../common/decorators/company.decorator';
+import { PaginationDto } from '../common/dto/pagination.dto';
 import { AuthUser } from '../auth/auth.service';
+import { Type } from 'class-transformer';
 import {
   IsString,
   IsNotEmpty,
   IsArray,
   IsNumber,
+  IsInt,
   IsOptional,
+  Min,
 } from 'class-validator';
 import {
   Request as ExpressRequest,
@@ -109,6 +113,14 @@ export class ProcessChunkDto {
 
   @IsNumber()
   startRow!: number;
+}
+
+export class CleanupOldJobsDto {
+  @IsInt()
+  @Min(1)
+  @Type(() => Number)
+  @IsOptional()
+  daysOld?: number = 30;
 }
 
 @ApiTags('Data Imports')
@@ -332,19 +344,16 @@ export class ImportsController {
   })
   @ApiOperation({ summary: 'Get import history' })
   @ApiQuery({ name: 'module', required: false })
-  @ApiQuery({ name: 'page', required: false })
-  @ApiQuery({ name: 'limit', required: false })
   async getImportHistory(
     @CompanyId() companyId: bigint,
     @Query('module') module?: string,
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
+    @Query() paginationDto: PaginationDto = { page: 1, limit: 20 },
   ) {
     return this.enterpriseImportService.getImportHistory(
       companyId,
       module,
-      page ? parseInt(page, 10) : 1,
-      limit ? parseInt(limit, 10) : 20,
+      paginationDto.page ?? 1,
+      paginationDto.limit ?? 20,
     );
   }
 
@@ -355,19 +364,16 @@ export class ImportsController {
     required: true,
   })
   @ApiOperation({ summary: 'Get import logs for a job' })
-  @ApiQuery({ name: 'page', required: false })
-  @ApiQuery({ name: 'limit', required: false })
   async getImportLogs(
     @Param('id') id: string,
     @CompanyId() companyId: bigint,
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
+    @Query() paginationDto: PaginationDto = { page: 1, limit: 50 },
   ) {
     return this.enterpriseImportService.getImportLogs(
       BigInt(id),
       companyId,
-      page ? parseInt(page, 10) : 1,
-      limit ? parseInt(limit, 10) : 50,
+      paginationDto.page ?? 1,
+      paginationDto.limit ?? 50,
     );
   }
 
@@ -379,14 +385,13 @@ export class ImportsController {
     required: true,
   })
   @ApiOperation({ summary: 'Cleanup old completed import jobs' })
-  @ApiQuery({ name: 'daysOld', required: false })
   async cleanupOldJobs(
     @CompanyId() companyId: bigint,
-    @Query('daysOld') daysOld?: string,
+    @Query() dto: CleanupOldJobsDto,
   ) {
     return this.enterpriseImportService.cleanupOldJobs(
       companyId,
-      daysOld ? parseInt(daysOld, 10) : 30,
+      dto.daysOld ?? 30,
     );
   }
 }

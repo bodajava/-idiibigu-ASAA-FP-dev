@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
@@ -35,12 +36,23 @@ export class CustomersService {
 
     // Check unique customer code in this company
     const codeExists = await this.prisma.customer.findFirst({
-      where: { companyId, code: createCustomerDto.code },
+      where: { companyId, code: createCustomerDto.code, deletedAt: null },
     });
     if (codeExists) {
       throw new BadRequestException(
         `Customer code "${createCustomerDto.code}" already exists in this company`,
       );
+    }
+
+    // Validate sector belongs to same company
+    if (createCustomerDto.sectorId) {
+      const sectorId = BigInt(createCustomerDto.sectorId);
+      const sector = await this.prisma.customerSector.findFirst({
+        where: { id: sectorId, companyId, deletedAt: null },
+      });
+      if (!sector) {
+        throw new BadRequestException('Sector must belong to the same company');
+      }
     }
 
     const customer = await this.prisma.customer.create({
@@ -54,6 +66,10 @@ export class CustomersService {
         email: createCustomerDto.email ?? null,
         creditLimit: createCustomerDto.creditLimit ?? 0,
         paymentTerms: createCustomerDto.paymentTerms ?? 30,
+        sectorId: createCustomerDto.sectorId
+          ? BigInt(createCustomerDto.sectorId)
+          : null,
+        customerNumber: createCustomerDto.customerNumber ?? null,
         isActive: createCustomerDto.isActive ?? true,
       },
     });
@@ -86,6 +102,7 @@ export class CustomersService {
 
     const where: Prisma.CustomerWhereInput = {
       companyId,
+      deletedAt: null,
     };
 
     if (paginationDto.search) {
@@ -103,6 +120,15 @@ export class CustomersService {
         skip,
         take: limit,
         orderBy: { name: 'asc' },
+        include: {
+          sector: {
+            select: {
+              id: true,
+              name: true,
+              code: true,
+            },
+          },
+        },
       }),
     ]);
 
@@ -119,7 +145,16 @@ export class CustomersService {
     await this.ensureCompanyBelongsToTenant(companyId, tenantId);
 
     const customer = await this.prisma.customer.findFirst({
-      where: { id, companyId },
+      where: { id, companyId, deletedAt: null },
+      include: {
+        sector: {
+          select: {
+            id: true,
+            name: true,
+            code: true,
+          },
+        },
+      },
     });
 
     if (!customer) {
@@ -140,15 +175,32 @@ export class CustomersService {
   ) {
     const oldCustomer = await this.findOne(id, companyId, tenantId);
 
+    if (oldCustomer.version !== updateCustomerDto.version) {
+      throw new ConflictException(
+        `Customer was modified by another user. Please refresh and try again.`,
+      );
+    }
+
     // Check unique customer code if updated
     if (updateCustomerDto.code && updateCustomerDto.code !== oldCustomer.code) {
       const codeExists = await this.prisma.customer.findFirst({
-        where: { companyId, code: updateCustomerDto.code },
+        where: { companyId, code: updateCustomerDto.code, deletedAt: null },
       });
       if (codeExists) {
         throw new BadRequestException(
           `Customer code "${updateCustomerDto.code}" already exists in this company`,
         );
+      }
+    }
+
+    // Validate sector belongs to same company if updated
+    if (updateCustomerDto.sectorId) {
+      const sectorId = BigInt(updateCustomerDto.sectorId);
+      const sector = await this.prisma.customerSector.findFirst({
+        where: { id: sectorId, companyId, deletedAt: null },
+      });
+      if (!sector) {
+        throw new BadRequestException('Sector must belong to the same company');
       }
     }
 
@@ -163,7 +215,12 @@ export class CustomersService {
         email: updateCustomerDto.email,
         creditLimit: updateCustomerDto.creditLimit,
         paymentTerms: updateCustomerDto.paymentTerms,
+        sectorId: updateCustomerDto.sectorId !== undefined
+          ? (updateCustomerDto.sectorId ? BigInt(updateCustomerDto.sectorId) : null)
+          : undefined,
+        customerNumber: updateCustomerDto.customerNumber,
         isActive: updateCustomerDto.isActive,
+        version: { increment: 1 },
       },
     });
 
@@ -191,8 +248,9 @@ export class CustomersService {
   ) {
     await this.findOne(id, companyId, tenantId);
 
-    const deletedCustomer = await this.prisma.customer.delete({
+    const deletedCustomer = await this.prisma.customer.update({
       where: { id },
+      data: { deletedAt: new Date() },
     });
 
     // Write audit log

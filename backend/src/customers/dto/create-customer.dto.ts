@@ -91,6 +91,22 @@ export class CreateCustomerDto {
   paymentTerms?: number;
 
   @ApiPropertyOptional({
+    description: 'The customer sector ID',
+    example: '1',
+  })
+  @IsString({ message: 'sectorId must be a string representation of ID' })
+  @IsOptional()
+  sectorId?: string;
+
+  @ApiPropertyOptional({
+    description: 'The customer number (external reference)',
+    example: 'CN-12345',
+  })
+  @IsString({ message: 'Customer number must be a string' })
+  @IsOptional()
+  customerNumber?: string;
+
+  @ApiPropertyOptional({
     description: 'Whether the customer is active',
     default: true,
   })

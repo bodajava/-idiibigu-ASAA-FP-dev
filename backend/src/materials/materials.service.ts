@@ -2,16 +2,21 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 import { CreateMaterialDto } from './dto/create-material.dto';
 import { UpdateMaterialDto } from './dto/update-material.dto';
 import { PaginationDto } from '../common/dto/pagination.dto';
+import { CostingService } from '../costing/costing.service';
 
 @Injectable()
 export class MaterialsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly costingService: CostingService,
+  ) {}
 
   private async ensureCompanyBelongsToTenant(
     companyId: bigint,
@@ -35,7 +40,7 @@ export class MaterialsService {
 
     // Validate code uniqueness in this company
     const codeExists = await this.prisma.material.findFirst({
-      where: { companyId, code: createMaterialDto.code },
+      where: { companyId, code: createMaterialDto.code, deletedAt: null },
     });
     if (codeExists) {
       throw new BadRequestException(
@@ -114,6 +119,7 @@ export class MaterialsService {
 
     const where: Prisma.MaterialWhereInput = {
       companyId,
+      deletedAt: null,
     };
 
     if (paginationDto.search) {
@@ -161,7 +167,7 @@ export class MaterialsService {
     await this.ensureCompanyBelongsToTenant(companyId, tenantId);
 
     const material = await this.prisma.material.findFirst({
-      where: { id, companyId },
+      where: { id, companyId, deletedAt: null },
       include: {
         supplier: {
           select: {
@@ -197,10 +203,16 @@ export class MaterialsService {
   ) {
     const oldMaterial = await this.findOne(id, companyId, tenantId);
 
+    if (oldMaterial.version !== updateMaterialDto.version) {
+      throw new ConflictException(
+        `Material was modified by another user. Please refresh and try again.`,
+      );
+    }
+
     // Validate code uniqueness if updated
     if (updateMaterialDto.code && updateMaterialDto.code !== oldMaterial.code) {
       const codeExists = await this.prisma.material.findFirst({
-        where: { companyId, code: updateMaterialDto.code },
+        where: { companyId, code: updateMaterialDto.code, deletedAt: null },
       });
       if (codeExists) {
         throw new BadRequestException(
@@ -213,7 +225,7 @@ export class MaterialsService {
     if (updateMaterialDto.supplierId) {
       const supplierId = BigInt(updateMaterialDto.supplierId);
       const supplier = await this.prisma.supplier.findFirst({
-        where: { id: supplierId, companyId },
+        where: { id: supplierId, companyId, deletedAt: null },
       });
       if (!supplier) {
         throw new BadRequestException(
@@ -226,7 +238,7 @@ export class MaterialsService {
     if (updateMaterialDto.unitId) {
       const unitId = BigInt(updateMaterialDto.unitId);
       const unit = await this.prisma.unit.findFirst({
-        where: { id: unitId, companyId },
+        where: { id: unitId, companyId, deletedAt: null },
       });
       if (!unit) {
         throw new BadRequestException(
@@ -235,37 +247,53 @@ export class MaterialsService {
       }
     }
 
-    const updatedMaterial = await this.prisma.material.update({
-      where: { id },
-      data: {
-        code: updateMaterialDto.code,
-        name: updateMaterialDto.name,
-        supplierId: updateMaterialDto.supplierId
-          ? BigInt(updateMaterialDto.supplierId)
-          : undefined,
-        unitId: updateMaterialDto.unitId
-          ? BigInt(updateMaterialDto.unitId)
-          : undefined,
-        purchasePrice: updateMaterialDto.purchasePrice,
-        safetyStockQty: updateMaterialDto.safetyStockQty,
-        isActive: updateMaterialDto.isActive,
-      },
-    });
+    return this.prisma.$transaction(async (tx) => {
+      const updatedMaterial = await tx.material.update({
+        where: { id },
+        data: {
+          code: updateMaterialDto.code,
+          name: updateMaterialDto.name,
+          supplierId: updateMaterialDto.supplierId
+            ? BigInt(updateMaterialDto.supplierId)
+            : undefined,
+          unitId: updateMaterialDto.unitId
+            ? BigInt(updateMaterialDto.unitId)
+            : undefined,
+          purchasePrice: updateMaterialDto.purchasePrice,
+          safetyStockQty: updateMaterialDto.safetyStockQty,
+          isActive: updateMaterialDto.isActive,
+          version: { increment: 1 },
+        },
+      });
 
-    // Write audit log
-    await this.prisma.auditLog.create({
-      data: {
-        tenantId,
-        userId,
-        entityType: 'Material',
-        entityId: id,
-        action: 'update',
-        oldValues: JSON.stringify(oldMaterial),
-        newValues: JSON.stringify(updatedMaterial),
-      },
-    });
+      // Trigger cascading costing updates synchronously if purchasePrice changed
+      if (
+        updateMaterialDto.purchasePrice !== undefined &&
+        Number(updateMaterialDto.purchasePrice) !== Number(oldMaterial.purchasePrice)
+      ) {
+        await this.costingService.triggerMaterialCostCascade(
+          id,
+          companyId,
+          tenantId,
+          tx,
+        );
+      }
 
-    return updatedMaterial;
+      // Write audit log
+      await tx.auditLog.create({
+        data: {
+          tenantId,
+          userId,
+          entityType: 'Material',
+          entityId: id,
+          action: 'update',
+          oldValues: JSON.stringify(oldMaterial),
+          newValues: JSON.stringify(updatedMaterial),
+        },
+      });
+
+      return updatedMaterial;
+    });
   }
 
   async remove(
@@ -276,8 +304,9 @@ export class MaterialsService {
   ) {
     await this.findOne(id, companyId, tenantId);
 
-    const deletedMaterial = await this.prisma.material.delete({
+    const deletedMaterial = await this.prisma.material.update({
       where: { id },
+      data: { deletedAt: new Date() },
     });
 
     // Write audit log

@@ -106,6 +106,22 @@ const ROUTE_PREFETCH_CONFIG: Record<string, (companyId: string) => {
     queryKey: queryKeys.sites.list(companyId, { page: '1', limit: '10' }),
     endpoint: `/sites?page=1&limit=10`,
   }),
+  '/customer-sectors': (companyId) => ({
+    queryKey: queryKeys.customerSectors.list(companyId, { page: '1', limit: '10' }),
+    endpoint: `/customer-sectors?page=1&limit=10`,
+  }),
+  '/customer-price-lists': (companyId) => ({
+    queryKey: queryKeys.customerPriceLists.list(companyId, { page: '1', limit: '10' }),
+    endpoint: `/customer-price-lists?page=1&limit=10`,
+  }),
+  '/customer-monthly-discounts': (companyId) => ({
+    queryKey: queryKeys.customerMonthlyDiscounts.list(companyId, { page: '1', limit: '10' }),
+    endpoint: `/customer-monthly-discounts?page=1&limit=10`,
+  }),
+  '/sector-monthly-discounts': (companyId) => ({
+    queryKey: queryKeys.sectorMonthlyDiscounts.list(companyId, { page: '1', limit: '10' }),
+    endpoint: `/sector-monthly-discounts?page=1&limit=10`,
+  }),
 };
 
 /**

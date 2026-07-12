@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
@@ -40,6 +41,7 @@ export interface BomRecipeResponseDto {
   companyId: string;
   productId: string;
   version: string | null;
+  lockVersion: number;
   outputQty: number;
   wastagePct: number;
   laborCost: number;
@@ -125,6 +127,7 @@ export function mapRecipeToResponse(
     companyId: recipe.companyId.toString(),
     productId: recipe.productId.toString(),
     version: recipe.version,
+    lockVersion: recipe.lockVersion,
     outputQty,
     wastagePct: recipeWastage,
     laborCost: labor,
@@ -413,6 +416,12 @@ export class BomRecipesService {
       );
     }
 
+    if (oldRecipe.lockVersion !== updateDto.lockVersion) {
+      throw new ConflictException(
+        `BOM Recipe was modified by another user. Please refresh and try again.`,
+      );
+    }
+
     // Validate that product belongs to the active company if updated
     if (updateDto.productId) {
       const product = await this.prisma.product.findFirst({
@@ -455,6 +464,7 @@ export class BomRecipesService {
           laborCost: updateDto.laborCost,
           overheadCost: updateDto.overheadCost,
           isActive: updateDto.isActive,
+          lockVersion: { increment: 1 },
         },
       });
 

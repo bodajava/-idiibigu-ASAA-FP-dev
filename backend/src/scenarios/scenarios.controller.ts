@@ -29,6 +29,7 @@ import { CreateScenarioDto } from './dto/create-scenario.dto';
 import { UpdateScenarioDto } from './dto/update-scenario.dto';
 import { PreviewSimulationDto } from './dto/preview-simulation.dto';
 import { PaginationDto } from '../common/dto/pagination.dto';
+import { toSafeOptionalInt } from '../common/utils/pagination.util';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { CompanyId } from '../common/decorators/company.decorator';
@@ -81,6 +82,55 @@ export class ScenariosController {
       companyId,
       req.user.tenantId,
       paginationDto,
+    );
+  }
+
+  @Get('costing-impact/:id')
+  @ApiOperation({ summary: 'Get costing impact analysis for a scenario' })
+  async getCostingImpact(
+    @Param('id') id: string,
+    @CompanyId() companyId: bigint,
+    @Request() req: RequestWithUser,
+  ) {
+    if (!/^\d+$/.test(id)) {
+      throw new BadRequestException('Scenario ID must be a numeric string');
+    }
+    return this.scenariosService.getCostingImpact(
+      BigInt(id),
+      companyId,
+      req.user.tenantId,
+    );
+  }
+
+  @Get('comparison')
+  @ApiOperation({
+    summary: 'Scenario comparison data',
+    description:
+      'Returns Previous Year, Current Year, and Scenario data side-by-side for comparison.',
+  })
+  async getComparison(
+    @CompanyId() companyId: bigint,
+    @Query('previousYear') previousYear: string,
+    @Query('currentYear') currentYear: string,
+    @Query('scenarioId') scenarioId: string,
+    @Query('productId') productId: string,
+    @Request() req: RequestWithUser,
+  ) {
+    const prevYear = Number(previousYear);
+    const currYear = Number(currentYear);
+    if (!Number.isInteger(prevYear) || prevYear < 1900 || prevYear > 2100) {
+      throw new BadRequestException('previousYear must be a valid year (1900-2100)');
+    }
+    if (!Number.isInteger(currYear) || currYear < 1900 || currYear > 2100) {
+      throw new BadRequestException('currentYear must be a valid year (1900-2100)');
+    }
+    return this.scenariosService.getComparison(
+      companyId,
+      req.user.tenantId,
+      prevYear,
+      currYear,
+      scenarioId ? BigInt(scenarioId) : undefined,
+      productId ? BigInt(productId) : undefined,
     );
   }
 
@@ -156,47 +206,6 @@ export class ScenariosController {
       previewDto,
       companyId,
       req.user.tenantId,
-    );
-  }
-
-  @Get('costing-impact/:id')
-  @ApiOperation({ summary: 'Get costing impact analysis for a scenario' })
-  async getCostingImpact(
-    @Param('id') id: string,
-    @CompanyId() companyId: bigint,
-    @Request() req: RequestWithUser,
-  ) {
-    if (!/^\d+$/.test(id)) {
-      throw new BadRequestException('Scenario ID must be a numeric string');
-    }
-    return this.scenariosService.getCostingImpact(
-      BigInt(id),
-      companyId,
-      req.user.tenantId,
-    );
-  }
-
-  @Get('comparison')
-  @ApiOperation({
-    summary: 'Scenario comparison data',
-    description:
-      'Returns Previous Year, Current Year, and Scenario data side-by-side for comparison.',
-  })
-  async getComparison(
-    @CompanyId() companyId: bigint,
-    @Query('previousYear') previousYear: string,
-    @Query('currentYear') currentYear: string,
-    @Query('scenarioId') scenarioId: string,
-    @Query('productId') productId: string,
-    @Request() req: RequestWithUser,
-  ) {
-    return this.scenariosService.getComparison(
-      companyId,
-      req.user.tenantId,
-      Number(previousYear) || new Date().getFullYear() - 1,
-      Number(currentYear) || new Date().getFullYear(),
-      scenarioId ? BigInt(scenarioId) : undefined,
-      productId ? BigInt(productId) : undefined,
     );
   }
 }

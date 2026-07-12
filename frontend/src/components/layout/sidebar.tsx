@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -39,6 +39,7 @@ interface NavItem {
   tKey: TranslationKey;
   href: string;
   icon: React.ElementType;
+  children?: NavItem[];
 }
 
 interface NavGroup {
@@ -97,7 +98,12 @@ const NAV: NavGroup[] = [
       { tKey: 'nav.costCenters', href: '/cost-centers', icon: ClipboardList },
       { tKey: 'nav.productCategories', href: '/product-categories', icon: Package },
       { tKey: 'nav.suppliers', href: '/suppliers', icon: Users },
-      { tKey: 'nav.customers', href: '/customers', icon: Users },
+      { tKey: 'nav.customers', href: '/customers', icon: Users, children: [
+        { tKey: 'nav.customerSectors', href: '/customer-sectors', icon: Users },
+        { tKey: 'nav.customerPriceLists', href: '/customer-price-lists', icon: DollarSign },
+        { tKey: 'nav.customerMonthlyDiscounts', href: '/customer-monthly-discounts', icon: TrendingUp },
+        { tKey: 'nav.sectorMonthlyDiscounts', href: '/sector-monthly-discounts', icon: TrendingUp },
+      ] },
       { tKey: 'nav.products', href: '/products', icon: Package },
       { tKey: 'nav.materials', href: '/materials', icon: Package },
       { tKey: 'nav.bomRecipes', href: '/bom-recipes', icon: GitMerge },
@@ -137,6 +143,43 @@ export function Sidebar({ open, onClose }: SidebarProps) {
   const { prefetch } = usePrefetchRouteData();
 
   const activeCompany = availableCompanies.find((c) => c.id === activeCompanyId);
+  const [expandedItems, setExpandedItems] = useState<Set<string>>(() => {
+    const initial = new Set<string>();
+    NAV.forEach((section) =>
+      section.items.forEach((item) => {
+        if (item.children && item.children.some((c) => pathname.startsWith(c.href))) {
+          initial.add(item.href);
+        }
+      }),
+    );
+    return initial;
+  });
+
+  useEffect(() => {
+    setExpandedItems((prev) => {
+      const next = new Set(prev);
+      NAV.forEach((section) =>
+        section.items.forEach((item) => {
+          if (
+            item.children &&
+            item.children.some((c) => pathname.startsWith(c.href))
+          ) {
+            next.add(item.href);
+          }
+        }),
+      );
+      return next;
+    });
+  }, [pathname]);
+
+  function toggleExpand(href: string) {
+    setExpandedItems((prev) => {
+      const next = new Set(prev);
+      if (next.has(href)) next.delete(href);
+      else next.add(href);
+      return next;
+    });
+  }
 
   function isActive(href: string): boolean {
     if (href === '/dashboard') return pathname === '/dashboard';
@@ -224,19 +267,47 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                 {section.items.map((item) => {
                   const Icon = item.icon;
                   const active = isActive(item.href);
+                  const isExpanded = expandedItems.has(item.href);
+                  const hasChildren = !!item.children?.length;
+                  if (!hasChildren) {
+                    return (
+                      <li key={item.href}>
+                        <Link
+                          href={item.href}
+                          onClick={onClose}
+                          onMouseEnter={() => prefetch(item.href)}
+                          className={cn(
+                            'flex items-center justify-between rounded-lg px-2.5 py-2 text-sm font-medium transition-colors duration-100',
+                            active
+                              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
+                              : 'text-secondary-foreground hover:bg-secondary hover:text-foreground',
+                          )}
+                          aria-current={active ? 'page' : undefined}
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <Icon
+                              className={cn(
+                                'h-4 w-4 shrink-0',
+                                active ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground',
+                              )}
+                              aria-hidden="true"
+                            />
+                            {t(item.tKey)}
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  }
                   return (
                     <li key={item.href}>
-                      <Link
-                        href={item.href}
-                        onClick={onClose}
-                        onMouseEnter={() => prefetch(item.href)}
+                      <button
+                        onClick={() => toggleExpand(item.href)}
                         className={cn(
-                          'flex items-center justify-between rounded-lg px-2.5 py-2 text-sm font-medium transition-colors duration-100',
+                          'flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-sm font-medium transition-colors duration-100',
                           active
                             ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
                             : 'text-secondary-foreground hover:bg-secondary hover:text-foreground',
                         )}
-                        aria-current={active ? 'page' : undefined}
                       >
                         <span className="flex items-center gap-2.5">
                           <Icon
@@ -248,7 +319,48 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                           />
                           {t(item.tKey)}
                         </span>
-                      </Link>
+                        <ChevronDown
+                          className={cn(
+                            'h-3.5 w-3.5 transition-transform duration-200',
+                            isExpanded && 'rotate-180',
+                          )}
+                        />
+                      </button>
+                      {isExpanded && (
+                        <ul className="mt-0.5 space-y-0.5 pl-6" role="list">
+                          {item.children!.map((child) => {
+                            const ChildIcon = child.icon;
+                            const childActive = isActive(child.href);
+                            return (
+                              <li key={child.href}>
+                                <Link
+                                  href={child.href}
+                                  onClick={onClose}
+                                  onMouseEnter={() => prefetch(child.href)}
+                                  className={cn(
+                                    'flex items-center justify-between rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors duration-100',
+                                    childActive
+                                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
+                                      : 'text-secondary-foreground hover:bg-secondary hover:text-foreground',
+                                  )}
+                                  aria-current={childActive ? 'page' : undefined}
+                                >
+                                  <span className="flex items-center gap-2.5">
+                                    <ChildIcon
+                                      className={cn(
+                                        'h-3.5 w-3.5 shrink-0',
+                                        childActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground',
+                                      )}
+                                      aria-hidden="true"
+                                    />
+                                    {t(child.tKey)}
+                                  </span>
+                                </Link>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
                     </li>
                   );
                 })}

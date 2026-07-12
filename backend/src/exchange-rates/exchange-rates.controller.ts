@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { ExchangeRatesService } from './exchange-rates.service';
 import { CreateExchangeRateDto } from './dto/create-exchange-rate.dto';
+import { ExchangeRateQueryDto } from './dto/exchange-rate-query.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CompanyId } from '../common/decorators/company.decorator';
 
@@ -44,15 +45,13 @@ export class ExchangeRatesController {
   @Get()
   findAll(
     @CompanyId() companyId: bigint,
-    @Query('from') from?: string,
-    @Query('to') to?: string,
-    @Query('limit') limit?: string,
+    @Query() queryDto: ExchangeRateQueryDto,
   ) {
     return this.service.findAll(
       companyId,
-      from,
-      to,
-      limit ? parseInt(limit) : 50,
+      queryDto.from,
+      queryDto.to,
+      queryDto.limit ?? 50,
     );
   }
 

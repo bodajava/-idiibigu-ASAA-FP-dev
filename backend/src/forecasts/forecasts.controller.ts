@@ -26,6 +26,7 @@ import {
 import { CreateForecastCycleDto } from './dto/create-forecast-cycle.dto';
 import { UpdateForecastCycleDto } from './dto/update-forecast-cycle.dto';
 import { UpdateForecastStatusDto } from './dto/update-forecast-status.dto';
+import { ForecastAccuracyQueryDto, ForecastAccuracyLogQueryDto } from './dto/forecast-accuracy-query.dto';
 import { PaginationDto } from '../common/dto/pagination.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
@@ -247,8 +248,7 @@ export class ForecastsController {
   getAccuracy(
     @CompanyId() companyId: bigint,
     @Request() req: RequestWithUser,
-    @Query('cycleId') cycleId?: string,
-    @Query('fiscalYear') fiscalYear?: string,
+    @Query() queryDto: ForecastAccuracyQueryDto,
   ): Promise<{
     overallMape: number;
     overallMae: number;
@@ -268,8 +268,8 @@ export class ForecastsController {
     return this.forecastsService.getAccuracyMetrics(
       companyId,
       req.user.tenantId,
-      cycleId ? BigInt(cycleId) : undefined,
-      fiscalYear ? Number(fiscalYear) : undefined,
+      queryDto.cycleId ? BigInt(queryDto.cycleId) : undefined,
+      queryDto.fiscalYear,
     );
   }
 
@@ -279,8 +279,7 @@ export class ForecastsController {
   getAccuracyLogs(
     @CompanyId() companyId: bigint,
     @Request() req: RequestWithUser,
-    @Query('cycleId') cycleId?: string,
-    @Query('limit') limit?: string,
+    @Query() queryDto: ForecastAccuracyLogQueryDto,
   ): Promise<{
     total: number;
     data: Array<{
@@ -298,8 +297,8 @@ export class ForecastsController {
     return this.forecastsService.getAccuracyLogs(
       companyId,
       req.user.tenantId,
-      cycleId ? BigInt(cycleId) : undefined,
-      limit ? Number(limit) : 20,
+      queryDto.cycleId ? BigInt(queryDto.cycleId) : undefined,
+      queryDto.limit ?? 20,
     );
   }
 }

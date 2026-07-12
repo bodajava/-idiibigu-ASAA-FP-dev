@@ -35,6 +35,10 @@ export type TranslationKey =
   | 'nav.productCategories'
   | 'nav.suppliers'
   | 'nav.customers'
+  | 'nav.customerSectors'
+  | 'nav.customerPriceLists'
+  | 'nav.customerMonthlyDiscounts'
+  | 'nav.sectorMonthlyDiscounts'
   | 'nav.products'
   | 'nav.materials'
   | 'nav.bomRecipes'
@@ -919,6 +923,29 @@ export type TranslationKey =
   | 'page.costCenters.title'
   | 'page.productCategories.title'
   | 'page.suppliers.title'
+  | 'page.customerSectors.title'
+  | 'page.customerSectors.description'
+  | 'page.customerSectors.emptyTitle'
+  | 'page.customerSectors.emptyDescription'
+  | 'page.customerSectors.sectorCode'
+  | 'page.customerSectors.sectorName'
+  | 'page.customerSectors.createSector'
+  | 'page.customerPriceLists.title'
+  | 'page.customerPriceLists.description'
+  | 'page.customerPriceLists.emptyTitle'
+  | 'page.customerPriceLists.emptyDescription'
+  | 'page.customerPriceLists.priceListName'
+  | 'page.customerPriceLists.createPriceList'
+  | 'page.customerMonthlyDiscounts.title'
+  | 'page.customerMonthlyDiscounts.description'
+  | 'page.customerMonthlyDiscounts.emptyTitle'
+  | 'page.customerMonthlyDiscounts.emptyDescription'
+  | 'page.customerMonthlyDiscounts.createDiscount'
+  | 'page.sectorMonthlyDiscounts.title'
+  | 'page.sectorMonthlyDiscounts.description'
+  | 'page.sectorMonthlyDiscounts.emptyTitle'
+  | 'page.sectorMonthlyDiscounts.emptyDescription'
+  | 'page.sectorMonthlyDiscounts.createDiscount'
   | 'page.customers.title'
   | 'page.products.title'
   | 'page.materials.title'
@@ -1794,6 +1821,7 @@ export type TranslationKey =
   | 'backend.NOT_FOUND'
   | 'backend.VALIDATION_FAILED'
   | 'backend.COMPANY_NOT_FOUND'
+  | 'backend.CONCURRENCY_CONFLICT'
   | 'backend.DEFAULT'
   /* ── Enterprise Import ──────────────────────────────────────────────── */
   | 'import.enterprise.title'
@@ -1830,6 +1858,7 @@ export type TranslationKey =
   | 'nav.releases'
   | 'nav.documentation'
   | 'common.openSidebar'
+  | 'common.reloadLatestData'
   | 'page.contactUs.title'
   | 'page.contactUs.description'
   | 'page.contactUs.supportInfo'
@@ -1993,6 +2022,10 @@ export const translations: Record<Locale, Record<TranslationKey, string>> = {
     'nav.productCategories': 'Product Categories',
     'nav.suppliers': 'Suppliers',
     'nav.customers': 'Customers',
+    'nav.customerSectors': 'Customer Sectors',
+    'nav.customerPriceLists': 'Price Lists',
+    'nav.customerMonthlyDiscounts': 'Cust. Discounts',
+    'nav.sectorMonthlyDiscounts': 'Sector Discounts',
     'nav.products': 'Products',
     'nav.materials': 'Materials',
     'nav.bomRecipes': 'BOM Recipes',
@@ -2912,6 +2945,29 @@ export const translations: Record<Locale, Record<TranslationKey, string>> = {
     'page.costCenters.title': 'Cost Centers',
     'page.productCategories.title': 'Product Categories',
     'page.suppliers.title': 'Suppliers',
+    'page.customerSectors.title': 'Customer Sectors',
+    'page.customerSectors.description': 'Manage customer sector/industry classifications.',
+    'page.customerSectors.emptyTitle': 'No sectors yet',
+    'page.customerSectors.emptyDescription': 'Add your first customer sector to get started.',
+    'page.customerSectors.sectorCode': 'Sector Code',
+    'page.customerSectors.sectorName': 'Sector Name',
+    'page.customerSectors.createSector': 'Create Sector',
+    'page.customerPriceLists.title': 'Customer Price Lists',
+    'page.customerPriceLists.description': 'Manage customer-specific price lists with monthly pricing.',
+    'page.customerPriceLists.emptyTitle': 'No price lists yet',
+    'page.customerPriceLists.emptyDescription': 'Add your first price list to get started.',
+    'page.customerPriceLists.priceListName': 'Price List Name',
+    'page.customerPriceLists.createPriceList': 'Create Price List',
+    'page.customerMonthlyDiscounts.title': 'Customer Monthly Discounts',
+    'page.customerMonthlyDiscounts.description': 'Manage monthly discount configurations per customer.',
+    'page.customerMonthlyDiscounts.emptyTitle': 'No discounts yet',
+    'page.customerMonthlyDiscounts.emptyDescription': 'Add your first customer discount to get started.',
+    'page.customerMonthlyDiscounts.createDiscount': 'Create Discount',
+    'page.sectorMonthlyDiscounts.title': 'Sector Monthly Discounts',
+    'page.sectorMonthlyDiscounts.description': 'Manage monthly discount configurations per customer sector.',
+    'page.sectorMonthlyDiscounts.emptyTitle': 'No discounts yet',
+    'page.sectorMonthlyDiscounts.emptyDescription': 'Add your first sector discount to get started.',
+    'page.sectorMonthlyDiscounts.createDiscount': 'Create Discount',
     'page.customers.title': 'Customers',
     'page.products.title': 'Products',
     'page.materials.title': 'Materials',
@@ -3819,6 +3875,7 @@ export const translations: Record<Locale, Record<TranslationKey, string>> = {
     'backend.NOT_FOUND': 'Resource not found.',
     'backend.VALIDATION_FAILED': 'Validation failed.',
     'backend.COMPANY_NOT_FOUND': 'Company not found.',
+    'backend.CONCURRENCY_CONFLICT': 'This record was modified by another user. Please refresh and try again.',
     'backend.DEFAULT': 'An error occurred. Please try again.',
     /* Enterprise Import */
     'import.enterprise.title': 'Import Data',
@@ -3856,6 +3913,7 @@ export const translations: Record<Locale, Record<TranslationKey, string>> = {
     'nav.releases': 'Releases & Changelog',
     'nav.documentation': 'Documentation',
     'common.openSidebar': 'Open sidebar',
+    'common.reloadLatestData': 'Reload Latest Data',
     'page.contactUs.title': 'Contact Us',
     'page.contactUs.description': 'We are here to help. Reach out to our team for support, sales inquiries, or general questions.',
     'page.contactUs.supportInfo': 'Support Information',
@@ -4021,6 +4079,10 @@ export const translations: Record<Locale, Record<TranslationKey, string>> = {
     'nav.productCategories': 'تصنيفات المنتجات',
     'nav.suppliers': 'الموردين',
     'nav.customers': 'العملاء',
+    'nav.customerSectors': 'قطاعات العملاء',
+    'nav.customerPriceLists': 'قوائم الأسعار',
+    'nav.customerMonthlyDiscounts': 'خصومات العملاء',
+    'nav.sectorMonthlyDiscounts': 'خصومات القطاعات',
     'nav.products': 'المنتجات',
     'nav.materials': 'المواد الخام',
     'nav.bomRecipes': 'وصفات التصنيع',
@@ -4953,6 +5015,29 @@ export const translations: Record<Locale, Record<TranslationKey, string>> = {
     'page.costCenters.title': 'مراكز التكلفة',
     'page.productCategories.title': 'تصنيفات المنتجات',
     'page.suppliers.title': 'الموردين',
+    'page.customerSectors.title': 'قطاعات العملاء',
+    'page.customerSectors.description': 'إدارة تصنيفات قطاعات العملاء.',
+    'page.customerSectors.emptyTitle': 'لا توجد قطاعات بعد',
+    'page.customerSectors.emptyDescription': 'أضف أول قطاع للبدء.',
+    'page.customerSectors.sectorCode': 'كود القطاع',
+    'page.customerSectors.sectorName': 'اسم القطاع',
+    'page.customerSectors.createSector': 'إنشاء قطاع',
+    'page.customerPriceLists.title': 'قوائم أسعار العملاء',
+    'page.customerPriceLists.description': 'إدارة قوائم الأسعار الخاصة بالعملاء.',
+    'page.customerPriceLists.emptyTitle': 'لا توجد قوائم أسعار بعد',
+    'page.customerPriceLists.emptyDescription': 'أضف أول قائمة أسعار للبدء.',
+    'page.customerPriceLists.priceListName': 'اسم قائمة الأسعار',
+    'page.customerPriceLists.createPriceList': 'إنشاء قائمة أسعار',
+    'page.customerMonthlyDiscounts.title': 'خصومات العملاء الشهرية',
+    'page.customerMonthlyDiscounts.description': 'إدارة الخصومات الشهرية للعملاء.',
+    'page.customerMonthlyDiscounts.emptyTitle': 'لا توجد خصومات بعد',
+    'page.customerMonthlyDiscounts.emptyDescription': 'أضف أول خصم للبدء.',
+    'page.customerMonthlyDiscounts.createDiscount': 'إنشاء خصم',
+    'page.sectorMonthlyDiscounts.title': 'خصومات القطاعات الشهرية',
+    'page.sectorMonthlyDiscounts.description': 'إدارة الخصومات الشهرية لقطاعات العملاء.',
+    'page.sectorMonthlyDiscounts.emptyTitle': 'لا توجد خصومات بعد',
+    'page.sectorMonthlyDiscounts.emptyDescription': 'أضف أول خصم للبدء.',
+    'page.sectorMonthlyDiscounts.createDiscount': 'إنشاء خصم',
     'page.customers.title': 'العملاء',
     'page.products.title': 'المنتجات',
     'page.materials.title': 'المواد الخام',
@@ -5847,6 +5932,7 @@ export const translations: Record<Locale, Record<TranslationKey, string>> = {
     'backend.NOT_FOUND': 'المورد غير موجود.',
     'backend.VALIDATION_FAILED': 'فشل التحقق.',
     'backend.COMPANY_NOT_FOUND': 'الشركة غير موجودة.',
+    'backend.CONCURRENCY_CONFLICT': 'تم تعديل هذا السجل بواسطة مستخدم آخر. يرجى التحديث والمحاولة مرة أخرى.',
     'backend.DEFAULT': 'حدث خطأ. يرجى المحاولة مرة أخرى.',
     /* Enterprise Import */
     'import.enterprise.title': 'استيراد البيانات',
@@ -5884,6 +5970,7 @@ export const translations: Record<Locale, Record<TranslationKey, string>> = {
     'nav.releases': 'الإصدارات والتغييرات',
     'nav.documentation': 'التوثيق',
     'common.openSidebar': 'فتح القائمة الجانبية',
+    'common.reloadLatestData': 'تحميل أحدث البيانات',
     'page.contactUs.title': 'اتصل بنا',
     'page.contactUs.description': 'نحن هنا لمساعدتك. تواصل مع فريقنا للدعم أو استفسارات المبيعات أو الأسئلة العامة.',
     'page.contactUs.supportInfo': 'معلومات الدعم',

@@ -10,6 +10,7 @@ import { CreateInventorySnapshotDto } from './dto/create-inventory-snapshot.dto'
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { toSafeOptionalInt } from '../common/utils/pagination.util';
 import { CompanyId } from '../common/decorators/company.decorator';
 
 @ApiTags('Inventory')
@@ -52,7 +53,7 @@ export class InventoryController {
   ) {
     return this.service.getSnapshots(
       companyId,
-      siteId ? parseInt(siteId) : undefined,
+      toSafeOptionalInt(siteId),
       productId,
       materialId,
       date,
@@ -68,7 +69,7 @@ export class InventoryController {
   ) {
     return this.service.getCoverageDays(
       companyId,
-      siteId ? parseInt(siteId) : undefined,
+      toSafeOptionalInt(siteId),
     );
   }
 
@@ -81,7 +82,7 @@ export class InventoryController {
   ) {
     return this.service.getSlowMovingItems(
       companyId,
-      siteId ? parseInt(siteId) : undefined,
+      toSafeOptionalInt(siteId),
     );
   }
 }

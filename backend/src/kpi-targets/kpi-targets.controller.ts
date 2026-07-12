@@ -18,6 +18,7 @@ import {
 } from '@nestjs/swagger';
 import { KpiTargetsService } from './kpi-targets.service';
 import { CreateKpiTargetDto } from './dto/create-kpi-target.dto';
+import { KpiTargetQueryDto } from './dto/kpi-target-query.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -51,15 +52,13 @@ export class KpiTargetsController {
   @ApiOperation({ summary: 'Get all KPI targets' })
   findAll(
     @CompanyId() companyId: bigint,
-    @Query('fiscalYear') fiscalYear?: string,
-    @Query('category') category?: string,
-    @Query('siteId') siteId?: string,
+    @Query() queryDto: KpiTargetQueryDto,
   ) {
     return this.service.findAll(
       companyId,
-      fiscalYear ? parseInt(fiscalYear) : undefined,
-      category,
-      siteId ? parseInt(siteId) : undefined,
+      queryDto.fiscalYear,
+      queryDto.category,
+      queryDto.siteId ? Number(queryDto.siteId) : undefined,
     );
   }
 

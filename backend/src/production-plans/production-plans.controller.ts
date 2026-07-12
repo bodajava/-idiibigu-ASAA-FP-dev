@@ -19,6 +19,7 @@ import {
 import { ProductionPlansService } from './production-plans.service';
 import { CreateProductionPlanDto } from './dto/create-production-plan.dto';
 import { SaveFromExplosionDto } from './dto/save-from-explosion.dto';
+import { ProductionPlanQueryDto } from './dto/production-plan-query.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -54,15 +55,13 @@ export class ProductionPlansController {
   @ApiOperation({ summary: 'Get all production plans' })
   findAll(
     @CompanyId() companyId: bigint,
-    @Query('siteId') siteId?: string,
-    @Query('fiscalYear') fiscalYear?: string,
-    @Query('periodMonth') periodMonth?: string,
+    @Query() queryDto: ProductionPlanQueryDto,
   ) {
     return this.service.findAll(
       companyId,
-      siteId ? parseInt(siteId) : undefined,
-      fiscalYear ? parseInt(fiscalYear) : undefined,
-      periodMonth ? parseInt(periodMonth) : undefined,
+      queryDto.siteId ? Number(queryDto.siteId) : undefined,
+      queryDto.fiscalYear,
+      queryDto.periodMonth,
     );
   }
 
@@ -71,13 +70,12 @@ export class ProductionPlansController {
   @ApiOperation({ summary: 'Get production vs actual variance report' })
   getVarianceReport(
     @CompanyId() companyId: bigint,
-    @Query('siteId') siteId?: string,
-    @Query('fiscalYear') fiscalYear?: string,
+    @Query() queryDto: ProductionPlanQueryDto,
   ) {
     return this.service.getVarianceReport(
       companyId,
-      siteId ? parseInt(siteId) : undefined,
-      fiscalYear ? parseInt(fiscalYear) : undefined,
+      queryDto.siteId ? Number(queryDto.siteId) : undefined,
+      queryDto.fiscalYear,
     );
   }
 

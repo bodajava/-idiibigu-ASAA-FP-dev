@@ -19,7 +19,13 @@ function CustomerForm({ item, onClose, onSubmit, isLoading }: FormProps) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    await onSubmit({ code, name, contactEmail: email || undefined, contactPhone: phone || undefined });
+    await onSubmit({
+      code,
+      name,
+      contactEmail: email || undefined,
+      contactPhone: phone || undefined,
+      ...(item ? { version: item.version } : {}),
+    });
   }
 
   return (

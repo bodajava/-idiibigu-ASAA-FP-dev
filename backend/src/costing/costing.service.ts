@@ -38,8 +38,9 @@ export class CostingService {
   private async ensureCompanyBelongsToTenant(
     companyId: bigint,
     tenantId: bigint,
+    client: Prisma.TransactionClient | PrismaService = this.prisma,
   ): Promise<void> {
-    const company = await this.prisma.company.findFirst({
+    const company = await client.company.findFirst({
       where: { id: companyId, tenantId },
     });
     if (!company) {
@@ -56,11 +57,13 @@ export class CostingService {
     tenantId: bigint,
     bomRecipeId?: bigint,
     assumptions?: CostingAssumptions,
+    tx?: Prisma.TransactionClient,
   ): Promise<CostBreakdownDto> {
-    await this.ensureCompanyBelongsToTenant(companyId, tenantId);
+    const client = tx || this.prisma;
+    await this.ensureCompanyBelongsToTenant(companyId, tenantId, client);
 
-    const product = await this.prisma.product.findFirst({
-      where: { id: productId, companyId },
+    const product = await client.product.findFirst({
+      where: { id: productId, companyId, deletedAt: null },
     });
 
     if (!product) {
@@ -69,7 +72,7 @@ export class CostingService {
 
     // Find recipe version
     const bomRecipe = bomRecipeId
-      ? await this.prisma.bomRecipe.findFirst({
+      ? await client.bomRecipe.findFirst({
           where: { id: bomRecipeId, productId, companyId },
           include: {
             bomLines: {
@@ -79,7 +82,7 @@ export class CostingService {
             },
           },
         })
-      : await this.prisma.bomRecipe.findFirst({
+      : await client.bomRecipe.findFirst({
           where: { productId, companyId, isActive: true },
           include: {
             bomLines: {
@@ -367,11 +370,13 @@ export class CostingService {
     companyId: bigint,
     tenantId: bigint,
     period: string, // e.g. "2026-06"
+    tx?: Prisma.TransactionClient,
   ): Promise<CostBreakdownDto> {
-    await this.ensureCompanyBelongsToTenant(companyId, tenantId);
+    const client = tx || this.prisma;
+    await this.ensureCompanyBelongsToTenant(companyId, tenantId, client);
 
-    const product = await this.prisma.product.findFirst({
-      where: { id: productId, companyId },
+    const product = await client.product.findFirst({
+      where: { id: productId, companyId, deletedAt: null },
     });
 
     if (!product) {
@@ -383,10 +388,13 @@ export class CostingService {
       productId,
       companyId,
       tenantId,
+      undefined,
+      undefined,
+      client,
     );
 
     // Fetch active BOM
-    const bomRecipe = await this.prisma.bomRecipe.findFirst({
+    const bomRecipe = await client.bomRecipe.findFirst({
       where: { productId, companyId, isActive: true },
       include: {
         bomLines: {
@@ -413,7 +421,7 @@ export class CostingService {
     const materialIds = bomRecipe.bomLines.map((l) => l.materialId);
 
     // Group actual transactions for these materials to get average prices
-    const actualLines = await this.prisma.actualLine.findMany({
+    const actualLines = await client.actualLine.findMany({
       where: {
         materialId: { in: materialIds },
         transactionDate: { gte: startDate, lte: endDate },
@@ -444,7 +452,7 @@ export class CostingService {
     }
 
     // 2. Fetch Actual production quantity for this product in this period
-    const productionPlan = await this.prisma.productionPlan.findFirst({
+    const productionPlan = await client.productionPlan.findFirst({
       where: {
         productId,
         companyId,
@@ -459,14 +467,14 @@ export class CostingService {
       1;
 
     // 3. Fetch allocations for this company and period
-    const allocations = await this.prisma.productionCostAllocation.findMany({
+    const allocations = await client.productionCostAllocation.findMany({
       where: { companyId, period },
     });
 
     // Compute direct and shared allocated expenses
     // Shared allocation relies on production volume share
     // Let's get total actual production volume for the company in this period
-    const totalProdPlans = await this.prisma.productionPlan.findMany({
+    const totalProdPlans = await client.productionPlan.findMany({
       where: {
         companyId,
         fiscalYear: yearNum,
@@ -604,7 +612,7 @@ export class CostingService {
       .toNumber();
 
     // Actual average selling price from sales transactions
-    const salesLines = await this.prisma.actualLine.findMany({
+    const salesLines = await client.actualLine.findMany({
       where: {
         productId,
         actualImport: { companyId },
@@ -668,24 +676,30 @@ export class CostingService {
     companyId: bigint,
     tenantId: bigint,
     period: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<ProductCostSnapshotDto> {
+    const client = tx || this.prisma;
     const standard = await this.calculateStandardCost(
       productId,
       companyId,
       tenantId,
+      undefined,
+      undefined,
+      client,
     );
     const actual = await this.calculateActualCost(
       productId,
       companyId,
       tenantId,
       period,
+      client,
     );
 
-    const activeBom = await this.prisma.bomRecipe.findFirst({
+    const activeBom = await client.bomRecipe.findFirst({
       where: { productId, companyId, isActive: true },
     });
 
-    const snapshot = await this.prisma.productCostSnapshot.upsert({
+    const snapshot = await client.productCostSnapshot.upsert({
       where: {
         companyId_productId_period: {
           companyId,
@@ -1663,5 +1677,128 @@ export class CostingService {
       top10ProfitableProducts: top10Profitable,
       top10LossProducts: top10Loss,
     };
+  }
+
+  async triggerMaterialCostCascade(
+    materialId: bigint,
+    companyId: bigint,
+    tenantId: bigint,
+    tx?: Prisma.TransactionClient,
+  ): Promise<void> {
+    const client = tx || this.prisma;
+    
+    // 1. Find all active recipes that contain this material
+    const activeRecipes = await client.bomRecipe.findMany({
+      where: {
+        companyId,
+        isActive: true,
+        bomLines: {
+          some: {
+            materialId,
+          },
+        },
+      },
+    });
+
+    for (const recipe of activeRecipes) {
+      // 2. Recalculate standard cost
+      const standardCost = await this.calculateStandardCost(
+        recipe.productId,
+        companyId,
+        tenantId,
+        recipe.id,
+        undefined,
+        client,
+      );
+
+      // 3. Update main Product standardCost registry
+      await client.product.update({
+        where: { id: recipe.productId },
+        data: { standardCost: standardCost.totalCost },
+      });
+
+      // 4. Update/Upsert standard cost snapshot for current period (or active periods)
+      // Let's find all periods referenced by active budget/forecast lines for this product
+      const budgetLines = await client.budgetLine.findMany({
+        where: {
+          productId: recipe.productId,
+          account: { type: 'cogs' },
+          budgetCycle: {
+            companyId,
+            status: { not: 'approved' },
+          },
+        },
+        include: { budgetCycle: true },
+      });
+
+      const forecastLines = await client.forecastLine.findMany({
+        where: {
+          productId: recipe.productId,
+          account: { type: 'cogs' },
+          forecastCycle: {
+            companyId,
+            status: { not: 'approved' },
+          },
+        },
+        include: { forecastCycle: true },
+      });
+
+      const periodsToSnapshot = new Set<string>();
+      
+      // Default to current year-month
+      const now = new Date();
+      const currentPeriod = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      periodsToSnapshot.add(currentPeriod);
+
+      for (const line of budgetLines) {
+        periodsToSnapshot.add(
+          `${line.budgetCycle.fiscalYear}-${String(line.periodMonth).padStart(2, '0')}`
+        );
+      }
+
+      for (const line of forecastLines) {
+        periodsToSnapshot.add(
+          `${line.forecastCycle.fiscalYear}-${String(line.periodMonth).padStart(2, '0')}`
+        );
+      }
+
+      for (const period of periodsToSnapshot) {
+        await this.recalculateAndSnapshot(
+          recipe.productId,
+          companyId,
+          tenantId,
+          period,
+          client,
+        );
+      }
+
+      // 5. Update Budget Lines
+      for (const line of budgetLines) {
+        const qty = new Decimal(line.quantity?.toString() || '0');
+        const unitPrice = standardCost.totalCost;
+        const amount = qty.times(unitPrice).toNumber();
+        await client.budgetLine.update({
+          where: { id: line.id },
+          data: {
+            unitPrice,
+            amount,
+          },
+        });
+      }
+
+      // 6. Update Forecast Lines
+      for (const line of forecastLines) {
+        const qty = new Decimal(line.quantity?.toString() || '0');
+        const unitPrice = standardCost.totalCost;
+        const amount = qty.times(unitPrice).toNumber();
+        await client.forecastLine.update({
+          where: { id: line.id },
+          data: {
+            unitPrice,
+            amount,
+          },
+        });
+      }
+    }
   }
 }

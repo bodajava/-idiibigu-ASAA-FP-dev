@@ -148,4 +148,20 @@ export const queryKeys = {
     all: ['audit-logs'] as const,
     list: (companyId: string, params?: Record<string, string>) => ['audit-logs', 'list', companyId, params] as const,
   },
+  customerSectors: {
+    all: ['customer-sectors'] as const,
+    list: (companyId: string, params?: Record<string, string>) => ['customer-sectors', 'list', companyId, params] as const,
+  },
+  customerPriceLists: {
+    all: ['customer-price-lists'] as const,
+    list: (companyId: string, params?: Record<string, string>) => ['customer-price-lists', 'list', companyId, params] as const,
+  },
+  customerMonthlyDiscounts: {
+    all: ['customer-monthly-discounts'] as const,
+    list: (companyId: string, params?: Record<string, string>) => ['customer-monthly-discounts', 'list', companyId, params] as const,
+  },
+  sectorMonthlyDiscounts: {
+    all: ['sector-monthly-discounts'] as const,
+    list: (companyId: string, params?: Record<string, string>) => ['sector-monthly-discounts', 'list', companyId, params] as const,
+  },
 } as const;

@@ -113,6 +113,10 @@ model Company {
   productCostSnapshots      ProductCostSnapshot[]
   productionCostAllocations ProductionCostAllocation[]
   costDrivers               CostDriver[]
+  customerSectors           CustomerSector[]
+  customerPriceLists        CustomerPriceList[]
+  customerMonthlyDiscounts  CustomerMonthlyDiscount[]
+  sectorMonthlyDiscounts    SectorMonthlyDiscount[]
 
   @@index([tenantId], map: "idx_companies_tenant")
   @@map("companies")
@@ -164,6 +168,7 @@ model User {
   managedSites           Site[]
   alerts                 Alert[]
   createdImportJobs      ImportJob[]
+  customerPriceLists     CustomerPriceList[]
   role                   Role?                   @relation(fields: [roleId], references: [id])
   tenant                 Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -208,10 +213,12 @@ model Unit {
   symbol    String     @db.VarChar(20)
   createdAt DateTime?  @map("created_at") @db.Timestamp(0)
   updatedAt DateTime?  @map("updated_at") @db.Timestamp(0)
+  deletedAt DateTime?  @map("deleted_at") @db.Timestamp(0)
   materials Material[]
   products  Product[]
   company   Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
+  @@unique([companyId, symbol])
   @@index([companyId], map: "units_company_id_fkey")
   @@map("units")
 }
@@ -296,6 +303,7 @@ model Product {
   isActive           Boolean                    @default(true) @map("is_active")
   createdAt          DateTime?                  @map("created_at") @db.Timestamp(0)
   updatedAt          DateTime?                  @map("updated_at") @db.Timestamp(0)
+  deletedAt          DateTime?                  @map("deleted_at") @db.Timestamp(0)
   actualLines        ActualLine[]
   bomRecipes         BomRecipe[]
   budgetLines        BudgetLine[]
@@ -308,6 +316,7 @@ model Product {
   promotions         Promotion[]
   costSnapshots      ProductCostSnapshot[]
   costAllocations    ProductionCostAllocation[]
+  priceListLines     CustomerPriceListLine[]
 
   @@unique([companyId, sku], map: "uq_product_sku")
   @@index([categoryId], map: "products_category_id_fkey")
@@ -321,12 +330,14 @@ model Supplier {
   name      String     @db.VarChar(200)
   phone     String?    @db.VarChar(50)
   email     String?    @db.VarChar(160)
+  isActive  Boolean    @default(true) @map("is_active")
   createdAt DateTime?  @map("created_at") @db.Timestamp(0)
   updatedAt DateTime?  @map("updated_at") @db.Timestamp(0)
+  deletedAt DateTime?  @map("deleted_at") @db.Timestamp(0)
   materials Material[]
   company   Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
-  @@index([companyId], map: "suppliers_company_id_fkey")
+  @@index([companyId], map: "idx_suppliers_company")
   @@map("suppliers")
 }
 
@@ -340,17 +351,22 @@ model Material {
   purchasePrice      Decimal             @default(0.0000) @map("purchase_price") @db.Decimal(14, 4)
   materialType       String?             @default("raw_material") @map("material_type") @db.VarChar(50)
   safetyStockQty     Decimal             @default(0.0000) @map("safety_stock_qty") @db.Decimal(14, 4)
+  materialCategory   String?             @map("material_category") @db.VarChar(100)
+  currencyCode       String              @default("USD") @map("currency_code") @db.VarChar(10)
+  leadTimeDays       Int?                @default(0) @map("lead_time_days") @db.Int
   isActive           Boolean             @default(true) @map("is_active")
+  version            Int                 @default(1)
   createdAt          DateTime?           @map("created_at") @db.Timestamp(0)
   updatedAt          DateTime?           @map("updated_at") @db.Timestamp(0)
+  deletedAt          DateTime?           @map("deleted_at") @db.Timestamp(0)
   actualLines        ActualLine[]
   bomLines           BomLine[]
   budgetLines        BudgetLine[]
   forecastLines      ForecastLine[]
   inventorySnapshots InventorySnapshot[]
   company            Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  supplier           Supplier?           @relation(fields: [supplierId], references: [id])
-  unit               Unit?               @relation(fields: [unitId], references: [id])
+  supplier           Supplier?           @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  unit               Unit?               @relation(fields: [unitId], references: [id], onDelete: SetNull)
   rawMaterialPrices  RawMaterialPrice[]
 
   @@unique([companyId, code], map: "uq_material_code")
@@ -370,18 +386,26 @@ model Customer {
   phone         String?        @db.VarChar(50)
   email         String?        @db.VarChar(160)
   creditLimit   Decimal        @default(0.00) @map("credit_limit") @db.Decimal(16, 2)
-  paymentTerms  Int?           @default(30) @map("payment_terms") @db.TinyInt
-  isActive      Boolean        @default(true) @map("is_active")
-  createdAt     DateTime?      @map("created_at") @db.Timestamp(0)
-  updatedAt     DateTime?      @map("updated_at") @db.Timestamp(0)
-  actualLines   ActualLine[]
-  budgetLines   BudgetLine[]
-  company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  forecastLines ForecastLine[]
-  promotions    Promotion[]
+  customerNumber           String?                   @map("customer_number") @db.VarChar(100)
+  sectorId                 BigInt?                   @map("sector_id") @db.UnsignedBigInt
+  paymentTerms             Int?                      @default(30) @map("payment_terms") @db.TinyInt
+  isActive                 Boolean                   @default(true) @map("is_active")
+  version                  Int                       @default(1)
+  createdAt                DateTime?                 @map("created_at") @db.Timestamp(0)
+  updatedAt                DateTime?                 @map("updated_at") @db.Timestamp(0)
+  deletedAt                DateTime?                 @map("deleted_at") @db.Timestamp(0)
+  actualLines              ActualLine[]
+  budgetLines              BudgetLine[]
+  company                  Company                   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  sector                   CustomerSector?           @relation(fields: [sectorId], references: [id], onDelete: SetNull)
+  forecastLines            ForecastLine[]
+  promotions               Promotion[]
+  priceLists               CustomerPriceList[]
+  customerMonthlyDiscounts CustomerMonthlyDiscount[]
 
   @@unique([companyId, code], map: "uq_customer_code")
   @@index([companyId], map: "idx_customers_company")
+  @@index([sectorId], map: "idx_customers_sector")
   @@map("customers")
 }
 
@@ -445,6 +469,7 @@ model BomRecipe {
   laborCost     Decimal               @default(0.0000) @map("labor_cost") @db.Decimal(14, 4)
   overheadCost  Decimal               @default(0.0000) @map("overhead_cost") @db.Decimal(14, 4)
   isActive      Boolean               @default(true) @map("is_active")
+  lockVersion   Int                   @default(1) @map("lock_version")
   createdAt     DateTime?             @map("created_at") @db.Timestamp(0)
   updatedAt     DateTime?             @map("updated_at") @db.Timestamp(0)
   bomLines      BomLine[]
@@ -1371,4 +1396,126 @@ model CostDriver {
 
   @@index([companyId])
   @@map("cost_drivers")
+}
+
+model CustomerSector {
+  id          BigInt                  @id @default(autoincrement()) @db.UnsignedBigInt
+  companyId   BigInt                  @map("company_id") @db.UnsignedBigInt
+  code        String                  @db.VarChar(80)
+  name        String                  @db.VarChar(200)
+  description String?                 @db.VarChar(500)
+  isActive    Boolean                 @default(true) @map("is_active")
+  version     Int                     @default(1)
+  createdAt   DateTime?               @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt   DateTime?               @updatedAt @map("updated_at") @db.Timestamp(0)
+  deletedAt   DateTime?               @map("deleted_at") @db.Timestamp(0)
+  company     Company                 @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customers   Customer[]
+  discounts   SectorMonthlyDiscount[]
+
+  @@unique([companyId, code], map: "uq_customer_sector_code")
+  @@index([companyId], map: "idx_customer_sectors_company")
+  @@map("customer_sectors")
+}
+
+model SectorMonthlyDiscount {
+  id                  BigInt         @id @default(autoincrement()) @db.UnsignedBigInt
+  companyId           BigInt         @map("company_id") @db.UnsignedBigInt
+  sectorId            BigInt         @map("sector_id") @db.UnsignedBigInt
+  fiscalYear          Int            @map("fiscal_year")
+  periodMonth         Int            @map("period_month")
+  discountPct         Decimal        @default(0.000) @map("discount_pct") @db.Decimal(6, 3)
+  fixedDiscountAmount Decimal        @default(0.0000) @map("fixed_discount_amount") @db.Decimal(14, 4)
+  notes               String?        @db.VarChar(500)
+  version             Int            @default(1)
+  status              String         @default("draft") @db.VarChar(30)
+  createdAt           DateTime?      @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt           DateTime?      @updatedAt @map("updated_at") @db.Timestamp(0)
+  deletedAt           DateTime?      @map("deleted_at") @db.Timestamp(0)
+  company             Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  sector              CustomerSector @relation(fields: [sectorId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([sectorId])
+  @@map("sector_monthly_discounts")
+}
+
+model CustomerMonthlyDiscount {
+  id                  BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  companyId           BigInt    @map("company_id") @db.UnsignedBigInt
+  customerId          BigInt    @map("customer_id") @db.UnsignedBigInt
+  fiscalYear          Int       @map("fiscal_year")
+  periodMonth         Int       @map("period_month")
+  discountPct         Decimal   @default(0.000) @map("discount_pct") @db.Decimal(6, 3)
+  fixedDiscountAmount Decimal   @default(0.0000) @map("fixed_discount_amount") @db.Decimal(14, 4)
+  discountAmount      Decimal?  @map("discount_amount") @db.Decimal(16, 2)
+  notes               String?   @db.VarChar(500)
+  version             Int       @default(1)
+  status              String    @default("draft") @db.VarChar(30)
+  createdAt           DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt           DateTime? @updatedAt @map("updated_at") @db.Timestamp(0)
+  deletedAt           DateTime? @map("deleted_at") @db.Timestamp(0)
+  company             Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer            Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([customerId])
+  @@map("customer_monthly_discounts")
+}
+
+model CustomerPriceList {
+  id           BigInt                  @id @default(autoincrement()) @db.UnsignedBigInt
+  companyId    BigInt                  @map("company_id") @db.UnsignedBigInt
+  name         String                  @db.VarChar(200)
+  customerId   BigInt                  @map("customer_id") @db.UnsignedBigInt
+  fiscalYear   Int                     @map("fiscal_year")
+  currencyCode String                  @default("USD") @map("currency_code") @db.VarChar(10)
+  version      String?                 @default("v1") @db.VarChar(50)
+  status       String                  @default("draft") @db.VarChar(50)
+  notes        String?                 @db.VarChar(1000)
+  createdBy    BigInt?                 @map("created_by") @db.UnsignedBigInt
+  isActive     Boolean                 @default(true) @map("is_active")
+  createdAt    DateTime?               @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt    DateTime?               @updatedAt @map("updated_at") @db.Timestamp(0)
+  deletedAt    DateTime?               @map("deleted_at") @db.Timestamp(0)
+  company      Company                 @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer     Customer                @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  creator      User?                   @relation(fields: [createdBy], references: [id], onDelete: Cascade)
+  lines        CustomerPriceListLine[]
+
+  @@index([companyId])
+  @@index([customerId])
+  @@index([createdBy])
+  @@map("customer_price_lists")
+}
+
+model CustomerPriceListLine {
+  id            BigInt                 @id @default(autoincrement()) @db.UnsignedBigInt
+  priceListId   BigInt                 @map("price_list_id") @db.UnsignedBigInt
+  productId     BigInt                 @map("product_id") @db.UnsignedBigInt
+  createdAt     DateTime?              @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt     DateTime?              @updatedAt @map("updated_at") @db.Timestamp(0)
+  priceList     CustomerPriceList      @relation(fields: [priceListId], references: [id], onDelete: Cascade)
+  product       Product                @relation(fields: [productId], references: [id], onDelete: Cascade)
+  monthlyPrices CustomerMonthlyPrice[]
+
+  @@unique([priceListId, productId], map: "uq_price_list_line_product")
+  @@index([priceListId])
+  @@index([productId])
+  @@map("customer_price_list_lines")
+}
+
+model CustomerMonthlyPrice {
+  id              BigInt                @id @default(autoincrement()) @db.UnsignedBigInt
+  priceListLineId BigInt                @map("price_list_line_id") @db.UnsignedBigInt
+  periodMonth     Int                   @map("period_month")
+  unitPrice       Decimal               @default(0.0000) @map("unit_price") @db.Decimal(14, 4)
+  notes           String?               @db.VarChar(500)
+  createdAt       DateTime?             @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt       DateTime?             @updatedAt @map("updated_at") @db.Timestamp(0)
+  priceListLine   CustomerPriceListLine @relation(fields: [priceListLineId], references: [id], onDelete: Cascade)
+
+  @@unique([priceListLineId, periodMonth], map: "uq_monthly_price_month")
+  @@index([priceListLineId])
+  @@map("customer_monthly_prices")
 }

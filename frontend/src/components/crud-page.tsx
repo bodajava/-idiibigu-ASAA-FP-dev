@@ -58,7 +58,7 @@ export function CrudPage<T extends { id: string }>({
   extraHeaderActions,
   extraRowActions,
 }: CrudPageProps<T>) {
-  const { activeCompanyId } = useAuth();
+  const { activeCompanyId, user } = useAuth();
   const { t } = useI18n();
   const { success: toastSuccess, error: toastError } = useToast();
 
@@ -86,6 +86,7 @@ export function CrudPage<T extends { id: string }>({
   const [formLoading, setFormLoading] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [formConflict, setFormConflict] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
 
   const singular = title.replace(/s$/, '');
@@ -93,12 +94,14 @@ export function CrudPage<T extends { id: string }>({
   function openCreate() {
     setEditItem(null);
     setFormError(null);
+    setFormConflict(false);
     setFormOpen(true);
   }
 
   function openEdit(item: T) {
     setEditItem(item);
     setFormError(null);
+    setFormConflict(false);
     setFormOpen(true);
   }
 
@@ -106,6 +109,26 @@ export function CrudPage<T extends { id: string }>({
     setFormOpen(false);
     setEditItem(null);
     setFormError(null);
+    setFormConflict(false);
+  }
+
+  async function handleReloadLatest() {
+    if (!editItem) return;
+    try {
+      const res = await axios.get(`${endpoint}/${editItem.id}`, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem('accessToken')}`,
+          'x-company-id': activeCompanyId ?? '',
+          'x-tenant-id': user?.tenantId ?? '',
+        },
+      });
+      const latest = res.data as T;
+      setEditItem(latest);
+      setFormError(null);
+      setFormConflict(false);
+    } catch {
+      toastError(t('error.operationFailed'));
+    }
   }
 
   async function handleSubmit(payload: Record<string, unknown>) {
@@ -115,13 +138,19 @@ export function CrudPage<T extends { id: string }>({
       if (editItem) {
         await list.update(editItem.id, payload);
         toastSuccess(t('common.updatedSuccess'));
+        closeForm();
       } else {
         await list.create(payload);
         toastSuccess(t('common.createdSuccess'));
+        closeForm();
       }
-      closeForm();
     } catch (err: unknown) {
-      if (axios.isAxiosError(err)) {
+      if (axios.isAxiosError(err) && err.response?.status === 409) {
+        setFormConflict(true);
+        const msg = t('backend.CONCURRENCY_CONFLICT');
+        setFormError(msg);
+        toastError(msg);
+      } else if (axios.isAxiosError(err)) {
         const msg =
           (err.response?.data as { message?: string } | undefined)?.message ??
           t('error.operationFailed');
@@ -311,7 +340,16 @@ export function CrudPage<T extends { id: string }>({
               role="alert"
               className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400"
             >
-              {formError}
+              <p>{formError}</p>
+              {formConflict && (
+                <button
+                  type="button"
+                  onClick={handleReloadLatest}
+                  className="mt-2 inline-flex items-center gap-1 rounded bg-red-100 px-3 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-200 dark:bg-red-800/40 dark:text-red-300 dark:hover:bg-red-800/60"
+                >
+                  {t('common.reloadLatestData')}
+                </button>
+              )}
             </div>
           )}
           {renderForm({

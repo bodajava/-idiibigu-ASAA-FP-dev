@@ -24,6 +24,7 @@ import { UpdateRawMaterialPricesDto } from './dto/update-raw-material-prices.dto
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { CompanyId } from '../common/decorators/company.decorator';
+import { PaginationDto } from '../common/dto/pagination.dto';
 import { AuthUser } from '../auth/auth.service';
 import { Request as ExpressRequest } from 'express';
 
@@ -67,28 +68,19 @@ export class RawMaterialPricesController {
   @Get()
   @ApiOperation({ summary: 'List all raw material prices under the company' })
   @ApiResponse({ status: 200, description: 'List of raw material prices.' })
-  @ApiQuery({ name: 'page', required: false, type: Number })
-  @ApiQuery({ name: 'limit', required: false, type: Number })
-  @ApiQuery({ name: 'search', required: false, type: String })
   @ApiQuery({ name: 'dateFrom', required: false, type: String })
   @ApiQuery({ name: 'dateTo', required: false, type: String })
   findAll(
     @CompanyId() companyId: bigint,
     @Request() req: RequestWithUser,
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
-    @Query('search') search?: string,
+    @Query() paginationDto: PaginationDto,
     @Query('dateFrom') dateFrom?: string,
     @Query('dateTo') dateTo?: string,
   ) {
     return this.rawMaterialPricesService.findAll(
       companyId,
       req.user.tenantId,
-      {
-        page: page ? parseInt(page) : 1,
-        limit: limit ? parseInt(limit) : 10,
-        search,
-      },
+      paginationDto,
       dateFrom,
       dateTo,
     );

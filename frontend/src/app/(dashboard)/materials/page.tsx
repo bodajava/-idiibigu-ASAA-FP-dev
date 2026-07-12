@@ -31,6 +31,7 @@ function MaterialForm({ item, onClose, onSubmit, isLoading }: FormProps) {
       supplierId: supplierId || undefined,
       unitId: unitId || undefined,
       isActive,
+      ...(item ? { version: item.version } : {}),
     });
   }
 

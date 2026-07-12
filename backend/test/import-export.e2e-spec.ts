@@ -649,7 +649,7 @@ describe('Import/Export Pipeline — All 24 Modules (e2e)', () => {
 
       // Get current purchasePrice
       const before = await request(app.getHttpServer())
-        .get('/api/materials')
+        .get('/api/materials?limit=100')
         .set(h());
       expect(before.status).toBe(200);
       const materials: any[] = before.body.data ?? before.body;
@@ -684,7 +684,7 @@ describe('Import/Export Pipeline — All 24 Modules (e2e)', () => {
 
       // Verify purchasePrice was updated on the material
       const after = await request(app.getHttpServer())
-        .get('/api/materials')
+        .get('/api/materials?limit=100')
         .set(h());
       expect(after.status).toBe(200);
       const materialsAfter: any[] = after.body.data ?? after.body;

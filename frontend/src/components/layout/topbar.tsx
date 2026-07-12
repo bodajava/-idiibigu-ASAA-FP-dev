@@ -45,8 +45,8 @@ export function Topbar({ onMenuClick, className }: TopbarProps) {
             res.data.forEach((n) => {
               if (n.status !== 'read' && !shownNotifIdsRef.current.has(n.id)) {
                 shownNotifIdsRef.current.add(n.id);
-                const title = translateNotificationTitle(n, locale);
-                const body = translateNotificationBody(n, locale);
+                const title = translateNotificationTitle(n.title);
+                const body = translateNotificationBody(n.body ?? '');
                 // Interactive OS notification: branded icon, RTL-aware text,
                 // deduplicated by tag; clicking focuses the app on the
                 // notifications page.

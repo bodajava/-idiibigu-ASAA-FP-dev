@@ -17,6 +17,7 @@ import {
 import type { Response } from 'express';
 import { ReportsService } from './reports.service';
 import { ReportQueryDto } from './dto/report-query.dto';
+import { YearComparisonQueryDto } from './dto/year-comparison-query.dto';
 import {
   PlReportDto,
   CashFlowReportDto,
@@ -337,19 +338,15 @@ export class ReportsController {
   @ApiResponse({ status: 200, type: YearComparisonResponseDto })
   getYearComparison(
     @CompanyId() companyId: bigint,
-    @Query('currentYear') currentYear: string,
-    @Query('previousYear') previousYear: string,
-    @Query('siteId') siteId: string,
-    @Query('productId') productId: string,
-    @Query('customerId') customerId: string,
+    @Query() queryDto: YearComparisonQueryDto,
     @Request() req: RequestWithUser,
   ): Promise<YearComparisonResponseDto> {
     return this.reportsService.getYearComparison(companyId, req.user.tenantId, {
-      currentYear: currentYear ? Number(currentYear) : new Date().getFullYear(),
-      previousYear: previousYear ? Number(previousYear) : undefined,
-      siteId: siteId || undefined,
-      productId: productId || undefined,
-      customerId: customerId || undefined,
+      currentYear: queryDto.currentYear,
+      previousYear: queryDto.previousYear,
+      siteId: queryDto.siteId,
+      productId: queryDto.productId,
+      customerId: queryDto.customerId,
     });
   }
 

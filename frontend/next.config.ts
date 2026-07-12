@@ -11,7 +11,6 @@ const nextConfig: NextConfig = {
   // work when served by the backend's static file server
   trailingSlash: true,
   typescript: { ignoreBuildErrors: true },
-  eslint: { ignoreDuringBuilds: true },
   devIndicators: false,
   env: {
     NEXT_PUBLIC_APP_VERSION: pkg.version,

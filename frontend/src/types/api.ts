@@ -192,6 +192,7 @@ export interface Customer {
   contactPhone?: string;
   companyId: string;
   tenantId: string;
+  version: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -203,7 +204,7 @@ export interface CreateCustomerPayload {
   contactPhone?: string;
 }
 
-export type UpdateCustomerPayload = Partial<CreateCustomerPayload>;
+export type UpdateCustomerPayload = Partial<CreateCustomerPayload> & { version: number };
 
 // ---------------------------------------------------------------------------
 // Products
@@ -258,6 +259,7 @@ export interface Material {
   unitId?: string;
   companyId: string;
   tenantId: string;
+  version: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -289,6 +291,7 @@ export interface BomRecipe {
   id: string;
   productId: string;
   version: string;
+  lockVersion: number;
   outputQty: number;
   wastagePct: number;
   laborCost: number;
@@ -320,7 +323,7 @@ export interface CreateBomRecipePayload {
   bomLines?: CreateBomLinePayload[];
 }
 
-export type UpdateBomRecipePayload = Partial<CreateBomRecipePayload>;
+export type UpdateBomRecipePayload = Partial<CreateBomRecipePayload> & { lockVersion: number };
 
 // ---------------------------------------------------------------------------
 // AI Scenario Planner
@@ -1207,6 +1210,148 @@ export interface User {
 
 // ---------------------------------------------------------------------------
 // Alerts (Enterprise Alert Center)
+// ---------------------------------------------------------------------------
+// Customer Sectors
+// ---------------------------------------------------------------------------
+export interface CustomerSector {
+  id: string;
+  code: string;
+  name: string;
+  description?: string;
+  isActive: boolean;
+  companyId: string;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateCustomerSectorPayload {
+  code: string;
+  name: string;
+  description?: string;
+  isActive?: boolean;
+}
+
+export type UpdateCustomerSectorPayload = Partial<CreateCustomerSectorPayload> & { version: number };
+
+// ---------------------------------------------------------------------------
+// Customer Price Lists
+// ---------------------------------------------------------------------------
+export interface CustomerMonthlyPrice {
+  id: string;
+  periodMonth: number;
+  unitPrice: number;
+  notes?: string;
+}
+
+export interface CustomerPriceListLine {
+  id: string;
+  productId: string;
+  product?: { id: string; name: string; sku: string };
+  monthlyPrices: CustomerMonthlyPrice[];
+}
+
+export interface CustomerPriceList {
+  id: string;
+  name: string;
+  customerId: string;
+  customer?: { id: string; name: string; code: string };
+  fiscalYear: number;
+  currencyCode: string;
+  version: string;
+  status: string;
+  notes?: string;
+  isActive: boolean;
+  lines: CustomerPriceListLine[];
+  companyId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MonthlyPriceDto {
+  periodMonth: number;
+  unitPrice: number;
+  notes?: string;
+}
+
+export interface PriceListLineDto {
+  productId: string;
+  monthlyPrices: MonthlyPriceDto[];
+}
+
+export interface CreateCustomerPriceListPayload {
+  name: string;
+  customerId: string;
+  fiscalYear: number;
+  currencyCode?: string;
+  notes?: string;
+  lines?: PriceListLineDto[];
+}
+
+export type UpdateCustomerPriceListPayload = Partial<CreateCustomerPriceListPayload> & { version: string };
+
+// ---------------------------------------------------------------------------
+// Customer Monthly Discounts
+// ---------------------------------------------------------------------------
+export interface CustomerMonthlyDiscount {
+  id: string;
+  customerId: string;
+  customer?: { id: string; name: string; code: string };
+  fiscalYear: number;
+  periodMonth: number;
+  discountPct: number;
+  fixedDiscountAmount: number;
+  notes?: string;
+  version: number;
+  status: string;
+  companyId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateCustomerMonthlyDiscountPayload {
+  customerId: string;
+  fiscalYear: number;
+  periodMonth: number;
+  discountPct?: number;
+  fixedDiscountAmount?: number;
+  notes?: string;
+  status?: string;
+}
+
+export type UpdateCustomerMonthlyDiscountPayload = Partial<CreateCustomerMonthlyDiscountPayload> & { version: number };
+
+// ---------------------------------------------------------------------------
+// Sector Monthly Discounts
+// ---------------------------------------------------------------------------
+export interface SectorMonthlyDiscount {
+  id: string;
+  sectorId: string;
+  sector?: { id: string; name: string; code: string };
+  fiscalYear: number;
+  periodMonth: number;
+  discountPct: number;
+  fixedDiscountAmount: number;
+  notes?: string;
+  version: number;
+  status: string;
+  companyId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateSectorMonthlyDiscountPayload {
+  sectorId: string;
+  fiscalYear: number;
+  periodMonth: number;
+  discountPct?: number;
+  fixedDiscountAmount?: number;
+  notes?: string;
+  status?: string;
+}
+
+export type UpdateSectorMonthlyDiscountPayload = Partial<CreateSectorMonthlyDiscountPayload> & { version: number };
+
 // ---------------------------------------------------------------------------
 export interface Alert {
   id: string;
