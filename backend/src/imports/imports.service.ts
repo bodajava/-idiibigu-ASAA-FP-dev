@@ -6,6 +6,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
+import { FiscalLockService } from '../common/services/fiscal-lock.service';
 import { Prisma } from '@prisma/client';
 import * as XLSX from 'xlsx';
 import { parse as csvParse } from 'csv-parse/sync';
@@ -93,7 +94,10 @@ const UNSUPPORTED_EXTENSIONS = /\.(numbers)$/i;
 export class ImportsService {
   private readonly logger = new Logger(ImportsService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly fiscalLockService: FiscalLockService,
+  ) {}
 
   /* ─── Resolve module key with backward compat ──────────────────────── */
 
@@ -276,6 +280,7 @@ export class ImportsService {
     fileName: string,
     companyId: bigint,
     tenantId: bigint,
+    userRole: string = '',
   ): Promise<PreviewResponse> {
     const lowerName = fileName.toLowerCase();
     if (UNSUPPORTED_EXTENSIONS.test(lowerName)) {
@@ -341,9 +346,41 @@ export class ImportsService {
       );
     }
 
+    // Collect fiscal year-month pairs from parsed rows
+    const fySet = new Set<number>();
+    const fyMonthPairs = new Set<string>();
+    for (const row of rawRows) {
+      const fy = Number(row.fiscalYear || row.fiscalyear);
+      if (!isNaN(fy) && fy > 0) fySet.add(fy);
+      const pm = Number(row.periodMonth || row.periodmonth || row.period_month);
+      if (!isNaN(fy) && fy > 0 && !isNaN(pm) && pm >= 1 && pm <= 12) {
+        fyMonthPairs.add(`${fy}-${pm}`);
+      }
+    }
+
+    // Query locks for detected fiscal years
+    const lockedPairs = new Set<string>();
+    if (fySet.size > 0) {
+      const locks = await this.prisma.fiscalPeriodLock.findMany({
+        where: { companyId, fiscalYear: { in: Array.from(fySet) }, isLocked: true },
+        select: { fiscalYear: true, periodMonth: true },
+      });
+      for (const l of locks) {
+        if (l.periodMonth != null) {
+          lockedPairs.add(`${l.fiscalYear}-${l.periodMonth}`);
+        } else {
+          lockedPairs.add(`${l.fiscalYear}-*`);
+        }
+      }
+    }
+
     const results: RowPreviewResult[] = [];
     const allWarnings: string[] = [];
     const allErrors: string[] = [];
+
+    if (lockedPairs.size > 0) {
+      allWarnings.push(`Fiscal period lock detected — some rows belong to locked periods and will be rejected.`);
+    }
 
     const mod = this.resolve(module) ?? module;
     for (let i = 0; i < rawRows.length; i++) {
@@ -360,6 +397,17 @@ export class ImportsService {
       );
 
       await this.validateRow(mod, resolved, companyId, tenantId, errors);
+
+      // Check if row belongs to a locked fiscal period
+      const rowFy = Number(resolved.fiscalYear || resolved.fiscalyear);
+      const rowPm = Number(resolved.periodMonth || resolved.periodmonth || resolved.period_month);
+      if (!isNaN(rowFy) && rowFy > 0) {
+        const fullYearLock = lockedPairs.has(`${rowFy}-*`);
+        const specificLock = !isNaN(rowPm) && rowPm >= 1 && rowPm <= 12 && lockedPairs.has(`${rowFy}-${rowPm}`);
+        if (fullYearLock || specificLock) {
+          errors.push(`Row belongs to a locked fiscal period (FY${rowFy}${!isNaN(rowPm) && rowPm >= 1 && rowPm <= 12 ? `/M${rowPm}` : ''}). This period is locked and cannot be modified.`);
+        }
+      }
 
       if (errors.length > 0) {
         allErrors.push(...errors.map((e) => `Row ${i + 1}: ${e}`));
@@ -590,6 +638,7 @@ export class ImportsService {
     companyId: bigint,
     tenantId: bigint,
     userId: bigint,
+    userRole: string = '',
   ): Promise<ImportCommitResult> {
     const mod = this.resolve(module) ?? module;
 
@@ -632,6 +681,20 @@ export class ImportsService {
         beforeCount: 0,
         afterCount: 0,
       };
+    }
+
+    // Check fiscal period lock for the fiscal years present in import rows
+    const fiscalYearsInRows = new Set<number>();
+    for (const row of validRows) {
+      const fy = Number(row.fiscalYear || row.fiscalyear);
+      if (!isNaN(fy) && fy > 0) {
+        fiscalYearsInRows.add(fy);
+      }
+    }
+    for (const fiscalYear of fiscalYearsInRows) {
+      await this.fiscalLockService.ensurePeriodOpen({
+        companyId, fiscalYear, userRole, action: 'IMPORT',
+      });
     }
 
     const isUpdateOnly = def.updateOnly;
@@ -1020,6 +1083,69 @@ export class ImportsService {
         return 'insert';
       }
 
+      case 'customer-price-lists': {
+        const customerId = row.customerId || row.customerCodeId;
+        if (!customerId) return 'skip';
+
+        const productId = row.productId || row.productSkuId;
+        if (!productId) return 'skip';
+
+        const priceListName = String(row.name || row.priceListName || '').trim();
+        const fiscalYear = Number(row.fiscalYear || row.fiscalyear);
+        if (!priceListName || !fiscalYear) return 'skip';
+
+        // Find or create CustomerPriceList header
+        let priceList = await (tx as any).customerPriceList.findFirst({
+          where: { companyId, customerId, fiscalYear, name: priceListName },
+        });
+        if (!priceList) {
+          priceList = await (tx as any).customerPriceList.create({
+            data: {
+              companyId,
+              customerId,
+              name: priceListName,
+              fiscalYear,
+              currencyCode: String(row.currencyCode || row.currencycode || 'USD').trim(),
+              status: 'draft',
+              isActive: true,
+              createdBy: userId || undefined,
+            },
+          });
+        }
+
+        // Find or create CustomerPriceListLine
+        let line = await (tx as any).customerPriceListLine.findFirst({
+          where: { priceListId: priceList.id, productId },
+        });
+        if (!line) {
+          line = await (tx as any).customerPriceListLine.create({
+            data: { priceListId: priceList.id, productId },
+          });
+        }
+
+        // Upsert monthly prices for months 1-12
+        for (let m = 1; m <= 12; m++) {
+          const field = `month${m}`;
+          const raw = row[field] ?? row[`month${m}price`];
+          const price = raw !== undefined && raw !== null && raw !== '' ? Number(raw) : undefined;
+
+          if (price !== undefined) {
+            await (tx as any).customerMonthlyPrice.upsert({
+              where: {
+                uq_monthly_price_month: { priceListLineId: line.id, periodMonth: m },
+              },
+              update: { unitPrice: price },
+              create: {
+                priceListLineId: line.id,
+                periodMonth: m,
+                unitPrice: price,
+              },
+            });
+          }
+        }
+        return 'insert';
+      }
+
       default:
         return 'skip';
     }
@@ -1177,6 +1303,126 @@ export class ImportsService {
           } catch {
             return 'skip';
           }
+        }
+      }
+
+      case 'customer-sectors': {
+        const code = String(row.code || row.sectorCode || '').trim();
+        if (!code) return 'skip';
+        const name = String(row.name || row.sectorName || '').trim();
+        if (!name) return 'skip';
+
+        const existing = await (tx as any).customerSector.findFirst({
+          where: { companyId, code },
+        });
+
+        const data: Record<string, unknown> = {
+          code,
+          name,
+          companyId,
+        };
+        if (row.description !== undefined && row.description !== '') {
+          data.description = String(row.description).trim();
+        }
+        if (row.isActive !== undefined && row.isActive !== '') {
+          data.isActive = Boolean(row.isActive);
+        } else if (!existing) {
+          data.isActive = true;
+        }
+
+        try {
+          if (existing) {
+            await (tx as any).customerSector.update({
+              where: { id: existing.id },
+              data,
+            });
+            return 'update';
+          } else {
+            await (tx as any).customerSector.create({ data });
+            return 'insert';
+          }
+        } catch {
+          return 'skip';
+        }
+      }
+
+      case 'customer-monthly-discounts': {
+        const cmCustomerId = row.customerId || row.customerCodeId;
+        if (!cmCustomerId) return 'skip';
+        const cmFiscalYear = Number(row.fiscalYear || row.fiscalyear);
+        const cmPeriodMonth = this.parseMonthValue(row.periodMonth ?? row.periodmonth);
+        if (!cmFiscalYear || !cmPeriodMonth) return 'skip';
+
+        const existingCmd = await (tx as any).customerMonthlyDiscount.findFirst({
+          where: { companyId, customerId: cmCustomerId, fiscalYear: cmFiscalYear, periodMonth: cmPeriodMonth },
+        });
+
+        const dataCmd: Record<string, unknown> = {
+          companyId,
+          customerId: cmCustomerId,
+          fiscalYear: cmFiscalYear,
+          periodMonth: cmPeriodMonth,
+        };
+        const discountPct = row.discountPct !== undefined && row.discountPct !== '' ? Number(row.discountPct) : undefined;
+        const fixedAmount = row.fixedDiscountAmount !== undefined && row.fixedDiscountAmount !== '' ? Number(row.fixedDiscountAmount) : undefined;
+        if (discountPct !== undefined) dataCmd.discountPct = discountPct;
+        if (fixedAmount !== undefined) dataCmd.fixedDiscountAmount = fixedAmount;
+        if (row.notes !== undefined && row.notes !== '') dataCmd.notes = String(row.notes).trim();
+        if (!existingCmd) dataCmd.status = 'draft';
+
+        try {
+          if (existingCmd) {
+            await (tx as any).customerMonthlyDiscount.update({
+              where: { id: existingCmd.id },
+              data: dataCmd,
+            });
+            return 'update';
+          } else {
+            await (tx as any).customerMonthlyDiscount.create({ data: dataCmd });
+            return 'insert';
+          }
+        } catch {
+          return 'skip';
+        }
+      }
+
+      case 'sector-monthly-discounts': {
+        const smSectorId = row.sectorId || row.sectorCodeId;
+        if (!smSectorId) return 'skip';
+        const smFiscalYear = Number(row.fiscalYear || row.fiscalyear);
+        const smPeriodMonth = this.parseMonthValue(row.periodMonth ?? row.periodmonth);
+        if (!smFiscalYear || !smPeriodMonth) return 'skip';
+
+        const existingSmd = await (tx as any).sectorMonthlyDiscount.findFirst({
+          where: { companyId, sectorId: smSectorId, fiscalYear: smFiscalYear, periodMonth: smPeriodMonth },
+        });
+
+        const dataSmd: Record<string, unknown> = {
+          companyId,
+          sectorId: smSectorId,
+          fiscalYear: smFiscalYear,
+          periodMonth: smPeriodMonth,
+        };
+        const smDiscountPct = row.discountPct !== undefined && row.discountPct !== '' ? Number(row.discountPct) : undefined;
+        const smFixedAmount = row.fixedDiscountAmount !== undefined && row.fixedDiscountAmount !== '' ? Number(row.fixedDiscountAmount) : undefined;
+        if (smDiscountPct !== undefined) dataSmd.discountPct = smDiscountPct;
+        if (smFixedAmount !== undefined) dataSmd.fixedDiscountAmount = smFixedAmount;
+        if (row.notes !== undefined && row.notes !== '') dataSmd.notes = String(row.notes).trim();
+        if (!existingSmd) dataSmd.status = 'draft';
+
+        try {
+          if (existingSmd) {
+            await (tx as any).sectorMonthlyDiscount.update({
+              where: { id: existingSmd.id },
+              data: dataSmd,
+            });
+            return 'update';
+          } else {
+            await (tx as any).sectorMonthlyDiscount.create({ data: dataSmd });
+            return 'insert';
+          }
+        } catch {
+          return 'skip';
         }
       }
 

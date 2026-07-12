@@ -69,6 +69,7 @@ export class ForecastsController {
       companyId,
       req.user.tenantId,
       req.user.id,
+      req.user.role?.name ?? '',
     );
   }
 
@@ -150,6 +151,7 @@ export class ForecastsController {
       companyId,
       req.user.tenantId,
       req.user.id,
+      req.user.role?.name ?? '',
     );
   }
 
@@ -174,6 +176,7 @@ export class ForecastsController {
       companyId,
       req.user.tenantId,
       req.user.id,
+      req.user.role?.name ?? '',
     );
   }
 
@@ -201,6 +204,7 @@ export class ForecastsController {
       companyId,
       req.user.tenantId,
       req.user.id,
+      req.user.role?.name ?? '',
     );
   }
 
@@ -222,6 +226,8 @@ export class ForecastsController {
       BigInt(id),
       companyId,
       req.user.tenantId,
+      req.user.id,
+      req.user.role?.name ?? '',
     );
   }
 

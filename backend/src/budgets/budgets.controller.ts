@@ -65,6 +65,7 @@ export class BudgetsController {
       companyId,
       req.user.tenantId,
       req.user.id,
+      req.user.role?.name ?? '',
     );
   }
 
@@ -144,6 +145,8 @@ export class BudgetsController {
       companyId,
       req.user.tenantId,
       req.user.id,
+      req.user.role?.name ?? '',
+      (req as any).body?.overrideReason,
     );
   }
 
@@ -168,6 +171,7 @@ export class BudgetsController {
       companyId,
       req.user.tenantId,
       req.user.id,
+      req.user.role?.name ?? '',
     );
   }
 
@@ -209,6 +213,7 @@ export class BudgetsController {
       companyId,
       req.user.tenantId,
       req.user.id,
+      req.user.role?.name ?? '',
     );
   }
 }

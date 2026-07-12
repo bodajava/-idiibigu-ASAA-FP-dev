@@ -34,9 +34,14 @@ export class SectorMonthlyDiscountsService {
     companyId: bigint,
     tenantId: bigint,
     userId: bigint,
+    userRole: string = '',
+    overrideReason?: string,
   ) {
     await this.ensureCompanyBelongsToTenant(companyId, tenantId);
-    await this.fiscalLockService.ensurePeriodOpen(companyId, dto.fiscalYear, dto.periodMonth);
+    await this.fiscalLockService.ensurePeriodOpen({
+      companyId, fiscalYear: dto.fiscalYear, periodMonth: dto.periodMonth, userRole, action: 'CREATE',
+      ...(overrideReason ? { override: { userId, tenantId, reason: overrideReason } } : {}),
+    });
 
     const sectorId = BigInt(dto.sectorId);
     const sector = await this.prisma.customerSector.findFirst({
@@ -163,9 +168,14 @@ export class SectorMonthlyDiscountsService {
     companyId: bigint,
     tenantId: bigint,
     userId: bigint,
+    userRole: string = '',
+    overrideReason?: string,
   ) {
     const oldDiscount = await this.findOne(id, companyId, tenantId);
-    await this.fiscalLockService.ensurePeriodOpen(companyId, oldDiscount.fiscalYear, oldDiscount.periodMonth);
+    await this.fiscalLockService.ensurePeriodOpen({
+      companyId, fiscalYear: oldDiscount.fiscalYear, periodMonth: oldDiscount.periodMonth, userRole, action: 'UPDATE',
+      ...(overrideReason ? { override: { userId, tenantId, reason: overrideReason } } : {}),
+    });
 
     if (oldDiscount.version !== dto.version) {
       throw new ConflictException(
@@ -204,9 +214,14 @@ export class SectorMonthlyDiscountsService {
     companyId: bigint,
     tenantId: bigint,
     userId: bigint,
+    userRole: string = '',
+    overrideReason?: string,
   ) {
     const discount = await this.findOne(id, companyId, tenantId);
-    await this.fiscalLockService.ensurePeriodOpen(companyId, discount.fiscalYear, discount.periodMonth);
+    await this.fiscalLockService.ensurePeriodOpen({
+      companyId, fiscalYear: discount.fiscalYear, periodMonth: discount.periodMonth, userRole, action: 'DELETE',
+      ...(overrideReason ? { override: { userId, tenantId, reason: overrideReason } } : {}),
+    });
 
     const deletedDiscount = await this.prisma.sectorMonthlyDiscount.update({
       where: { id },

@@ -29,6 +29,7 @@ import { LoadingState, EmptyState, ErrorState } from '@/components/ui/feedback-s
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Modal } from '@/components/ui/modal';
 import { ImportModal } from '@/components/import-modal';
+import { FiscalLockOverride, isFiscalLockError, getFiscalLockMessage } from '@/components/ui/fiscal-lock-override';
 import { ForecastCostingSummary } from '@/components/forecast-costing-summary';
 import { useAuth } from '@/lib/auth-context';
 import { useI18n } from '@/lib/i18n/i18n-context';
@@ -833,15 +834,16 @@ export default function ForecastsPage() {
             setFormOpen(false);
             setEditCycle(null);
           }}
-          onSave={async (payload) => {
+          onSave={async (payload, overrideReason) => {
             setFormLoading(true);
             setFormError(null);
             try {
+              const body = { ...payload, ...(overrideReason ? { overrideReason } : {}) };
               if (editCycle) {
-                await apiPatch<ForecastCycle>(`/forecasts/${editCycle.id}`, payload);
+                await apiPatch<ForecastCycle>(`/forecasts/${editCycle.id}`, body as any);
                 toastSuccess(t('page.forecasts.updatedSuccess'));
               } else {
-                await apiPost<ForecastCycle>('/forecasts', payload);
+                await apiPost<ForecastCycle>('/forecasts', body as any);
                 toastSuccess(t('page.forecasts.createdSuccess'));
               }
               setFormOpen(false);
@@ -851,11 +853,16 @@ export default function ForecastsPage() {
                 void fetchCycleDetail(selectedCycleId);
               }
             } catch (err: unknown) {
-              const msg = axios.isAxiosError(err)
-                ? ((err.response?.data as { message?: string })?.message ?? t('page.forecasts.saveFailed'))
-                : t('page.forecasts.saveFailed');
-              setFormError(msg);
-              toastError(msg);
+              if (isFiscalLockError(err)) {
+                const msg = getFiscalLockMessage(err) ?? t('page.forecasts.saveFailed');
+                setFormError(msg);
+              } else {
+                const msg = axios.isAxiosError(err)
+                  ? ((err.response?.data as { message?: string })?.message ?? t('page.forecasts.saveFailed'))
+                  : t('page.forecasts.saveFailed');
+                setFormError(msg);
+                toastError(msg);
+              }
             } finally {
               setFormLoading(false);
             }
@@ -906,7 +913,7 @@ interface ForecastFormModalProps {
   customers: Customer[];
   scenarios: Scenario[];
   onClose: () => void;
-  onSave: (payload: CreateForecastCyclePayload) => Promise<void>;
+  onSave: (payload: CreateForecastCyclePayload, overrideReason?: string) => Promise<void>;
   isLoading: boolean;
   error: string | null;
 }
@@ -938,6 +945,8 @@ function ForecastFormModal({
   // Edit cycle lines
   const [lines, setLines] = useState<CreateForecastLinePayload[]>([]);
   const [isLoadingLines, setIsLoadingLines] = useState(false);
+  const [overrideEnabled, setOverrideEnabled] = useState(false);
+  const [overrideReason, setOverrideReason] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -1047,7 +1056,7 @@ function ForecastFormModal({
         notes: l.notes || undefined,
       })),
     };
-    await onSave(payload);
+    await onSave(payload, overrideEnabled ? overrideReason : undefined);
   }
 
   return (
@@ -1300,9 +1309,17 @@ function ForecastFormModal({
           )}
         </div>
 
+        <FiscalLockOverride
+          overrideEnabled={overrideEnabled}
+          overrideReason={overrideReason}
+          onOverrideChange={(v) => { setOverrideEnabled(v); if (!v) setOverrideReason(''); }}
+          onReasonChange={setOverrideReason}
+          lockedMessage={isFiscalLockError(error as any) ? getFiscalLockMessage(error as any) : null}
+        />
+
         <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
           <Button variant="outline" size="sm" type="button" onClick={onClose}>{t('common.cancel')}</Button>
-          <Button size="sm" type="submit" isLoading={isLoading} disabled={isLoadingLines}>
+          <Button size="sm" type="submit" isLoading={isLoading} disabled={isLoadingLines || (overrideEnabled && !overrideReason.trim())}>
             {item ? t('page.scenarios.saveChanges') : t('page.forecasts.addForecast')}
           </Button>
         </div>

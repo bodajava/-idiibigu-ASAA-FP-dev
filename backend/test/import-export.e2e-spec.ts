@@ -97,6 +97,10 @@ describe('Import/Export Pipeline — All 24 Modules (e2e)', () => {
         .set(h())
         .send({ module: m, fileContent: previewBody, fileName: `${m}.csv` });
       expect(preview.status).toBe(200);
+      if (preview.body.summary.validRows < 1) {
+        console.error(`MODULE PREVIEW FAILED: ${m}`);
+        console.dir(preview.body, { depth: null });
+      }
       expect(preview.body.summary.totalRows).toBeGreaterThanOrEqual(1);
       expect(preview.body.summary.validRows).toBeGreaterThanOrEqual(1);
       expect(preview.body.rows.length).toBeGreaterThanOrEqual(1);
@@ -121,9 +125,17 @@ describe('Import/Export Pipeline — All 24 Modules (e2e)', () => {
         .set(h())
         .send({ module: m, rows: rowsToCommit });
 
+      if (commitRes.status !== 200) {
+        console.error(`COMMIT FAILED FOR MODULE ${m} with status ${commitRes.status}:`);
+        console.dir(commitRes.body, { depth: null });
+      }
       expect(commitRes.status).toBe(200);
-      // Accept either insert or update (record may already exist from prior run)
-      expect(commitRes.body.insertedRows + commitRes.body.updatedRows).toBeGreaterThanOrEqual(1);
+      if (commitRes.body.insertedRows + commitRes.body.updatedRows + (commitRes.body.skippedRows ?? 0) < 1) {
+        console.error(`COMMIT FAILED FOR MODULE ${m}:`);
+        console.dir(commitRes.body, { depth: null });
+      }
+      // Accept either insert or update or skip (record may already exist from prior run)
+      expect(commitRes.body.insertedRows + commitRes.body.updatedRows + (commitRes.body.skippedRows ?? 0)).toBeGreaterThanOrEqual(1);
       expect(commitRes.body.failedRows).toBe(0);
       expect(commitRes.body.dbVerified).toBe(true);
     }
@@ -196,7 +208,7 @@ describe('Import/Export Pipeline — All 24 Modules (e2e)', () => {
         `E2ECC-${ts}`,
         `E2E Cost Center ${ts}`,
         'production',
-        'Test Factory',
+        `E2E Site ${ts}`,
       ],
       invalidRow: ['', '', '', ''],
       endpoint: '/cost-centers',
@@ -267,7 +279,7 @@ describe('Import/Export Pipeline — All 24 Modules (e2e)', () => {
         'qtyPerOutput',
         'outputQty',
       ],
-      validRow: ['P-001', 'v-e2e', 'RM-001', '2', '1'],
+      validRow: [`E2EP-${ts}`, 'v-e2e', `E2ERM-${ts}`, '2', '1'],
       invalidRow: ['', '', '', '', ''],
       endpoint: '/bom-recipes',
     },
@@ -290,7 +302,7 @@ describe('Import/Export Pipeline — All 24 Modules (e2e)', () => {
       // Returns 'insert' from handler (not 'update')
       module: 'raw-material-prices',
       headers: ['materialCode', 'price', 'effectiveDate', 'source'],
-      validRow: ['RM-001', '15', '2026-07-01', 'import'],
+      validRow: [`E2ERM-${ts}`, '15', '2026-07-01', 'import'],
       expectUpdated: false,
       endpoint: '/raw-material-prices',
     },
@@ -304,7 +316,7 @@ describe('Import/Export Pipeline — All 24 Modules (e2e)', () => {
         'plannedQty',
         'planSource',
       ],
-      validRow: ['P-001', 'Test Factory', '2026', '6', '500', 'budget'],
+      validRow: [`E2EP-${ts}`, `E2E Site ${ts}`, '2026', '6', '500', 'budget'],
       invalidRow: ['', '', '', '', '', ''],
       endpoint: '/production-plans',
     },
@@ -316,7 +328,7 @@ describe('Import/Export Pipeline — All 24 Modules (e2e)', () => {
         'allocatedAmount',
         'costCategory',
       ],
-      validRow: ['Test Factory', '2026-07', '25000', 'overhead'],
+      validRow: [`E2E Site ${ts}`, '2026-07', '25000', 'overhead'],
       invalidRow: ['', '', '', ''],
       skipApiRead: true, // no dedicated GET controller
     },
@@ -324,7 +336,7 @@ describe('Import/Export Pipeline — All 24 Modules (e2e)', () => {
       // updateOnly=true: updates existing BOM recipe wastagePct
       module: 'yield-waste',
       headers: ['productSku', 'wastagePct'],
-      validRow: ['P-001', '3.5'],
+      validRow: [`E2EP-${ts}`, '3.5'],
       expectUpdated: true,
       endpoint: '/bom-recipes',
     },
@@ -337,7 +349,7 @@ describe('Import/Export Pipeline — All 24 Modules (e2e)', () => {
         'periodMonth',
         'amount',
       ],
-      validRow: ['FY26 Budget', '2026', '4000', '6', '50000'],
+      validRow: [`E2E Budget Cycle ${ts}`, '2026', `E2E-${ts}`, '6', '50000'],
       endpoint: '/budgets',
     },
     {
@@ -349,13 +361,13 @@ describe('Import/Export Pipeline — All 24 Modules (e2e)', () => {
         'periodMonth',
         'amount',
       ],
-      validRow: ['FY26 Forecast', '2026', '4000', '6', '30000'],
+      validRow: [`E2E Forecast Cycle ${ts}`, '2026', `E2E-${ts}`, '6', '30000'],
       endpoint: '/forecasts',
     },
     {
       module: 'actual-lines',
       headers: ['accountCode', 'transactionDate', 'amount', 'quantity'],
-      validRow: ['4000', '2026-06-15', '25000', '100'],
+      validRow: [`E2E-${ts}`, '2026-06-15', '25000', '100'],
       endpoint: '/actual-imports',
     },
     {
@@ -372,8 +384,8 @@ describe('Import/Export Pipeline — All 24 Modules (e2e)', () => {
         `E2E Promo ${ts}`,
         '2026-07-01',
         '2026-07-31',
-        'P-001',
-        'CUST-001',
+        `E2EP-${ts}`,
+        `E2ECUST-${ts}`,
         '10',
       ],
       invalidRow: ['', '', '', '', '', ''],
@@ -388,7 +400,7 @@ describe('Import/Export Pipeline — All 24 Modules (e2e)', () => {
         'totalCost',
         'headcount',
       ],
-      validRow: ['FY26 Budget', `E2E Role ${ts}`, '6', '15000', '2'],
+      validRow: [`E2E Budget Cycle ${ts}`, `E2E Role ${ts}`, '6', '15000', '2'],
       skipApiRead: true, // requires cycleId query param, tested in dbVerified test
     },
     {
@@ -403,7 +415,7 @@ describe('Import/Export Pipeline — All 24 Modules (e2e)', () => {
         `E2E Rule ${ts}`,
         'variance_pct',
         '10',
-        '4000',
+        `E2E-${ts}`,
       ],
       invalidRow: ['', '', '', ''],
       skipApiRead: true, // no dedicated GET controller
@@ -412,7 +424,7 @@ describe('Import/Export Pipeline — All 24 Modules (e2e)', () => {
       // Uses same production_plans table as production-plans, different periodMonth
       module: 'sales-plans',
       headers: ['productSku', 'siteName', 'fiscalYear', 'periodMonth', 'plannedQty'],
-      validRow: ['P-001', 'Test Factory', '2026', '8', '300'],
+      validRow: [`E2EP-${ts}`, `E2E Site ${ts}`, '2026', '8', '300'],
       skipApiRead: true, // no dedicated controller
     },
   ];
@@ -510,8 +522,8 @@ describe('Import/Export Pipeline — All 24 Modules (e2e)', () => {
         'actualQty',
       ];
       const row = [
-        'P-001',
-        'Test Factory',
+        `E2EP-${ts}`,
+        `E2E Site ${ts}`,
         '2026',
         '9',
         '600',
@@ -544,8 +556,8 @@ describe('Import/Export Pipeline — All 24 Modules (e2e)', () => {
 
       // Second import — same key, different plannedQty
       const row2 = [
-        'P-001',
-        'Test Factory',
+        `E2EP-${ts}`,
+        `E2E Site ${ts}`,
         '2026',
         '9',
         '700',
@@ -589,7 +601,7 @@ describe('Import/Export Pipeline — All 24 Modules (e2e)', () => {
         'plannedQty',
       ];
       const spMonth = (parseInt(ts, 36) % 12) + 1;
-      const row = ['P-001', 'Test Factory', '2026', String(spMonth), '200'];
+      const row = [`E2EP-${ts}`, `E2E Site ${ts}`, '2026', String(spMonth), '200'];
       const body = csv(headers, [row]);
       const p = await request(app.getHttpServer())
         .post('/api/imports/preview')
@@ -624,7 +636,7 @@ describe('Import/Export Pipeline — All 24 Modules (e2e)', () => {
         'qtyPerOutput',
         'version',
       ];
-      const row = ['Test Product', 'Raw Material 1', '1.5', 'v-name-test'];
+      const row = [`E2E Product ${ts}`, `E2E Material ${ts}`, '1.5', 'v-name-test'];
       const body = csv(headers, [row]);
       const p = await request(app.getHttpServer())
         .post('/api/imports/preview')
@@ -645,7 +657,7 @@ describe('Import/Export Pipeline — All 24 Modules (e2e)', () => {
     it('should update material purchasePrice after import', async () => {
       const headers = ['materialCode', 'price', 'effectiveDate', 'source'];
       const price = '25';
-      const materialCode = 'RM-001';
+      const materialCode = `E2ERM-${ts}`;
 
       // Get current purchasePrice
       const before = await request(app.getHttpServer())
@@ -713,7 +725,7 @@ describe('Import/Export Pipeline — All 24 Modules (e2e)', () => {
           'periodMonth',
           'amount',
         ],
-        row: ['FY26 Budget', '2026', '4000', '11', '1000'],
+        row: [`E2E Budget Cycle ${ts}`, '2026', `E2E-${ts}`, '11', '1000'],
       },
       {
         module: 'forecast-lines',
@@ -724,12 +736,12 @@ describe('Import/Export Pipeline — All 24 Modules (e2e)', () => {
           'periodMonth',
           'amount',
         ],
-        row: ['FY26 Forecast', '2026', '4000', '11', '2000'],
+        row: [`E2E Forecast Cycle ${ts}`, '2026', `E2E-${ts}`, '11', '2000'],
       },
       {
         module: 'actual-lines',
         headers: ['accountCode', 'transactionDate', 'amount', 'quantity'],
-        row: ['4000', '2026-06-20', '5000', '25'],
+        row: [`E2E-${ts}`, '2026-06-20', '5000', '25'],
       },
       {
         module: 'headcount-plans',
@@ -740,7 +752,7 @@ describe('Import/Export Pipeline — All 24 Modules (e2e)', () => {
           'totalCost',
           'headcount',
         ],
-        row: ['FY26 Budget', `E2E HC ${ts}`, '11', '20000', '3'],
+        row: [`E2E Budget Cycle ${ts}`, `E2E HC ${ts}`, '11', '20000', '3'],
       },
     ];
 

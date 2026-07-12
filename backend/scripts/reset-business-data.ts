@@ -80,9 +80,18 @@ async function main() {
   await prisma.kpiTarget.deleteMany();
 
   // Master data (preserve: Company, Tenant, User, Role, Plan, Subscription)
+  // Clean up pricing and discount configurations first
+  await prisma.customerMonthlyPrice.deleteMany();
+  await prisma.customerPriceListLine.deleteMany();
+  await prisma.customerPriceList.deleteMany();
+  await prisma.customerMonthlyDiscount.deleteMany();
+  await prisma.sectorMonthlyDiscount.deleteMany();
+  await prisma.fiscalPeriodLock.deleteMany();
+
   await prisma.material.deleteMany();
   await prisma.product.deleteMany();
   await prisma.customer.deleteMany();
+  await prisma.customerSector.deleteMany();
   await prisma.supplier.deleteMany();
   await prisma.productCategory.deleteMany();
   await prisma.costCenter.deleteMany();

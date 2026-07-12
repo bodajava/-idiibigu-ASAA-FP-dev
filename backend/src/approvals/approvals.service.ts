@@ -7,6 +7,7 @@ import {
 import { Prisma, ApprovalStatus } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { FiscalLockService } from '../common/services/fiscal-lock.service';
 import { CreateApprovalDto } from './dto/create-approval.dto';
 import {
   UpdateApprovalStatusDto,
@@ -40,6 +41,7 @@ export class ApprovalsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notificationsService: NotificationsService,
+    private readonly fiscalLockService: FiscalLockService,
   ) {}
 
   private async ensureEntityBelongsToCompany(
@@ -183,6 +185,7 @@ export class ApprovalsService {
     companyId: bigint,
     tenantId: bigint,
     userId: bigint,
+    userRole: string = '',
   ): Promise<ApprovalResponseDto> {
     const approval = await this.prisma.approval.findFirst({
       where: { id, tenantId },
@@ -198,6 +201,19 @@ export class ApprovalsService {
       throw new BadRequestException(
         `Cannot ${statusDto.action} an approval that is already ${approval.status}`,
       );
+    }
+
+    // Check fiscal period lock for approve/reject actions
+    if (statusDto.action === ApprovalAction.approve || statusDto.action === ApprovalAction.reject) {
+      const sourceEntity = await this.getSourceEntityFiscalYear(approval.entityType, approval.entityId, companyId);
+      if (sourceEntity) {
+        await this.fiscalLockService.ensurePeriodOpen({
+          companyId,
+          fiscalYear: sourceEntity.fiscalYear,
+          userRole,
+          action: statusDto.action === ApprovalAction.approve ? 'APPROVE' : 'UPDATE',
+        });
+      }
     }
 
     let newStatus: ApprovalStatus;
@@ -292,6 +308,31 @@ export class ApprovalsService {
     }
 
     return mapApprovalToResponse(updated);
+  }
+
+  private async getSourceEntityFiscalYear(
+    entityType: string,
+    entityId: bigint,
+    companyId: bigint,
+  ): Promise<{ fiscalYear: number } | null> {
+    switch (entityType) {
+      case 'BudgetCycle': {
+        const cycle = await this.prisma.budgetCycle.findFirst({
+          where: { id: entityId, companyId },
+          select: { fiscalYear: true },
+        });
+        return cycle ? { fiscalYear: cycle.fiscalYear } : null;
+      }
+      case 'ForecastCycle': {
+        const cycle = await this.prisma.forecastCycle.findFirst({
+          where: { id: entityId, companyId },
+          select: { fiscalYear: true },
+        });
+        return cycle ? { fiscalYear: cycle.fiscalYear } : null;
+      }
+      default:
+        return null;
+    }
   }
 
   private async updateSourceEntityStatus(

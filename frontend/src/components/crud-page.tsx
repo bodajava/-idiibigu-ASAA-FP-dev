@@ -10,6 +10,7 @@ import { LoadingState, EmptyState } from '@/components/ui/feedback-states';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Modal } from '@/components/ui/modal';
 import { ImportModal } from '@/components/import-modal';
+import { FiscalLockOverride, isFiscalLockError, getFiscalLockMessage } from '@/components/ui/fiscal-lock-override';
 import { usePaginatedList } from '@/hooks/use-paginated-list';
 import { useAuth } from '@/lib/auth-context';
 import { useToast } from '@/components/ui/toast';
@@ -87,6 +88,8 @@ export function CrudPage<T extends { id: string }>({
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [formConflict, setFormConflict] = useState(false);
+  const [overrideEnabled, setOverrideEnabled] = useState(false);
+  const [overrideReason, setOverrideReason] = useState('');
   const [importOpen, setImportOpen] = useState(false);
 
   const singular = title.replace(/s$/, '');
@@ -135,17 +138,21 @@ export function CrudPage<T extends { id: string }>({
     setFormLoading(true);
     setFormError(null);
     try {
+      const body = { ...payload, ...(overrideEnabled && overrideReason.trim() ? { overrideReason: overrideReason.trim() } : {}) };
       if (editItem) {
-        await list.update(editItem.id, payload);
+        await list.update(editItem.id, body);
         toastSuccess(t('common.updatedSuccess'));
         closeForm();
       } else {
-        await list.create(payload);
+        await list.create(body);
         toastSuccess(t('common.createdSuccess'));
         closeForm();
       }
     } catch (err: unknown) {
-      if (axios.isAxiosError(err) && err.response?.status === 409) {
+      if (isFiscalLockError(err)) {
+        const msg = getFiscalLockMessage(err) ?? t('fiscalLock.locked');
+        setFormError(msg);
+      } else if (axios.isAxiosError(err) && err.response?.status === 409) {
         setFormConflict(true);
         const msg = t('backend.CONCURRENCY_CONFLICT');
         setFormError(msg);
@@ -352,6 +359,13 @@ export function CrudPage<T extends { id: string }>({
               )}
             </div>
           )}
+          <FiscalLockOverride
+            overrideEnabled={overrideEnabled}
+            overrideReason={overrideReason}
+            onOverrideChange={(v) => { setOverrideEnabled(v); if (!v) setOverrideReason(''); }}
+            onReasonChange={setOverrideReason}
+            lockedMessage={isFiscalLockError(formError as any) ? getFiscalLockMessage(formError as any) : null}
+          />
           {renderForm({
             item: editItem,
             onClose: closeForm,

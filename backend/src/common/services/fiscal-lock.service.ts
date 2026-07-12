@@ -1,69 +1,141 @@
-import { Injectable, ForbiddenException, Logger } from '@nestjs/common';
+import { Injectable, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma.service';
 import { AuditService } from './audit.service';
+
+export type LockAction =
+  | 'CREATE'
+  | 'UPDATE'
+  | 'DELETE'
+  | 'IMPORT'
+  | 'SUBMIT'
+  | 'APPROVE'
+  | 'BULK_UPDATE'
+  | 'COPY_MONTH'
+  | 'COPY_CUSTOMER'
+  | 'RECALCULATE';
+
+export interface FiscalLockCheckParams {
+  companyId: bigint;
+  fiscalYear: number;
+  periodMonth?: number;
+  userRole: string;
+  action: LockAction;
+  override?: {
+    userId: bigint;
+    tenantId: bigint;
+    reason: string;
+    ipAddress?: string;
+    userAgent?: string;
+  };
+}
 
 @Injectable()
 export class FiscalLockService {
   private readonly logger = new Logger(FiscalLockService.name);
+  private readonly ADMIN_ROLE_NAMES = ['super admin', 'admin'];
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditService: AuditService,
   ) {}
 
-  async ensurePeriodOpen(
-    companyId: bigint,
-    fiscalYear: number,
-    periodMonth?: number,
-    override?: { userId: bigint; tenantId: bigint; reason: string },
-  ): Promise<void> {
-    const lockedCycles: string[] = [];
+  private isAdminRole(roleName: string): boolean {
+    return this.ADMIN_ROLE_NAMES.some((admin) =>
+      roleName.toLowerCase().includes(admin),
+    );
+  }
 
-    // Check BudgetCycle for matching fiscal year
+  async ensurePeriodOpen(params: FiscalLockCheckParams): Promise<void> {
+    const { companyId, fiscalYear, periodMonth, userRole, action, override } =
+      params;
+
+    // 1. Query canonical FiscalPeriodLock table
+    const periodLocks = await this.prisma.fiscalPeriodLock.findMany({
+      where: {
+        companyId,
+        fiscalYear,
+        isLocked: true,
+        ...(periodMonth != null ? { periodMonth } : {}),
+      },
+    });
+
+    // 2. Also check legacy cycle locks for backward compatibility
+    const lockedCycleNames: string[] = [];
     const budgetCycles = await this.prisma.budgetCycle.findMany({
       where: { companyId, fiscalYear, status: 'locked' },
-      select: { id: true, name: true },
+      select: { name: true },
     });
-    if (budgetCycles.length > 0) {
-      lockedCycles.push(...budgetCycles.map((c) => `Budget:${c.name}`));
-    }
+    for (const c of budgetCycles) lockedCycleNames.push(`Budget:${c.name}`);
 
-    // Check ForecastCycle for matching fiscal year
     const forecastCycles = await this.prisma.forecastCycle.findMany({
       where: { companyId, fiscalYear, status: 'locked' },
-      select: { id: true, name: true },
+      select: { name: true },
     });
-    if (forecastCycles.length > 0) {
-      lockedCycles.push(...forecastCycles.map((c) => `Forecast:${c.name}`));
-    }
+    for (const c of forecastCycles) lockedCycleNames.push(`Forecast:${c.name}`);
 
-    if (lockedCycles.length === 0) return;
+    const sourceNames: string[] = [];
+    if (periodLocks.length > 0) sourceNames.push('FiscalPeriodLock');
+    if (lockedCycleNames.length > 0) sourceNames.push('CycleStatus');
 
-    // If override is provided, allow with audit log
-    if (override) {
+    if (sourceNames.length === 0) return;
+
+    const isAdmin = this.isAdminRole(userRole);
+    const hasValidOverride =
+      override && override.reason && override.reason.trim().length > 0;
+
+    if (isAdmin && hasValidOverride) {
       await this.auditService.log({
-        tenantId: override.tenantId,
-        userId: override.userId,
+        tenantId: override!.tenantId,
+        userId: override!.userId,
         entityType: 'FiscalPeriodLock',
         entityId: BigInt(fiscalYear),
         action: 'admin_override',
-        newValues: {
+        oldValues: {
           fiscalYear,
           periodMonth,
-          reason: override.reason,
-          lockedCycles,
-        } as Record<string, unknown>,
+          action,
+          lockSources: sourceNames,
+          lockedCycles: lockedCycleNames,
+        },
+        newValues: {
+          reason: override!.reason,
+        },
+        ipAddress: override!.ipAddress,
+        userAgent: override!.userAgent,
       });
       this.logger.warn(
-        `Admin override for locked period FY${fiscalYear}/M${periodMonth} by user ${override.userId}: ${override.reason}`,
+        `Admin override for locked period FY${fiscalYear}${periodMonth ? `/M${periodMonth}` : ''} ` +
+          `action=${action} by userId=${override!.userId}: ${override!.reason}`,
       );
       return;
     }
 
-    throw new ForbiddenException(
-      `Fiscal period FY${fiscalYear}${periodMonth ? `/M${periodMonth}` : ''} is locked. ` +
-      `Locked cycles: ${lockedCycles.join(', ')}. ` +
-      `Contact an administrator to unlock or request an override.`,
+    const periodLabel = `FY${fiscalYear}${periodMonth ? `/M${periodMonth}` : ''}`;
+    const lockDescriptions = [
+      ...periodLocks.map(
+        (l) => `FiscalPeriodLock${l.periodMonth ? `/M${l.periodMonth}` : ''}`,
+      ),
+      ...lockedCycleNames,
+    ].join(', ');
+
+    throw new HttpException(
+      {
+        success: false,
+        code: 'FISCAL_PERIOD_LOCKED',
+        message: `Fiscal period ${periodLabel} is locked.`,
+        details: {
+          fiscalYear,
+          periodMonth,
+          action,
+          lockSources: sourceNames,
+          lockedCycles: lockDescriptions,
+          isAdmin,
+          ...(isAdmin && !hasValidOverride
+            ? { requiresOverride: true, overrideReasonRequired: true }
+            : {}),
+        },
+      },
+      HttpStatus.LOCKED,
     );
   }
 }

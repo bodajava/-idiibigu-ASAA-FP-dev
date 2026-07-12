@@ -13,6 +13,7 @@ import { LoadingState, EmptyState, ErrorState } from '@/components/ui/feedback-s
 import { useAuth } from '@/lib/auth-context';
 import { useToast } from '@/components/ui/toast';
 import { apiGet, apiPatch } from '@/lib/api';
+import { FiscalLockOverride, isFiscalLockError, getFiscalLockMessage } from '@/components/ui/fiscal-lock-override';
 import { useI18n } from '@/lib/i18n/i18n-context';
 import { useTranslateApi } from '@/lib/i18n/translate-api';
 import type { PaginatedResponse, Approval } from '@/types/api';
@@ -59,6 +60,9 @@ export default function ApprovalsPage() {
   } | null>(null);
   const [actionComment, setActionComment] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [overrideEnabled, setOverrideEnabled] = useState(false);
+  const [overrideReason, setOverrideReason] = useState('');
 
   const fetchApprovals = useCallback(async () => {
     if (!activeCompanyId) return;
@@ -97,17 +101,27 @@ export default function ApprovalsPage() {
   async function handleAction() {
     if (!actionModal) return;
     setActionLoading(true);
+    setActionError(null);
     try {
-      await apiPatch<Approval>(`/approvals/${actionModal.approval.id}/status`, {
+      const body: Record<string, unknown> = {
         action: actionModal.action,
         comments: actionComment || undefined,
-      });
+        ...(overrideEnabled && overrideReason.trim() ? { overrideReason: overrideReason.trim() } : {}),
+      };
+      await apiPatch<Approval>(`/approvals/${actionModal.approval.id}/status`, body);
+      setOverrideEnabled(false);
+      setOverrideReason('');
       setActionModal(null);
       setActionComment('');
       void fetchApprovals();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Action failed.';
-      toastError(msg);
+      if (isFiscalLockError(err)) {
+        const msg = getFiscalLockMessage(err) ?? 'Fiscal period is locked.';
+        setActionError(msg);
+      } else {
+        const msg = err instanceof Error ? err.message : 'Action failed.';
+        toastError(msg);
+      }
     } finally {
       setActionLoading(false);
     }
@@ -274,7 +288,10 @@ export default function ApprovalsPage() {
                 size="sm"
                 isLoading={actionLoading}
                 onClick={handleAction}
-                disabled={actionModal.action === 'reject' && !actionComment.trim()}
+                disabled={
+                  (actionModal.action === 'reject' && !actionComment.trim()) ||
+                  (overrideEnabled && !overrideReason.trim())
+                }
               >
                 {actionModal.action === 'approve' ? t('page.approvals.approve') : t('page.approvals.reject')}
               </Button>
@@ -311,6 +328,15 @@ export default function ApprovalsPage() {
               />
             </div>
           )}
+          <div className="mt-3">
+            <FiscalLockOverride
+              overrideEnabled={overrideEnabled}
+              overrideReason={overrideReason}
+              onOverrideChange={(v) => { setOverrideEnabled(v); if (!v) setOverrideReason(''); }}
+              onReasonChange={setOverrideReason}
+              lockedMessage={actionError}
+            />
+          </div>
         </Modal>
       )}
     </div>

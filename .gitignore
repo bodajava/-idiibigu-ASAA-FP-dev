@@ -68,3 +68,6 @@ backend/import*.json
 
 launcher/backend-release/
 launcher/mariadb-dist/
+
+# Database backups
+backups/

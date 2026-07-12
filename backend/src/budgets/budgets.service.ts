@@ -14,6 +14,7 @@ import {
 import { PrismaService } from '../prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ApprovalsService } from '../approvals/approvals.service';
+import { FiscalLockService } from '../common/services/fiscal-lock.service';
 import { CreateBudgetCycleDto } from './dto/create-budget-cycle.dto';
 import { UpdateBudgetCycleDto } from './dto/update-budget-cycle.dto';
 import { UpdateBudgetStatusDto } from './dto/update-budget-status.dto';
@@ -142,6 +143,7 @@ export class BudgetsService {
     private readonly prisma: PrismaService,
     private readonly notificationsService: NotificationsService,
     private readonly approvalsService: ApprovalsService,
+    private readonly fiscalLockService: FiscalLockService,
   ) {}
 
   private async ensureCompanyBelongsToTenant(
@@ -263,8 +265,12 @@ export class BudgetsService {
     companyId: bigint,
     tenantId: bigint,
     userId: bigint,
+    userRole: string = '',
   ): Promise<BudgetCycleResponseDto> {
     await this.ensureCompanyBelongsToTenant(companyId, tenantId);
+    await this.fiscalLockService.ensurePeriodOpen({
+      companyId, fiscalYear: createDto.fiscalYear, userRole, action: 'CREATE',
+    });
 
     // Validate references in lines
     if (createDto.budgetLines) {
@@ -445,6 +451,8 @@ export class BudgetsService {
     companyId: bigint,
     tenantId: bigint,
     userId: bigint,
+    userRole: string = '',
+    overrideReason?: string,
   ): Promise<BudgetCycleResponseDto> {
     // 1. Check if cycle exists and belongs to active company
     const oldCycle = await this.prisma.budgetCycle.findFirst({
@@ -456,6 +464,12 @@ export class BudgetsService {
         `Budget cycle with ID ${id} not found under this company`,
       );
     }
+
+    // 0. Check fiscal period lock
+    await this.fiscalLockService.ensurePeriodOpen({
+      companyId, fiscalYear: oldCycle.fiscalYear, userRole, action: 'UPDATE',
+      ...(overrideReason ? { override: { userId, tenantId, reason: overrideReason } } : {}),
+    });
 
     // 2. Reject editing if approved or locked
     if (oldCycle.status === 'approved' || oldCycle.status === 'locked') {
@@ -542,8 +556,12 @@ export class BudgetsService {
     companyId: bigint,
     tenantId: bigint,
     userId: bigint,
+    userRole: string = '',
   ): Promise<BudgetCycleResponseDto> {
     const cycle = await this.findOne(id, companyId, tenantId);
+    await this.fiscalLockService.ensurePeriodOpen({
+      companyId, fiscalYear: cycle.fiscalYear, userRole, action: 'DELETE',
+    });
 
     // Reject removing if approved or locked
     if (cycle.status === 'approved' || cycle.status === 'locked') {
@@ -577,6 +595,7 @@ export class BudgetsService {
     companyId: bigint,
     tenantId: bigint,
     userId: bigint,
+    userRole: string = '',
   ): Promise<BudgetCycleResponseDto> {
     await this.ensureCompanyBelongsToTenant(companyId, tenantId);
 
@@ -607,6 +626,14 @@ export class BudgetsService {
       throw new BadRequestException(
         'Only approved budget cycles can be locked',
       );
+    }
+
+    // Check fiscal period lock for status transitions
+    if (targetStatus === 'submitted' || targetStatus === 'approved' || targetStatus === 'locked') {
+      const action = targetStatus === 'submitted' ? 'SUBMIT' : targetStatus === 'approved' ? 'APPROVE' : 'RECALCULATE';
+      await this.fiscalLockService.ensurePeriodOpen({
+        companyId, fiscalYear: oldCycle.fiscalYear, userRole, action: action as any,
+      });
     }
 
     let approvedBy: bigint | null = oldCycle.approvedBy;
@@ -685,6 +712,7 @@ export class BudgetsService {
     companyId: bigint,
     tenantId: bigint,
     userId: bigint,
+    userRole: string = '',
   ): Promise<string> {
     await this.ensureCompanyBelongsToTenant(companyId, tenantId);
 
@@ -698,6 +726,9 @@ export class BudgetsService {
         `Budget cycle with ID ${budgetCycleId} not found under this company`,
       );
     }
+    await this.fiscalLockService.ensurePeriodOpen({
+      companyId, fiscalYear: budgetCycle.fiscalYear, userRole, action: 'COPY_MONTH',
+    });
 
     if (!budgetCycle.budgetLines || budgetCycle.budgetLines.length === 0) {
       throw new BadRequestException(

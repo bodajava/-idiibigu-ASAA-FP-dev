@@ -107,6 +107,7 @@ export class ApprovalsController {
       companyId,
       req.user.tenantId,
       req.user.id,
+      req.user.role?.name ?? '',
     );
   }
 

@@ -1505,6 +1505,23 @@ model CustomerPriceListLine {
   @@map("customer_price_list_lines")
 }
 
+model FiscalPeriodLock {
+  id              BigInt          @id @default(autoincrement()) @db.UnsignedBigInt
+  companyId       BigInt          @map("company_id") @db.UnsignedBigInt
+  fiscalYear      Int             @map("fiscal_year")
+  periodMonth     Int?            @map("period_month")
+  isLocked        Boolean         @default(true) @map("is_locked")
+  lockedAt        DateTime        @default(now()) @map("locked_at") @db.Timestamp(0)
+  lockedBy        BigInt?         @map("locked_by") @db.UnsignedBigInt
+  reason          String?         @db.VarChar(500)
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamp(0)
+
+  @@unique([companyId, fiscalYear, periodMonth], map: "uq_period_lock")
+  @@index([companyId, fiscalYear])
+  @@map("fiscal_period_locks")
+}
+
 model CustomerMonthlyPrice {
   id              BigInt                @id @default(autoincrement()) @db.UnsignedBigInt
   priceListLineId BigInt                @map("price_list_line_id") @db.UnsignedBigInt

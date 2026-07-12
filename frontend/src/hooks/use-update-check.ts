@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 
 // Injected from package.json via next.config.ts — keep in sync with the launcher
-export const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? '2.0.0';
+export const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? '2.3.0';
 const GITHUB_OWNER = 'idiibigu';
 const GITHUB_REPO = 'ASAA-FP-A';
 const CHECK_INTERVAL_MS = 60 * 60 * 1000; // 1 hour

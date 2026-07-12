@@ -55,6 +55,8 @@ export class SectorMonthlyDiscountsController {
       companyId,
       req.user.tenantId,
       req.user.id,
+      req.user.role?.name ?? '',
+      (req as any).body?.overrideReason,
     );
   }
 
@@ -101,6 +103,8 @@ export class SectorMonthlyDiscountsController {
       companyId,
       req.user.tenantId,
       req.user.id,
+      req.user.role?.name ?? '',
+      (req as any).body?.overrideReason,
     );
   }
 
@@ -116,6 +120,8 @@ export class SectorMonthlyDiscountsController {
       companyId,
       req.user.tenantId,
       req.user.id,
+      req.user.role?.name ?? '',
+      (req as any).body?.overrideReason,
     );
   }
 }

@@ -202,6 +202,10 @@ export type TranslationKey =
   | 'status.validated'
   | 'status.posted'
   | 'status.locked'
+  | 'fiscalLock.locked'
+  | 'fiscalLock.notAllowed'
+  | 'fiscalLock.overrideReasonRequired'
+  | 'fiscalLock.overrideAndContinue'
   | 'status.failed'
   | 'status.completed'
   | 'status.processing'
@@ -2230,6 +2234,10 @@ export const translations: Record<Locale, Record<TranslationKey, string>> = {
     'status.validated': 'Validated',
     'status.posted': 'Posted',
     'status.locked': 'Locked',
+    'fiscalLock.locked': 'Fiscal period is locked.',
+    'fiscalLock.notAllowed': 'This action is not allowed for a locked period.',
+    'fiscalLock.overrideReasonRequired': 'Admin override reason is required.',
+    'fiscalLock.overrideAndContinue': 'Override and continue.',
     'status.failed': 'Failed',
     'status.completed': 'Completed',
     'status.processing': 'Processing',
@@ -4300,6 +4308,10 @@ export const translations: Record<Locale, Record<TranslationKey, string>> = {
     'status.validated': 'تم التحقق',
     'status.posted': 'مرحل',
     'status.locked': 'مقفول',
+    'fiscalLock.locked': 'الفترة المالية مقفلة.',
+    'fiscalLock.notAllowed': 'هذا الإجراء غير مسموح به خلال فترة مالية مقفلة.',
+    'fiscalLock.overrideReasonRequired': 'سبب تجاوز القفل مطلوب للمسؤول.',
+    'fiscalLock.overrideAndContinue': 'تجاوز القفل والمتابعة.',
     'status.failed': 'فشل',
     'status.completed': 'مكتمل',
     'status.processing': 'قيد المعالجة',

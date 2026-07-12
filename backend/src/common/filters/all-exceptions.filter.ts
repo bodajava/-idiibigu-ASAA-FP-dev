@@ -67,6 +67,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       else if (status === HttpStatus.FORBIDDEN) code = 'INSUFFICIENT_PERMISSIONS';
       else if (status === HttpStatus.CONFLICT) code = 'CONCURRENCY_CONFLICT';
       else if (status === HttpStatus.PAYLOAD_TOO_LARGE) code = 'PAYLOAD_TOO_LARGE';
+      else if (status === 423) code = 'FISCAL_PERIOD_LOCKED';
     }
 
     // Extract details if exception has a custom details property

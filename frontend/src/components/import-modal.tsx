@@ -20,6 +20,7 @@ import { useToast } from '@/components/ui/toast';
 import api from '@/lib/api';
 import axios from 'axios';
 import { useI18n } from '@/lib/i18n/i18n-context';
+import { FiscalLockOverride, isFiscalLockError, getFiscalLockMessage } from '@/components/ui/fiscal-lock-override';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -257,6 +258,11 @@ export function ImportModal({
 
   // Structured error response from backend
   const [structuredError, setStructuredError] = useState<ImportErrorResponse | null>(null);
+
+  // Override state for fiscal period lock
+  const [overrideEnabled, setOverrideEnabled] = useState(false);
+  const [overrideReason, setOverrideReason] = useState('');
+  const [fiscalLockMessage, setFiscalLockMessage] = useState<string | null>(null);
 
   // -------------------------------------------------------------------------
   // Download sample template
@@ -530,6 +536,10 @@ export function ImportModal({
     }, 150);
 
     try {
+      const commitBody: Record<string, unknown> = { module, rows: validRows };
+      if (overrideEnabled && overrideReason.trim()) {
+        commitBody.overrideReason = overrideReason.trim();
+      }
       const res = await api.post<{
         expectedRows: number;
         insertedRows: number;
@@ -541,7 +551,7 @@ export function ImportModal({
         afterCount: number;
       }>(
         `/imports/commit`,
-        { module, rows: validRows },
+        commitBody,
       );
       clearInterval(progressInterval);
       setProgress(100);
@@ -567,6 +577,10 @@ export function ImportModal({
         timeTaken,
       });
 
+      setOverrideEnabled(false);
+      setOverrideReason('');
+      setFiscalLockMessage(null);
+
       if (!dbVerified) {
         toastError(
           `Import completed but DB verification failed: counts do not match. Expected ${expectedRows} rows, got ${insertedRows} inserted. Please verify the data manually.`,
@@ -584,22 +598,29 @@ export function ImportModal({
       setProgress(0);
       setProgressStatus('');
 
-      let msg = t('component.importModal.importFailed');
+      if (isFiscalLockError(err)) {
+        const lockMsg = getFiscalLockMessage(err);
+        setFiscalLockMessage(lockMsg ?? t('fiscalLock.locked'));
+        toastError(lockMsg ?? t('fiscalLock.locked'));
+      } else {
+        setFiscalLockMessage(null);
+        let msg = t('component.importModal.importFailed');
 
-      if (axios.isAxiosError(err)) {
-        const status = err.response?.status;
-        const data = err.response?.data as { message?: string; error?: string } | undefined;
+        if (axios.isAxiosError(err)) {
+          const status = err.response?.status;
+          const data = err.response?.data as { message?: string; error?: string } | undefined;
 
-        if (status === 413) {
-          msg = t('import.error.fileTooLarge');
-        } else if (status === 500) {
-          msg = data?.message ?? data?.error ?? t('component.importModal.importFailed');
-        } else if (data?.message) {
-          msg = data.message;
+          if (status === 413) {
+            msg = t('import.error.fileTooLarge');
+          } else if (status === 500) {
+            msg = data?.message ?? data?.error ?? t('component.importModal.importFailed');
+          } else if (data?.message) {
+            msg = data.message;
+          }
         }
-      }
 
-      toastError(msg);
+        toastError(msg);
+      }
     } finally {
       setIsCommitting(false);
     }
@@ -1163,6 +1184,19 @@ export function ImportModal({
           )}
         </div>
 
+        {/* Override UI for fiscal period lock */}
+        {previewRows && !importStats && fiscalLockMessage && (
+          <div className="px-6 pb-4">
+            <FiscalLockOverride
+              overrideEnabled={overrideEnabled}
+              overrideReason={overrideReason}
+              onOverrideChange={(v) => { setOverrideEnabled(v); if (!v) setOverrideReason(''); }}
+              onReasonChange={setOverrideReason}
+              lockedMessage={fiscalLockMessage}
+            />
+          </div>
+        )}
+
         {/* Footer */}
         <div className="flex items-center justify-end gap-2 border-t border-border px-6 py-4 flex-shrink-0">
           {importStats ? (
@@ -1185,6 +1219,7 @@ export function ImportModal({
                   size="sm"
                   isLoading={isCommitting}
                   onClick={handleCommit}
+                  disabled={overrideEnabled && !overrideReason.trim()}
                   id={`${module}-commit-btn`}
                 >
                   {t('component.importModal.importRows', {

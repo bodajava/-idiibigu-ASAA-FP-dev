@@ -189,6 +189,7 @@ export class ImportsController {
       dto.fileName,
       companyId,
       req.user.tenantId,
+      req.user.role?.name ?? '',
     );
   }
 
@@ -242,6 +243,7 @@ export class ImportsController {
       companyId,
       req.user.tenantId,
       req.user.id,
+      req.user.role?.name ?? '',
     );
   }
 

@@ -34,9 +34,14 @@ export class CustomerPriceListsService {
     companyId: bigint,
     tenantId: bigint,
     userId: bigint,
+    userRole: string = '',
+    overrideReason?: string,
   ) {
     await this.ensureCompanyBelongsToTenant(companyId, tenantId);
-    await this.fiscalLockService.ensurePeriodOpen(companyId, dto.fiscalYear);
+    await this.fiscalLockService.ensurePeriodOpen({
+      companyId, fiscalYear: dto.fiscalYear, userRole, action: 'CREATE',
+      ...(overrideReason ? { override: { userId, tenantId, reason: overrideReason } } : {}),
+    });
 
     const customerId = BigInt(dto.customerId);
     const customer = await this.prisma.customer.findFirst({
@@ -212,9 +217,14 @@ export class CustomerPriceListsService {
     companyId: bigint,
     tenantId: bigint,
     userId: bigint,
+    userRole: string = '',
+    overrideReason?: string,
   ) {
     const oldPriceList = await this.findOne(id, companyId, tenantId);
-    await this.fiscalLockService.ensurePeriodOpen(companyId, oldPriceList.fiscalYear);
+    await this.fiscalLockService.ensurePeriodOpen({
+      companyId, fiscalYear: oldPriceList.fiscalYear, userRole, action: 'UPDATE',
+      ...(overrideReason ? { override: { userId, tenantId, reason: overrideReason } } : {}),
+    });
 
     if (oldPriceList.version !== dto.version) {
       throw new ConflictException(
@@ -298,9 +308,14 @@ export class CustomerPriceListsService {
     companyId: bigint,
     tenantId: bigint,
     userId: bigint,
+    userRole: string = '',
+    overrideReason?: string,
   ) {
     const priceList = await this.findOne(id, companyId, tenantId);
-    await this.fiscalLockService.ensurePeriodOpen(companyId, priceList.fiscalYear);
+    await this.fiscalLockService.ensurePeriodOpen({
+      companyId, fiscalYear: priceList.fiscalYear, userRole, action: 'DELETE',
+      ...(overrideReason ? { override: { userId, tenantId, reason: overrideReason } } : {}),
+    });
 
     const deleted = await this.prisma.customerPriceList.update({
       where: { id },

@@ -28,6 +28,7 @@ import { LoadingState, EmptyState, ErrorState } from '@/components/ui/feedback-s
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Modal } from '@/components/ui/modal';
 import { ImportModal } from '@/components/import-modal';
+import { FiscalLockOverride, isFiscalLockError, getFiscalLockMessage } from '@/components/ui/fiscal-lock-override';
 import { useAuth } from '@/lib/auth-context';
 import { apiGet, apiPost, apiPatch, apiDelete } from '@/lib/api';
 import { useToast } from '@/components/ui/toast';
@@ -785,15 +786,16 @@ export default function BudgetsPage() {
             setFormOpen(false);
             setEditCycle(null);
           }}
-          onSave={async (payload) => {
+          onSave={async (payload, overrideReason) => {
             setFormLoading(true);
             setFormError(null);
             try {
+              const body = { ...payload, ...(overrideReason ? { overrideReason } : {}) };
               if (editCycle) {
-                await apiPatch<BudgetCycle>(`/budgets/${editCycle.id}`, payload);
+                await apiPatch<BudgetCycle>(`/budgets/${editCycle.id}`, body as any);
                 toastSuccess(t('common.updatedSuccess'));
               } else {
-                await apiPost<BudgetCycle>('/budgets', payload);
+                await apiPost<BudgetCycle>('/budgets', body as any);
                 toastSuccess(t('common.createdSuccess'));
               }
               setFormOpen(false);
@@ -803,11 +805,16 @@ export default function BudgetsPage() {
                 void fetchCycleDetail(selectedCycleId);
               }
             } catch (err: unknown) {
-              const msg = axios.isAxiosError(err)
-                ? ((err.response?.data as { message?: string })?.message ?? t('page.budgets.saveFailed'))
-                : t('page.budgets.saveFailed');
-              setFormError(msg);
-              toastError(msg);
+              if (isFiscalLockError(err)) {
+                const msg = getFiscalLockMessage(err) ?? t('page.budgets.saveFailed');
+                setFormError(msg);
+              } else {
+                const msg = axios.isAxiosError(err)
+                  ? ((err.response?.data as { message?: string })?.message ?? t('page.budgets.saveFailed'))
+                  : t('page.budgets.saveFailed');
+                setFormError(msg);
+                toastError(msg);
+              }
             } finally {
               setFormLoading(false);
             }
@@ -857,7 +864,7 @@ interface BudgetFormModalProps {
   materials: Material[];
   customers: Customer[];
   onClose: () => void;
-  onSave: (payload: CreateBudgetCyclePayload) => Promise<void>;
+  onSave: (payload: CreateBudgetCyclePayload, overrideReason?: string) => Promise<void>;
   isLoading: boolean;
   error: string | null;
 }
@@ -884,6 +891,8 @@ function BudgetFormModal({
   // Edit cycle lines
   const [lines, setLines] = useState<CreateBudgetLinePayload[]>([]);
   const [isLoadingLines, setIsLoadingLines] = useState(false);
+  const [overrideEnabled, setOverrideEnabled] = useState(false);
+  const [overrideReason, setOverrideReason] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -989,7 +998,7 @@ function BudgetFormModal({
         notes: l.notes || undefined,
       })),
     };
-    await onSave(payload);
+    await onSave(payload, overrideEnabled ? overrideReason : undefined);
   }
 
   return (
@@ -1229,9 +1238,17 @@ function BudgetFormModal({
           )}
         </div>
 
+        <FiscalLockOverride
+          overrideEnabled={overrideEnabled}
+          overrideReason={overrideReason}
+          onOverrideChange={(v) => { setOverrideEnabled(v); if (!v) setOverrideReason(''); }}
+          onReasonChange={setOverrideReason}
+          lockedMessage={isFiscalLockError(error as any) ? getFiscalLockMessage(error as any) : null}
+        />
+
         <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
           <Button variant="outline" size="sm" type="button" onClick={onClose}>{t('common.cancel')}</Button>
-          <Button size="sm" type="submit" isLoading={isLoading} disabled={isLoadingLines}>
+          <Button size="sm" type="submit" isLoading={isLoading} disabled={isLoadingLines || (overrideEnabled && !overrideReason.trim())}>
             {t(item ? 'page.scenarios.saveChanges' : 'page.budgets.addBudget')}
           </Button>
         </div>

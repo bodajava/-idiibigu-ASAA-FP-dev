@@ -61,6 +61,10 @@ const MODULE_SHEET_NAME: Record<string, string> = {
   'production-allocations': 'Production Allocations',
   'yield-waste': 'Yield & Waste',
   'sales-plans': 'Sales Plans',
+  'customer-sectors': 'Customer Sectors',
+  'customer-price-lists': 'Customer Price Lists',
+  'customer-monthly-discounts': 'Customer Monthly Discounts',
+  'sector-monthly-discounts': 'Sector Monthly Discounts',
 };
 
 function mapColType(t: ImportColumnDef['type']): ColumnDef['type'] {

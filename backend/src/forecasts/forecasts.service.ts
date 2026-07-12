@@ -14,6 +14,7 @@ import {
 import { PrismaService } from '../prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ApprovalsService } from '../approvals/approvals.service';
+import { FiscalLockService } from '../common/services/fiscal-lock.service';
 import { ForecastEngineService } from './forecast-engine.service';
 import { CreateForecastCycleDto } from './dto/create-forecast-cycle.dto';
 import { UpdateForecastCycleDto } from './dto/update-forecast-cycle.dto';
@@ -160,6 +161,7 @@ export class ForecastsService {
     private readonly forecastEngine: ForecastEngineService,
     private readonly notificationsService: NotificationsService,
     private readonly approvalsService: ApprovalsService,
+    private readonly fiscalLockService: FiscalLockService,
     private readonly costingService: CostingService,
     private readonly exchangeRatesService: ExchangeRatesService,
   ) {}
@@ -292,8 +294,12 @@ export class ForecastsService {
     companyId: bigint,
     tenantId: bigint,
     userId: bigint,
+    userRole: string = '',
   ): Promise<ForecastCycleResponseDto> {
     await this.ensureCompanyBelongsToTenant(companyId, tenantId);
+    await this.fiscalLockService.ensurePeriodOpen({
+      companyId, fiscalYear: createDto.fiscalYear, userRole, action: 'CREATE',
+    });
     await this.validateScenarioReference(createDto.scenarioId, companyId);
 
     if (createDto.forecastLines) {
@@ -487,6 +493,7 @@ export class ForecastsService {
     companyId: bigint,
     tenantId: bigint,
     userId: bigint,
+    userRole: string = '',
   ): Promise<ForecastCycleResponseDto> {
     await this.ensureCompanyBelongsToTenant(companyId, tenantId);
 
@@ -499,6 +506,10 @@ export class ForecastsService {
         `Forecast cycle with ID ${id} not found under this company`,
       );
     }
+
+    await this.fiscalLockService.ensurePeriodOpen({
+      companyId, fiscalYear: oldCycle.fiscalYear, userRole, action: 'UPDATE',
+    });
 
     if (oldCycle.status === 'approved' || oldCycle.status === 'locked') {
       throw new BadRequestException(
@@ -592,8 +603,12 @@ export class ForecastsService {
     companyId: bigint,
     tenantId: bigint,
     userId: bigint,
+    userRole: string = '',
   ): Promise<ForecastCycleResponseDto> {
     const cycle = await this.findOne(id, companyId, tenantId);
+    await this.fiscalLockService.ensurePeriodOpen({
+      companyId, fiscalYear: cycle.fiscalYear, userRole, action: 'DELETE',
+    });
 
     if (cycle.status === 'approved' || cycle.status === 'locked') {
       throw new BadRequestException(
@@ -626,6 +641,7 @@ export class ForecastsService {
     companyId: bigint,
     tenantId: bigint,
     userId: bigint,
+    userRole: string = '',
   ): Promise<ForecastCycleResponseDto> {
     await this.ensureCompanyBelongsToTenant(companyId, tenantId);
 
@@ -656,6 +672,13 @@ export class ForecastsService {
       throw new BadRequestException(
         'Only approved forecast cycles can be locked',
       );
+    }
+
+    if (targetStatus === 'submitted' || targetStatus === 'approved' || targetStatus === 'locked') {
+      const action = targetStatus === 'submitted' ? 'SUBMIT' : targetStatus === 'approved' ? 'APPROVE' : 'RECALCULATE';
+      await this.fiscalLockService.ensurePeriodOpen({
+        companyId, fiscalYear: oldCycle.fiscalYear, userRole, action: action as any,
+      });
     }
 
     let approvedBy: bigint | null = oldCycle.approvedBy;
@@ -733,6 +756,8 @@ export class ForecastsService {
     id: bigint,
     companyId: bigint,
     tenantId: bigint,
+    userId?: bigint,
+    userRole: string = '',
   ): Promise<ForecastCycleResponseDto> {
     await this.ensureCompanyBelongsToTenant(companyId, tenantId);
 
@@ -746,6 +771,10 @@ export class ForecastsService {
         `Forecast cycle with ID ${id} not found under this company`,
       );
     }
+
+    await this.fiscalLockService.ensurePeriodOpen({
+      companyId, fiscalYear: cycle.fiscalYear, userRole, action: 'RECALCULATE',
+    });
 
     if (cycle.status === 'approved' || cycle.status === 'locked') {
       throw new BadRequestException(
