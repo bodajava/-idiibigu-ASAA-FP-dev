@@ -166,52 +166,30 @@ async function ensureDbRunning(): Promise<{ ok: boolean; detail: string; embedde
     usingEmbeddedDb = true;
     sendLog(`Embedded MariaDB running on port ${DB_PORT}`, 'ok');
 
-    // 5. Self-healing schema check — runs on EVERY start, not just the first.
-    //    A previous half-finished initialization (user closed the app mid-init,
-    //    power loss, failed seed…) used to leave an empty database behind and
-    //    the old firstRun flag would never retry — logins then failed on the
-    //    new machine. Now we always verify the schema and re-import if needed.
+    // 5. Schema sync — runs on EVERY start, not just the first.
+    //    IMPORTANT: this must run for fresh installs AND for existing
+    //    installations being upgraded to a newer version. A prior approach
+    //    only imported a full schema.sql dump when the database was
+    //    completely empty, which left upgraded installs with missing tables
+    //    /columns (e.g. new modules, soft-delete columns) added by later
+    //    releases — every query touching them failed with 500 errors.
+    //    `prisma db push` diffs the live database against schema.prisma and
+    //    applies whatever's missing, whether that's everything (empty DB) or
+    //    just the newest additions (an existing install) — and unlike
+    //    `migrate deploy`, it doesn't require a migration-history table, so
+    //    it works uniformly even on databases bootstrapped before this
+    //    tracking existed. Safe to run repeatedly (no-op when already synced).
     {
       const backendDir = resolveBackendDir();
       const { mysql } = dbClientCmds();
-      const schemaSql = path.join(backendDir, 'db-init', 'schema.sql');
 
       await runCmd(`${mysql} -h127.0.0.1 -P${DB_PORT} -uroot -e "CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"`);
 
-      const countOut = await runCmd(
-        `${mysql} -h127.0.0.1 -P${DB_PORT} -uroot -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='${DB_NAME}'"`,
-      );
-      const tableCount = parseInt(countOut.trim(), 10) || 0;
-
-      if (tableCount === 0 && fs.existsSync(schemaSql)) {
-        sendLog('Database is empty — importing schema…', 'info');
-        // Hardening: schema.sql may have been produced with a UTF-16 BOM
-        // (e.g. PowerShell `>` redirection) which mariadb.exe rejects with a
-        // NUL-byte error, silently leaving the DB empty. Normalize to UTF-8.
-        const raw = fs.readFileSync(schemaSql);
-        let importPath = schemaSql;
-        if (raw.length >= 2 && ((raw[0] === 0xff && raw[1] === 0xfe) || (raw[0] === 0xfe && raw[1] === 0xff))) {
-          const decoded = raw[0] === 0xff
-            ? raw.toString('utf16le', 2)
-            : Buffer.from(raw.subarray(2)).swap16().toString('utf16le');
-          importPath = path.join(app.getPath('temp'), 'idiibi-schema-utf8.sql');
-          fs.writeFileSync(importPath, decoded, 'utf8');
-          sendLog('schema.sql was UTF-16 — converted to UTF-8 before import', 'info');
-        }
-        await runCmd(`${mysql} -h127.0.0.1 -P${DB_PORT} -uroot ${DB_NAME} < "${importPath}"`);
-
-        // Verify the import actually produced tables — fail loudly otherwise
-        const verifyOut = await runCmd(
-          `${mysql} -h127.0.0.1 -P${DB_PORT} -uroot -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='${DB_NAME}'"`,
-        );
-        const imported = parseInt(verifyOut.trim(), 10) || 0;
-        if (imported === 0) {
-          return { ok: false, detail: 'Schema import produced no tables — reinstall the application', embedded: true };
-        }
-        sendLog(`Schema imported (${imported} tables) — complete the setup wizard in the app to create your account`, 'ok');
-      } else if (tableCount > 0) {
-        sendLog(`Database schema OK (${tableCount} tables)`, 'info');
+      const pushResult = await runPrismaDbPush(backendDir, DB_URL_EMBED);
+      if (!pushResult.ok) {
+        return { ok: false, detail: `Schema sync failed: ${pushResult.detail}`, embedded: true };
       }
+      sendLog(pushResult.detail, 'ok');
       // Note: initial data (company + admin account) is now created by the
       // in-app setup wizard (/setup) — no automatic demo seed anymore.
     }
@@ -595,7 +573,7 @@ function getDbParams() {
   const pass = url.password;
   const db   = url.pathname.replace('/', '');
   const pArg = pass ? `-p"${pass}"` : '';
-  return { host, port, user, pArg, db };
+  return { host, port, user, pArg, db, dbUrl };
 }
 
 function runCmd(cmd: string): Promise<string> {
@@ -604,6 +582,47 @@ function runCmd(cmd: string): Promise<string> {
       if (err) reject(new Error(stderr || err.message));
       else resolve(stdout);
     });
+  });
+}
+
+/**
+ * Syncs the target database's structure to match prisma/schema.prisma using
+ * `prisma db push`, via the `prisma` CLI bundled in backendDir/node_modules
+ * (ships as a production dependency specifically for this). Uses Electron's
+ * built-in Node runtime — no system Node.js required.
+ *
+ * Why `db push` instead of `migrate deploy`: this project's databases were
+ * historically bootstrapped from a raw schema.sql dump with no Prisma
+ * migration history table, so `migrate deploy` refuses to run against them
+ * (P3005 "database schema is not empty"). `db push` does a direct structural
+ * diff against the live database instead of relying on migration history, so
+ * it works uniformly for brand-new, legacy, and up-to-date databases alike —
+ * applying only the additive changes actually needed. Idempotent: a no-op
+ * when already in sync. `ai_settings` and `org_settings` (created ad hoc via
+ * raw SQL elsewhere) are modeled in schema.prisma specifically so db push
+ * never proposes dropping them.
+ */
+function runPrismaDbPush(backendDir: string, databaseUrl: string): Promise<{ ok: boolean; detail: string }> {
+  const cliEntry = path.join(backendDir, 'node_modules', 'prisma', 'build', 'index.js');
+  if (!fs.existsSync(cliEntry)) {
+    return Promise.resolve({ ok: false, detail: 'prisma CLI not found in backend bundle' });
+  }
+  return new Promise((resolve) => {
+    let output = '';
+    const p = child_process.spawn(process.execPath, [cliEntry, 'db', 'push', '--accept-data-loss'], {
+      cwd: backendDir,
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', DATABASE_URL: databaseUrl },
+    });
+    p.stdout?.on('data', (d) => { output += d.toString(); });
+    p.stderr?.on('data', (d) => { output += d.toString(); });
+    p.on('exit', (code) => {
+      if (code === 0) {
+        resolve({ ok: true, detail: 'Database schema is in sync' });
+      } else {
+        resolve({ ok: false, detail: output.trim().slice(-500) || `exit code ${code}` });
+      }
+    });
+    p.on('error', (err) => resolve({ ok: false, detail: err.message }));
   });
 }
 
@@ -821,16 +840,17 @@ ipcMain.handle('db-restore', async () => {
 ipcMain.handle('db-delete', async () => {
   try {
     ensureBackupDir();
-    const { host, port, user, pArg, db } = getDbParams();
+    const { host, port, user, pArg, db, dbUrl } = getDbParams();
     const { mysql, dump } = dbClientCmds();
     const ts   = new Date().toISOString().replace(/[:.]/g, '-');
     const file = path.join(BACKUP_DIR, `pre-delete-${ts}.sql`);
     await runCmd(`${dump} -h${host} -P${port} -u${user} ${pArg} ${db} > "${file}"`);
     await runCmd(`${mysql} -h${host} -P${port} -u${user} ${pArg} -e "DROP DATABASE IF EXISTS \`${db}\`; CREATE DATABASE \`${db}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"`);
-    // Re-import schema so the app keeps working
-    const schemaSql = path.join(resolveBackendDir(), 'db-init', 'schema.sql');
-    if (fs.existsSync(schemaSql)) {
-      await runCmd(`${mysql} -h${host} -P${port} -u${user} ${pArg} ${db} < "${schemaSql}"`);
+    // Rebuild the full current schema on the (now-empty) target database —
+    // whichever database that actually is (embedded or external).
+    const pushResult = await runPrismaDbPush(resolveBackendDir(), dbUrl);
+    if (!pushResult.ok) {
+      return { success: false, message: `Database wiped but schema rebuild failed: ${pushResult.detail}` };
     }
     return { success: true, backupFile: file };
   } catch (e: any) { return { success: false, message: e.message }; }

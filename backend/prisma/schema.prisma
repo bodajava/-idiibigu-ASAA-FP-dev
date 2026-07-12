@@ -1536,3 +1536,36 @@ model CustomerMonthlyPrice {
   @@index([priceListLineId])
   @@map("customer_monthly_prices")
 }
+
+/// Managed via raw SQL in AiSettingsService (per-company AI provider config).
+/// Modeled here so `prisma db push` recognizes the table instead of proposing
+/// to drop it as "not in schema".
+model AiSettings {
+  id               Int       @id @default(autoincrement())
+  companyId        BigInt    @map("company_id") @db.UnsignedBigInt
+  provider         String    @default("google_gemini") @db.VarChar(100)
+  apiKeyEncrypted  String    @map("api_key_encrypted") @db.Text
+  model            String?   @default("gemini-2.5-flash-lite") @db.VarChar(100)
+  isEnabled        Boolean?  @default(true) @map("is_enabled")
+  createdAt        DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt        DateTime? @default(now()) @updatedAt @map("updated_at") @db.Timestamp(0)
+
+  @@unique([companyId], map: "uk_company")
+  @@map("ai_settings")
+}
+
+/// Managed via raw SQL in OrgSettingsService (per-company location/tax/e-invoice
+/// config). Modeled here so `prisma db push` recognizes the table instead of
+/// proposing to drop it as "not in schema".
+model OrgSettings {
+  id             Int       @id @default(autoincrement())
+  companyId      BigInt    @map("company_id") @db.UnsignedBigInt
+  locationJson   String?   @map("location_json") @db.LongText
+  taxJson        String?   @map("tax_json") @db.LongText
+  einvoiceJson   String?   @map("einvoice_json") @db.LongText
+  createdAt      DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt      DateTime? @default(now()) @updatedAt @map("updated_at") @db.Timestamp(0)
+
+  @@unique([companyId], map: "uk_org_company")
+  @@map("org_settings")
+}

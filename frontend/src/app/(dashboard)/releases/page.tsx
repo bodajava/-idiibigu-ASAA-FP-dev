@@ -8,6 +8,17 @@ import { useI18n } from '@/lib/i18n/i18n-context';
 
 const LOCAL_RELEASES: GitHubRelease[] = [
   {
+    id: 17,
+    tag_name: 'v2.3.1',
+    name: 'idiibi FPA pro v2.3.1 — Fix schema upgrades on existing installations',
+    body: `## Bug Fixes\n- Fixed 500 errors on suppliers, materials, products, and the newer customer pricing/discount pages after updating the launcher — existing databases were never receiving new tables/columns added by later releases, only brand-new installs were.\n- The launcher now syncs the database schema (via 'prisma db push') on every start, both for fresh installs and for upgrading an existing database, instead of only bootstrapping empty databases.\n- Formalized the ai_settings and org_settings tables in the Prisma schema so schema sync never risks dropping them.`,
+    published_at: '2026-07-12T12:00:00Z',
+    html_url: 'https://github.com/idiibigu/ASAA-FP-A/releases/tag/v2.3.1',
+    prerelease: false,
+    draft: false,
+    assets: [],
+  },
+  {
     id: 16,
     tag_name: 'v2.2.7',
     name: 'idiibi FPA pro v2.2.7 — Fix Exchange Rates Sync & Inversion',

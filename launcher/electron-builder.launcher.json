@@ -37,10 +37,6 @@
       "to": "backend/node_modules"
     },
     {
-      "from": "backend-release/db-init",
-      "to": "backend/db-init"
-    },
-    {
       "from": "mariadb-dist",
       "to": "mariadb"
     }
