@@ -25,7 +25,6 @@ import {
   RefreshCw,
   BellRing,
   UserCog,
-  LifeBuoy,
   MessageCircle,
   GitBranch,
 } from 'lucide-react';
@@ -98,13 +97,15 @@ const NAV: NavGroup[] = [
       { tKey: 'nav.costCenters', href: '/cost-centers', icon: ClipboardList },
       { tKey: 'nav.productCategories', href: '/product-categories', icon: Package },
       { tKey: 'nav.suppliers', href: '/suppliers', icon: Users },
-      { tKey: 'nav.customers', href: '/customers', icon: Users, children: [
-        { tKey: 'nav.customers', href: '/customers', icon: Users },
-        { tKey: 'nav.customerSectors', href: '/customer-sectors', icon: Users },
-        { tKey: 'nav.customerPriceLists', href: '/customer-price-lists', icon: DollarSign },
-        { tKey: 'nav.customerMonthlyDiscounts', href: '/customer-monthly-discounts', icon: TrendingUp },
-        { tKey: 'nav.sectorMonthlyDiscounts', href: '/sector-monthly-discounts', icon: TrendingUp },
-      ] },
+      {
+        tKey: 'nav.customers', href: '/customers', icon: Users, children: [
+          { tKey: 'nav.customers', href: '/customers', icon: Users },
+          { tKey: 'nav.customerSectors', href: '/customer-sectors', icon: Users },
+          { tKey: 'nav.customerPriceLists', href: '/customer-price-lists', icon: DollarSign },
+          { tKey: 'nav.customerMonthlyDiscounts', href: '/customer-monthly-discounts', icon: TrendingUp },
+          { tKey: 'nav.sectorMonthlyDiscounts', href: '/sector-monthly-discounts', icon: TrendingUp },
+        ]
+      },
       { tKey: 'nav.products', href: '/products', icon: Package },
       { tKey: 'nav.materials', href: '/materials', icon: Package },
       { tKey: 'nav.bomRecipes', href: '/bom-recipes', icon: GitMerge },

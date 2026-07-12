@@ -43,7 +43,12 @@ export class SectorMonthlyDiscountsService {
       ...(overrideReason ? { override: { userId, tenantId, reason: overrideReason } } : {}),
     });
 
-    const sectorId = BigInt(dto.sectorId);
+    let sectorId: bigint;
+    try {
+      sectorId = BigInt(dto.sectorId);
+    } catch {
+      throw new BadRequestException('Sector ID must be a valid numeric ID');
+    }
     const sector = await this.prisma.customerSector.findFirst({
       where: { id: sectorId, companyId, deletedAt: null },
     });

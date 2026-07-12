@@ -43,7 +43,12 @@ export class CustomerMonthlyDiscountsService {
       ...(overrideReason ? { override: { userId, tenantId, reason: overrideReason } } : {}),
     });
 
-    const customerId = BigInt(dto.customerId);
+    let customerId: bigint;
+    try {
+      customerId = BigInt(dto.customerId);
+    } catch {
+      throw new BadRequestException('Customer ID must be a valid numeric ID');
+    }
     const customer = await this.prisma.customer.findFirst({
       where: { id: customerId, companyId, deletedAt: null },
     });

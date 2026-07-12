@@ -46,7 +46,12 @@ export class CustomersService {
 
     // Validate sector belongs to same company
     if (createCustomerDto.sectorId) {
-      const sectorId = BigInt(createCustomerDto.sectorId);
+      let sectorId: bigint;
+      try {
+        sectorId = BigInt(createCustomerDto.sectorId);
+      } catch {
+        throw new BadRequestException('Sector ID must be a valid numeric ID');
+      }
       const sector = await this.prisma.customerSector.findFirst({
         where: { id: sectorId, companyId, deletedAt: null },
       });
@@ -195,7 +200,12 @@ export class CustomersService {
 
     // Validate sector belongs to same company if updated
     if (updateCustomerDto.sectorId) {
-      const sectorId = BigInt(updateCustomerDto.sectorId);
+      let sectorId: bigint;
+      try {
+        sectorId = BigInt(updateCustomerDto.sectorId);
+      } catch {
+        throw new BadRequestException('Sector ID must be a valid numeric ID');
+      }
       const sector = await this.prisma.customerSector.findFirst({
         where: { id: sectorId, companyId, deletedAt: null },
       });

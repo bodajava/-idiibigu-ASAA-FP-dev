@@ -43,7 +43,12 @@ export class CustomerPriceListsService {
       ...(overrideReason ? { override: { userId, tenantId, reason: overrideReason } } : {}),
     });
 
-    const customerId = BigInt(dto.customerId);
+    let customerId: bigint;
+    try {
+      customerId = BigInt(dto.customerId);
+    } catch {
+      throw new BadRequestException('Customer ID must be a valid numeric ID');
+    }
     const customer = await this.prisma.customer.findFirst({
       where: { id: customerId, companyId, deletedAt: null },
     });
@@ -53,7 +58,12 @@ export class CustomerPriceListsService {
 
     // Validate products belong to company if lines are specified
     if (dto.lines && dto.lines.length > 0) {
-      const productIds = dto.lines.map((l) => BigInt(l.productId));
+      let productIds: bigint[];
+      try {
+        productIds = dto.lines.map((l) => BigInt(l.productId));
+      } catch {
+        throw new BadRequestException('Product IDs must be valid numeric IDs');
+      }
       const productsCount = await this.prisma.product.count({
         where: { id: { in: productIds }, companyId, deletedAt: null },
       });
@@ -249,7 +259,12 @@ export class CustomerPriceListsService {
       // Update lines if provided
       if (dto.lines !== undefined) {
         // Validate products belong to company
-        const productIds = dto.lines.map((l) => BigInt(l.productId));
+        let productIds: bigint[];
+        try {
+          productIds = dto.lines.map((l) => BigInt(l.productId));
+        } catch {
+          throw new BadRequestException('Product IDs must be valid numeric IDs');
+        }
         const productsCount = await tx.product.count({
           where: { id: { in: productIds }, companyId, deletedAt: null },
         });

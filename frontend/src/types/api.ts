@@ -164,8 +164,8 @@ export interface Supplier {
   id: string;
   code: string;
   name: string;
-  contactEmail?: string;
-  contactPhone?: string;
+  email?: string;
+  phone?: string;
   companyId: string;
   tenantId: string;
   createdAt: string;
@@ -175,8 +175,8 @@ export interface Supplier {
 export interface CreateSupplierPayload {
   code: string;
   name: string;
-  contactEmail?: string;
-  contactPhone?: string;
+  email?: string;
+  phone?: string;
 }
 
 export type UpdateSupplierPayload = Partial<CreateSupplierPayload>;
@@ -188,8 +188,8 @@ export interface Customer {
   id: string;
   code: string;
   name: string;
-  contactEmail?: string;
-  contactPhone?: string;
+  email?: string;
+  phone?: string;
   companyId: string;
   tenantId: string;
   version: number;
@@ -200,8 +200,8 @@ export interface Customer {
 export interface CreateCustomerPayload {
   code: string;
   name: string;
-  contactEmail?: string;
-  contactPhone?: string;
+  email?: string;
+  phone?: string;
 }
 
 export type UpdateCustomerPayload = Partial<CreateCustomerPayload> & { version: number };

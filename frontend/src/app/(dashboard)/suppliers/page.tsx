@@ -14,12 +14,12 @@ function SupplierForm({ item, onClose, onSubmit, isLoading }: FormProps) {
   const { t } = useI18n();
   const [code, setCode] = useState(item?.code ?? '');
   const [name, setName] = useState(item?.name ?? '');
-  const [email, setEmail] = useState(item?.contactEmail ?? '');
-  const [phone, setPhone] = useState(item?.contactPhone ?? '');
+  const [email, setEmail] = useState(item?.email ?? '');
+  const [phone, setPhone] = useState(item?.phone ?? '');
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    await onSubmit({ code, name, contactEmail: email || undefined, contactPhone: phone || undefined });
+    await onSubmit({ code, name, email: email || undefined, phone: phone || undefined });
   }
 
   return (
@@ -41,8 +41,8 @@ export default function SuppliersPage() {
   const columns: Column<Supplier>[] = useMemo(() => [
     { key: 'code', header: t('common.code'), className: 'font-mono text-xs' },
     { key: 'name', header: t('common.name') },
-    { key: 'contactEmail', header: t('common.email'), render: (v) => String(v ?? '—') },
-    { key: 'contactPhone', header: t('common.phone'), render: (v) => String(v ?? '—') },
+    { key: 'email', header: t('common.email'), render: (v) => String(v ?? '—') },
+    { key: 'phone', header: t('common.phone'), render: (v) => String(v ?? '—') },
   ], [t]);
 
   return (
