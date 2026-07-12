@@ -609,20 +609,46 @@ function runPrismaDbPush(backendDir: string, databaseUrl: string): Promise<{ ok:
   }
   return new Promise((resolve) => {
     let output = '';
+    let settled = false;
+    const finish = (result: { ok: boolean; detail: string }) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      resolve(result);
+    };
+
     const p = child_process.spawn(process.execPath, [cliEntry, 'db', 'push', '--accept-data-loss'], {
       cwd: backendDir,
-      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', DATABASE_URL: databaseUrl },
+      env: {
+        ...process.env,
+        ELECTRON_RUN_AS_NODE: '1',
+        DATABASE_URL: databaseUrl,
+        // This app runs fully offline/on-prem — disable Prisma's outbound
+        // update-check/telemetry call. On a machine with no internet access
+        // or a firewall blocking it, that call has been observed to crash
+        // the CLI process with an unhandled promise rejection
+        // ("node:internal/process/promises:394 triggerUncaughtException"),
+        // which surfaced as "Database Service" failing on the boot screen.
+        CHECKPOINT_DISABLE: '1',
+        PRISMA_HIDE_UPDATE_MESSAGE: '1',
+      },
     });
     p.stdout?.on('data', (d) => { output += d.toString(); });
     p.stderr?.on('data', (d) => { output += d.toString(); });
     p.on('exit', (code) => {
       if (code === 0) {
-        resolve({ ok: true, detail: 'Database schema is in sync' });
+        finish({ ok: true, detail: 'Database schema is in sync' });
       } else {
-        resolve({ ok: false, detail: output.trim().slice(-500) || `exit code ${code}` });
+        finish({ ok: false, detail: output.trim().slice(-500) || `exit code ${code}` });
       }
     });
-    p.on('error', (err) => resolve({ ok: false, detail: err.message }));
+    p.on('error', (err) => finish({ ok: false, detail: err.message }));
+
+    // Defensive timeout: never let a hung/unresponsive CLI call block startup forever.
+    const timeout = setTimeout(() => {
+      try { p.kill(); } catch {}
+      finish({ ok: false, detail: 'Schema sync timed out after 60s' });
+    }, 60000);
   });
 }
 

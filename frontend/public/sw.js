@@ -1,5 +1,5 @@
 // idiibi FPA pro — Service Worker
-const CACHE = 'idiibi-fpa-v2.3.1';
+const CACHE = 'idiibi-fpa-v2.3.2';
 
 const PRECACHE = [
   '/manifest.json',
