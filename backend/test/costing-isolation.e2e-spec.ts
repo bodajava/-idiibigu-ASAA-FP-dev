@@ -26,15 +26,30 @@ describe('Costing and Commercial Isolation/CRUD (e2e)', () => {
 
     prisma = app.get(PrismaService);
 
+    // Clean up to ensure test isolation
+    await prisma.customer.deleteMany({
+      where: {
+        OR: [
+          { code: { in: ['CUST-SECT-01', 'CUST-SECT-02'] } },
+          { sector: { code: { in: ['TEST-SECTOR-A', 'TEST-SECTOR-B'] } } }
+        ]
+      },
+    });
+    await prisma.customerSector.deleteMany({
+      where: { code: { in: ['TEST-SECTOR-A', 'TEST-SECTOR-B'] } },
+    });
+
     // Login to get token
     const loginRes = await request(app.getHttpServer())
       .post('/api/auth/login')
       .send({ email: 'admin@idiibi.com', password: 'Admin@123456' });
 
     authToken = loginRes.body.accessToken;
-  }, 30_000);
+  }, 120_000);
 
   afterAll(async () => {
+    const prismaService = app.get(PrismaService);
+    await prismaService.$disconnect();
     await app.close();
   });
 
@@ -65,7 +80,7 @@ describe('Costing and Commercial Isolation/CRUD (e2e)', () => {
     it('should list sectors only for the requested company', async () => {
       // List for Company 1
       const resA = await request(app.getHttpServer())
-        .get('/api/customer-sectors')
+        .get('/api/customer-sectors?limit=100')
         .set(h('1'));
       expect(resA.status).toBe(200);
       const dataA = resA.body.data ?? resA.body;
@@ -73,7 +88,7 @@ describe('Costing and Commercial Isolation/CRUD (e2e)', () => {
 
       // List for Company 2 (isolation check)
       const resB = await request(app.getHttpServer())
-        .get('/api/customer-sectors')
+        .get('/api/customer-sectors?limit=100')
         .set(h('2'));
       expect(resB.status).toBe(200);
       const dataB = resB.body.data ?? resB.body;
@@ -112,7 +127,7 @@ describe('Costing and Commercial Isolation/CRUD (e2e)', () => {
 
       // List should not contain deleted sector
       const res = await request(app.getHttpServer())
-        .get('/api/customer-sectors')
+        .get('/api/customer-sectors?limit=100')
         .set(h('1'));
       const data = res.body.data ?? res.body;
       expect(data.some((s: any) => s.id.toString() === sectorId)).toBe(false);
@@ -185,14 +200,14 @@ describe('Costing and Commercial Isolation/CRUD (e2e)', () => {
 
     it('should list price lists under company and respect isolation', async () => {
       const resA = await request(app.getHttpServer())
-        .get('/api/customer-price-lists')
+        .get('/api/customer-price-lists?limit=100')
         .set(h('1'));
       expect(resA.status).toBe(200);
       const dataA = resA.body.data ?? resA.body;
       expect(dataA.some((p: any) => p.id.toString() === priceListId)).toBe(true);
 
       const resB = await request(app.getHttpServer())
-        .get('/api/customer-price-lists')
+        .get('/api/customer-price-lists?limit=100')
         .set(h('2'));
       expect(resB.status).toBe(200);
       const dataB = resB.body.data ?? resB.body;
@@ -206,7 +221,7 @@ describe('Costing and Commercial Isolation/CRUD (e2e)', () => {
       expect(del.status).toBe(200);
 
       const res = await request(app.getHttpServer())
-        .get('/api/customer-price-lists')
+        .get('/api/customer-price-lists?limit=100')
         .set(h('1'));
       const data = res.body.data ?? res.body;
       expect(data.some((p: any) => p.id.toString() === priceListId)).toBe(false);

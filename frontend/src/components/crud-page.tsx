@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Plus, Search, Trash2, Pencil, Upload } from 'lucide-react';
+import { Plus, Search, Trash2, Pencil, Upload, AlertTriangle } from 'lucide-react';
 import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
 import { TableWrapper, type Column } from '@/components/ui/table-wrapper';
@@ -38,6 +38,9 @@ export interface CrudPageProps<T extends { id: string }> {
   canDelete?: boolean;
   requiresCompany?: boolean;
   importModule?: string;
+  /** Optional dependency warning shown as an amber banner above the table.
+   *  Use to communicate required import ordering to users. */
+  importDependencyNote?: React.ReactNode;
   extraHeaderActions?: React.ReactNode;
   extraRowActions?: (item: T) => React.ReactNode;
 }
@@ -56,6 +59,7 @@ export function CrudPage<T extends { id: string }>({
   canDelete = true,
   requiresCompany = true,
   importModule,
+  importDependencyNote,
   extraHeaderActions,
   extraRowActions,
 }: CrudPageProps<T>) {
@@ -256,6 +260,14 @@ export function CrudPage<T extends { id: string }>({
           )}
         </div>
       </PageHeader>
+
+      {/* Dependency note */}
+      {importDependencyNote && (
+        <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-700/50 dark:bg-amber-900/20 dark:text-amber-300">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <div>{importDependencyNote}</div>
+        </div>
+      )}
 
       {/* Search */}
       <div className="flex items-center gap-3">

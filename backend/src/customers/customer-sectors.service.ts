@@ -195,9 +195,19 @@ export class CustomerSectorsService {
       );
     }
 
-    const deletedSector = await this.prisma.customerSector.update({
-      where: { id },
-      data: { deletedAt: new Date() },
+    const deletedSector = await this.prisma.$transaction(async (tx) => {
+      const deleted = await tx.customerSector.update({
+        where: { id },
+        data: { deletedAt: new Date() },
+      });
+
+      // Cascade soft-delete to sector discounts
+      await tx.sectorMonthlyDiscount.updateMany({
+        where: { sectorId: id, deletedAt: null },
+        data: { deletedAt: new Date() },
+      });
+
+      return deleted;
     });
 
     await this.prisma.auditLog.create({

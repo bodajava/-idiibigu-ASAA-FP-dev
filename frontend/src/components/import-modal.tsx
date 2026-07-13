@@ -200,6 +200,20 @@ function generateClientCsv(
   return [header, ...lines].join('\n');
 }
 
+/**
+ * Remove duplicate error messages from each row's errors array.
+ * Uses the exact message string as the deduplication key.
+ * This is a defensive frontend layer — the backend should already
+ * emit each error once, but this guard prevents any regression
+ * from causing visible duplicate lines in the UI preview.
+ */
+function deduplicateRowErrors(rows: RowPreviewResult[]): RowPreviewResult[] {
+  return rows.map((row) => ({
+    ...row,
+    errors: Array.from(new Set(row.errors)),
+  }));
+}
+
 function downloadCsv(csv: string, filename: string) {
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
@@ -475,12 +489,14 @@ export function ImportModal({
           });
           setPreviewRows(null);
         } else {
-          setPreviewRows(previewResponse.rows as RowPreviewResult[]);
+          // Deduplicate errors on each row before storing in state.
+          // Each unique error message must appear at most once per row.
+          setPreviewRows(deduplicateRowErrors(previewResponse.rows as RowPreviewResult[]));
           setStructuredError(null);
         }
       } else if (Array.isArray(data)) {
         // Legacy format: array of rows
-        setPreviewRows(data as RowPreviewResult[]);
+        setPreviewRows(deduplicateRowErrors(data as RowPreviewResult[]));
         setStructuredError(null);
       }
     } catch (err: unknown) {

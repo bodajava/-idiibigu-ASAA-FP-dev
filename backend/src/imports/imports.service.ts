@@ -145,7 +145,8 @@ export class ImportsService {
           const aliasToField = new Map<string, string>();
           for (const col of def.columns) {
             aliasToField.set(col.field.toLowerCase(), col.field);
-            for (const alias of col.aliases) {
+            aliasToField.set(col.display.toLowerCase().replace(/[\s_-]+/g, ''), col.field);
+            for (const alias of col.aliases || []) {
               const clean = alias.toLowerCase().replace(/[\s_-]+/g, '');
               aliasToField.set(clean, col.field);
             }
@@ -173,17 +174,34 @@ export class ImportsService {
     errors: string[],
     rowNum?: number,
   ): Promise<bigint | null> {
-    const trimmed = String(value).trim();
+    // Normalize value: convert to string, replace unicode spaces with standard space, and trim.
+    const trimmed = String(value)
+      .replace(/[\s\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+/g, ' ')
+      .trim();
     if (!trimmed) return null;
 
     const prismaModel = (this.prisma as any)[fk.model] as any;
     if (!prismaModel?.findFirst) return null;
 
+    // Check if the model has a deletedAt column by checking its properties/schema or using a dynamic check.
+    // Since we don't have metadata easily accessible, we check if fk.model is one of the soft-deletable models,
+    // or we can dynamically build conditions. To be safe, we check if 'deletedAt' is in the prisma model delegate or
+    // we simply inspect if the model is customerSector, sectorMonthlyDiscount, customerMonthlyDiscount, customerPriceList, customer, product, supplier, material, unit.
+    const softDeletableModels = [
+      'customer', 'product', 'customerSector', 'customerMonthlyDiscount', 'sectorMonthlyDiscount', 
+      'customerPriceList', 'supplier', 'material', 'unit'
+    ];
+    const isSoftDeletable = softDeletableModels.includes(fk.model);
+
     const orConditions = fk.lookupFields.map((f) => {
-      if (f === 'name' || f === 'code' || f === 'sku') {
-        return { [f]: trimmed, companyId };
+      const cond: any = { [f]: trimmed, companyId };
+      if (isSoftDeletable) {
+        cond.deletedAt = null;
       }
-      return { [f]: trimmed, companyId };
+      if (fk.model === 'customer' || fk.model === 'product') {
+        cond.isActive = true;
+      }
+      return cond;
     });
 
     const record = await prismaModel.findFirst({
@@ -551,14 +569,12 @@ export class ImportsService {
         }
       }
 
+      // FK validation: resolveTransactionReferences already attempted lookup.
+      // If assignField is still empty here it means resolution failed and the
+      // error was already pushed there.  Do NOT call resolveFKColumn a second
+      // time — that would produce duplicate error messages.
       if (col.fkLookup && !row[col.fkLookup.assignField]) {
-        const raw = String(val).trim();
-        if (raw) {
-          const id = await this.resolveFKColumn(col.fkLookup, raw, companyId, errors);
-          if (id !== null) {
-            row[col.fkLookup.assignField] = id;
-          }
-        }
+        // Error already pushed by resolveTransactionReferences. Skip.
       }
     }
 
@@ -1132,7 +1148,7 @@ export class ImportsService {
           if (price !== undefined) {
             await (tx as any).customerMonthlyPrice.upsert({
               where: {
-                uq_monthly_price_month: { priceListLineId: line.id, periodMonth: m },
+                priceListLineId_periodMonth: { priceListLineId: line.id, periodMonth: m },
               },
               update: { unitPrice: price },
               create: {

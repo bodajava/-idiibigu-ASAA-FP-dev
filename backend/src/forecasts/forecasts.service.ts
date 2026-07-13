@@ -22,6 +22,7 @@ import { UpdateForecastStatusDto } from './dto/update-forecast-status.dto';
 import { PaginationDto } from '../common/dto/pagination.dto';
 import { CostingService } from '../costing/costing.service';
 import { ExchangeRatesService } from '../exchange-rates/exchange-rates.service';
+import { CustomersService } from '../customers/customers.service';
 
 export type QueryForecastCycle = ForecastCycle & {
   forecastLines: (ForecastLine & {
@@ -164,6 +165,7 @@ export class ForecastsService {
     private readonly fiscalLockService: FiscalLockService,
     private readonly costingService: CostingService,
     private readonly exchangeRatesService: ExchangeRatesService,
+    private readonly customersService: CustomersService,
   ) {}
 
   private async ensureCompanyBelongsToTenant(
@@ -1004,6 +1006,19 @@ export class ForecastsService {
               unitPrice = costing.totalCost;
             } else if (acc.type === 'revenue') {
               unitPrice = costing.sellingPrice;
+              if (customerId) {
+                const resolved = await this.customersService.resolvePriceAndDiscount(
+                  customerId,
+                  productId,
+                  cycle.fiscalYear,
+                  month,
+                  companyId,
+                );
+                if (resolved.unitPrice !== null) {
+                  unitPrice = resolved.unitPrice;
+                }
+                unitPrice = unitPrice * (1 - resolved.discountPct / 100);
+              }
             }
 
             if (

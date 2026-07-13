@@ -190,11 +190,23 @@ export interface Customer {
   name: string;
   email?: string;
   phone?: string;
+  customerType?: 'retail' | 'wholesale' | 'distributor' | 'internal' | 'other';
+  region?: string;
+  creditLimit?: number;
+  paymentTerms?: number;
+  sectorId?: string;
+  customerNumber?: string;
+  isActive: boolean;
   companyId: string;
   tenantId: string;
   version: number;
   createdAt: string;
   updatedAt: string;
+  sector?: {
+    id: string;
+    name: string;
+    code: string;
+  };
 }
 
 export interface CreateCustomerPayload {
@@ -202,6 +214,13 @@ export interface CreateCustomerPayload {
   name: string;
   email?: string;
   phone?: string;
+  customerType?: 'retail' | 'wholesale' | 'distributor' | 'internal' | 'other';
+  region?: string;
+  creditLimit?: number;
+  paymentTerms?: number;
+  sectorId?: string;
+  customerNumber?: string;
+  isActive?: boolean;
 }
 
 export type UpdateCustomerPayload = Partial<CreateCustomerPayload> & { version: number };
