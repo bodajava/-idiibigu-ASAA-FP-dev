@@ -1,8 +1,8 @@
 # Project Information
 
 - **Project Name**: idiibi FP&A Platform (ASAA)
-- **Version**: v2.3.1
-- **Current Build**: production-v2.3.1
+- **Version**: v2.3.5
+- **Current Build**: production-v2.3.5
 - **Last Updated**: 2026-07-13T11:54:00+03:00
 - **Development Status**: Active Development / Stable
 - **Environment**: Development & Staging
@@ -206,7 +206,7 @@ To maintain audit integrity and close fiscal periods, the platform checks lock s
 
 ## 2026-07-13
 ### Version:
-v2.3.1
+v2.3.5
 
 ### Task Name:
 Customer Domain Price List Importer & SKU Reference Fixes
@@ -262,5 +262,5 @@ Completed
 - [x] Excel Upload Preview Deduplication
 - [x] Cascade Soft Deletes
 - [x] Searchable Select Dropdowns
-- [x] Product SKU Template Update (v2.3.1)
+- [x] Product SKU Template Update (v2.3.5)
 - [ ] Notifications and Auditing dashboard views
