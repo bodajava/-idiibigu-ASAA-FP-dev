@@ -20,6 +20,25 @@ import { PreviewActualImportDto } from './dto/preview-actual-import.dto';
 import { PaginationDto } from '../common/dto/pagination.dto';
 import { SimpleCache } from '../common/utils/cache.util';
 
+/** Maximum rows per createMany call inside a $transaction to avoid timeouts. */
+const ACTUAL_LINE_CHUNK_SIZE = 500;
+
+/**
+ * Insert actual-line rows in chunked batches inside a Prisma transaction.
+ * The transaction remains all-or-nothing — if any chunk fails the entire
+ * transaction rolls back. Chunking only prevents individual SQL statements
+ * from being unbounded.
+ */
+async function chunkedCreateMany(
+  tx: Prisma.TransactionClient,
+  data: Prisma.ActualLineCreateManyInput[],
+): Promise<void> {
+  for (let i = 0; i < data.length; i += ACTUAL_LINE_CHUNK_SIZE) {
+    const chunk = data.slice(i, i + ACTUAL_LINE_CHUNK_SIZE);
+    await tx.actualLine.createMany({ data: chunk });
+  }
+}
+
 export type QueryActualImport = ActualImport & {
   actualLines: ActualLine[];
 };
@@ -600,12 +619,11 @@ export class ActualImportsService {
               referenceNo: r.line!.referenceNo,
             }));
 
-          await tx.actualLine.createMany({
-            data: linesToInsert,
-          });
+          await chunkedCreateMany(tx, linesToInsert);
         } else if (createDto.actualLines && createDto.actualLines.length > 0) {
-          await tx.actualLine.createMany({
-            data: createDto.actualLines.map((line) => ({
+          await chunkedCreateMany(
+            tx,
+            createDto.actualLines.map((line) => ({
               actualImportId: createdImport.id,
               accountId: BigInt(line.accountId),
               siteId: line.siteId ? BigInt(line.siteId) : null,
@@ -621,7 +639,7 @@ export class ActualImportsService {
               amount: line.amount,
               referenceNo: line.referenceNo,
             })),
-          });
+          );
         }
       }
 
@@ -864,15 +882,14 @@ export class ActualImportsService {
                 referenceNo: r.line!.referenceNo,
               }));
 
-            await tx.actualLine.createMany({
-              data: linesToInsert,
-            });
+            await chunkedCreateMany(tx, linesToInsert);
           } else if (
             updateDto.actualLines &&
             updateDto.actualLines.length > 0
           ) {
-            await tx.actualLine.createMany({
-              data: updateDto.actualLines.map((line) => ({
+            await chunkedCreateMany(
+              tx,
+              updateDto.actualLines.map((line) => ({
                 actualImportId: id,
                 accountId: BigInt(line.accountId),
                 siteId: line.siteId ? BigInt(line.siteId) : null,
@@ -888,7 +905,7 @@ export class ActualImportsService {
                 amount: line.amount,
                 referenceNo: line.referenceNo,
               })),
-            });
+            );
           }
         }
       }

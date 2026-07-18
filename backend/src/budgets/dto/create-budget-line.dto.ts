@@ -87,14 +87,14 @@ export class CreateBudgetLineDto {
   @IsOptional()
   unitPrice?: number;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     description: 'Total amount of this line',
     example: 1550.0,
   })
   @IsNumber({}, { message: 'amount must be a number' })
   @Min(0, { message: 'amount cannot be negative' })
-  @IsNotEmpty({ message: 'amount is required' })
-  amount!: number;
+  @IsOptional()
+  amount?: number;
 
   @ApiPropertyOptional({
     description: 'Additional notes or explanations',

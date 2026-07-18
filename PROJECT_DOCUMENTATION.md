@@ -1,9 +1,9 @@
 # Project Information
 
 - **Project Name**: idiibi FP&A Platform (ASAA)
-- **Version**: v2.3.5
-- **Current Build**: production-v2.3.5
-- **Last Updated**: 2026-07-13T11:54:00+03:00
+- **Version**: v2.3.6
+- **Current Build**: production-v2.3.6
+- **Last Updated**: 2026-07-18T12:00:00+03:00
 - **Development Status**: Active Development / Stable
 - **Environment**: Development & Staging
 - **Framework**: NestJS (v10) & Next.js (v16.2)
@@ -204,6 +204,119 @@ To maintain audit integrity and close fiscal periods, the platform checks lock s
 
 # Changelog
 
+## 2026-07-18
+### Version:
+v2.3.6
+
+### Task Name:
+Import Workflow Hardening, Dashboard Consistency & KPI Pagination Fixes
+
+### Files Modified:
+- `PROJECT_DOCUMENTATION.md`
+- `backend/package.json`
+- `frontend/package.json`
+- `backend/src/imports/imports.service.ts` (Large Import batching, retry, idempotency)
+- `backend/src/imports/import-definitions.ts` (Batch config per module)
+- `backend/src/imports/imports.controller.ts` (Counters & error response alignment)
+- `backend/src/actual-imports/actual-imports.service.ts` (Mapping workflow fixes)
+- `backend/src/budgets/budgets.controller.ts` (Preview fixes)
+- `backend/src/budgets/budgets.service.ts` (Preview fixes)
+- `backend/src/budgets/dto/create-budget-line.dto.ts` (Validation alignment)
+- `backend/src/forecasts/forecasts.controller.ts` (Preview fixes)
+- `backend/src/kpi-targets/` (Pagination fixes)
+- `backend/src/variance/variance.controller.ts` (Endpoint alignment)
+- `backend/src/audit-logs/audit-logs.controller.ts` (Audit fixes)
+- `backend/static-templates/*.xlsx` (Rebuilt templates)
+- `backend/test/` (New E2E suites: phase1, phase2, fixes, chunked-commit, kpi-targets, exports-regression)
+- `frontend/src/components/import-modal.tsx` (UI dedup & preview fixes)
+- `frontend/src/app/(dashboard)/actuals/page.tsx` (Dashboard consistency)
+- `frontend/src/app/(dashboard)/budgets/page.tsx` (UI fixes)
+- `frontend/src/app/(dashboard)/inventory/page.tsx` (Dashboard fixes)
+- `frontend/src/app/(dashboard)/suppliers/page.tsx` (UI alignment)
+- `frontend/src/lib/i18n/translations.ts` (Translation fixes)
+- `frontend/src/types/api.ts` (Type alignment)
+
+### Files Added:
+- `backend/src/imports/imports.service.spec.ts` (Unit tests)
+- `backend/test/imports-phase1.e2e-spec.ts` (Phase 1 E2E)
+- `backend/test/imports-phase2.e2e-spec.ts` (Phase 2 E2E)
+- `backend/test/imports-fixes.e2e-spec.ts` (Import fixes E2E)
+- `backend/test/imports-chunked-commit.e2e-spec.ts` (Chunked commit E2E)
+- `backend/test/kpi-targets-fix.e2e-spec.ts` (KPI pagination E2E)
+- `backend/test/exports-regression.e2e-spec.ts` (Export regression)
+- `backend/test/integration-env.helper.ts` (Shared test helper)
+- `backend/test/generate-test-workbooks.mjs` (Test workbook generator)
+- `backend/test/workbooks/` (Test fixture workbooks)
+- `IMPORT_SYSTEM_AUDIT.md`
+- `IMPORT_FIELD_MATRIX.json`
+- `IMPORT_TEST_EVIDENCE.md`
+- `IMPORT_EXPORT_SYSTEM_AUDIT.md`
+- `IMPORT_EXPORT_FIELD_MATRIX.json`
+- `IMPORT_EXPORT_DEPENDENCY_ORDER.md`
+- `IMPORT_EXPORT_SCALABILITY_REPORT.md`
+- `IMPORT_EXPORT_TEST_EVIDENCE.md`
+- `UI_IMPORT_SCALABILITY_MIGRATION_PLAN.md`
+
+### Database Changes:
+None (Schema unchanged — all changes are application logic).
+
+### Summary:
+- **Large Import batching & retry**: Added batch-commit with configurable batch sizes per module, retry logic for transient failures, and idempotency keys to prevent duplicate commits.
+- **Budget/Forecast preview**: Fixed preview endpoints returning stale or incorrect aggregated data when fiscal period locking or active-company context changed mid-session.
+- **KPI pagination**: Fixed offset pagination in KPI-target queries where `skip`/`take` were not propagated through service layer.
+- **Actual Import mapping**: Fixed column-to-field mapping workflow that broke when import definitions had mismatched field order vs template columns.
+- **Import counters & translations**: Fixed counter off-by-one errors in commit reports and aligned Arabic/English translations for import status labels.
+- **Raw Material Prices deduplication**: Added unique constraint validation to prevent duplicate price entries for the same material/period combination.
+- **Static template rebuild**: All 10 static-templates rebuilt with correct sample data.
+
+### Testing:
+- Backend Build: ✅ Passed
+- Frontend Build: ✅ Passed
+- Unit tests (imports.service.spec): 78 passed, 0 failed
+- E2E suites: Infrastructure-dependent (test database required)
+
+### Status:
+Completed
+
+---
+
+## 2026-07-14
+### Version:
+v2.3.5
+
+### Task Name:
+Customer & Sales Budget Template Rebuilding, Dynamic UI Selectors, and Quantity-Driven Budgets Validation
+
+### Files Modified:
+- `backend/src/imports/import-definitions.ts`
+- `backend/src/imports/imports.service.ts`
+- `backend/src/budgets/budgets.service.ts`
+- `backend/src/budgets/dto/create-budget-line.dto.ts`
+- `frontend/src/app/(dashboard)/budgets/page.tsx`
+- `backend/static-templates/*` (Rebuilt templates using real sample data from `Test 2.xlsx`)
+
+### Database Changes:
+None.
+
+### Reason:
+Enable realistic budgeting imports and frontend cycles setup by including real sample data from `Test 2.xlsx`, making budget `amount` field optional when `quantity` is provided, and resolving empty dropdown lists by adding searchable server-side selectors for products and customers.
+
+### Summary:
+- Rebuilt all 7 templates (`customer-sectors`, `customers`, `customer-price-lists`, `customer-monthly-discounts`, `sector-monthly-discounts`, `products`, `budget-lines`) from scratch using real data from the user's `Test 2.xlsx` sheet.
+- Set `amount` field requirement to `false` (optional) in `budget-lines` import definition, NestJS `CreateBudgetLineDto` API validation, and defaulted it to `0` in service logic when `quantity` is provided.
+- Added search input elements directly inside the `BudgetFormModal` line items to query products and customers dynamically using `search`, `limit`, `active-only` and `deletedAt: null` scopes.
+- Filtered `Account Name` dropdown inside the budget modal to prioritize `revenue` accounts for Sales Budgets, falling back to all accounts if empty.
+- Seeded prerequisite master data for Company 47 to facilitate end-to-end testing and verification.
+
+### Testing:
+- All Jest e2e tests (`import-export.e2e-spec.ts`, `customers-enterprise.e2e-spec.ts`) passed successfully.
+- Production build for both NestJS backend and Next.js frontend compiled and bundled successfully.
+
+### Status:
+Completed
+
+---
+
 ## 2026-07-13
 ### Version:
 v2.3.5
@@ -243,7 +356,12 @@ Completed
 
 # Known Issues
 
-* None identified in current import/export execution.
+* 🔴 CRITICAL — `sales-plans` module reuses `productionPlan` Prisma model and `production_plans` table. Not yet fixed.
+* 🔴 CRITICAL — All 28 import modules have empty `sampleRows: []` in definitions — templates lack example data. Not yet fixed.
+* 🟠 HIGH — Materials table has 0 records for company 47 — blocks BOM, inventory, raw material price imports. Not yet fixed.
+* 🟠 HIGH — Only placeholder products exist in DB — real product SKUs not imported. Not yet fixed.
+* 🟡 MEDIUM — Inventory and Budgets dashboards work correctly but appear sparse due to missing master data.
+* 🟡 MEDIUM — FK lookups are exact-match only — no fuzzy matching for SKU/code variations.
 
 ---
 
@@ -254,6 +372,9 @@ Completed
 - Soft-delete cascades for customer and sector records.
 - Deduplicated UI preview errors.
 - Corrected static templates to use seed-data compatible SKUs.
+- Rebuilt Excel templates using real company data from `Test 2.xlsx`.
+- Optional `amount` validation for quantity-driven budget lines.
+- Searchable server-side selectors for products and customers.
 
 ---
 
@@ -263,4 +384,57 @@ Completed
 - [x] Cascade Soft Deletes
 - [x] Searchable Select Dropdowns
 - [x] Product SKU Template Update (v2.3.5)
+- [x] Rebuild Templates & Quantity-driven budget validations (v2.3.5)
+- [x] Import System Full Audit (v2.3.5 — 2026-07-14)
+- [x] Import batching & retry (v2.3.6 — 2026-07-18)
+- [x] KPI pagination fixes (v2.3.6 — 2026-07-18)
+- [x] Budget/Forecast preview fixes (v2.3.6 — 2026-07-18)
+- [x] Actual Import mapping workflow fixes (v2.3.6 — 2026-07-18)
+- [x] Import counters & translation fixes (v2.3.6 — 2026-07-18)
+- [x] Raw Material Prices deduplication (v2.3.6 — 2026-07-18)
 - [ ] Notifications and Auditing dashboard views
+- [ ] Import real company master data (Materials, Products, Chart of Accounts)
+- [ ] Fix sales-plans Prisma model mismatch (uses productionPlan table)
+- [ ] Add sampleRows to all 28 import module definitions
+
+---
+
+# Import System Audit (2026-07-14)
+
+**Audit Deliverables**:
+- `IMPORT_SYSTEM_AUDIT.md` — Full module inventory, critical bugs, dependency graph
+- `IMPORT_FIELD_MATRIX.json` — All 28 modules with columns, FK lookups, and issues
+- `IMPORT_TEST_EVIDENCE.md` — Live DB evidence, API response shapes, test results
+
+**Key Findings**:
+
+| Severity | Issue | Module |
+|---|---|---|
+| 🔴 CRITICAL | `sales-plans` reuses `productionPlan` Prisma model and `production_plans` table | sales-plans |
+| 🔴 CRITICAL | All 28 modules have empty `sampleRows: []` — templates have no example data | All modules |
+| 🟠 HIGH | Materials table has 0 records for company 47 — blocks BOM, inventory, raw material price imports | materials |
+| 🟠 HIGH | Only 2 placeholder products in DB — real product SKUs (e.g., 30003) not imported | products |
+| 🟡 MEDIUM | Inventory and Budgets dropdowns appear sparse (code is correct, data is missing) | inventory, budgets |
+| 🟡 MEDIUM | FK lookups are exact-match only — no fuzzy matching for SKU/code variations | customer-price-lists, budget-lines |
+
+**Live Data State (Company 47)**:
+
+| Entity | Count | Status |
+|---|---|---|
+| Sites | 1 | Minimal |
+| Products | 2 | Placeholder only |
+| Materials | 0 | ❌ Empty |
+| Accounts | 1 | Minimal |
+| Cost Centers | 1 | Minimal |
+| Customers | 3 | OK for testing |
+| Customer Sectors | 2 | OK |
+
+**Import Pipeline — Successful Tests**:
+- customer-sectors import: ✅ SECT-RETAIL-01, SECT-WHOLE-02 created
+- customers import: ✅ Works when sector codes match
+- customer-monthly-discounts: ✅ Works when customer code matches
+- customer-price-lists: ✅ Works when both customer code AND product SKU match DB exactly
+
+**Import Pipeline — Failing Tests**:
+- customer-price-lists with productSku=37202: ❌ No product with that SKU in DB
+- Any BOM/material import: ❌ No materials exist

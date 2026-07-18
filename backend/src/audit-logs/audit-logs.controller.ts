@@ -6,6 +6,7 @@ import {
   Query,
   Request,
   Res,
+  Logger,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -32,6 +33,7 @@ interface RequestWithUser extends ExpressRequest {
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('audit-logs')
 export class AuditLogsController {
+  private readonly logger = new Logger(AuditLogsController.name);
   constructor(private readonly auditLogsService: AuditLogsService) {}
 
   @Get()
@@ -52,13 +54,20 @@ export class AuditLogsController {
     @Request() req: RequestWithUser,
     @Res() res: Response,
   ) {
+    const LIMIT = 100_000;
     const result = await this.auditLogsService.findAll(req.user.tenantId, {
       ...paginationDto,
       page: 1,
-      limit: 1000,
+      limit: LIMIT,
     });
     const rows = (result.data ?? []) as unknown as Record<string, unknown>[];
-    sendCsv(res, 'audit-logs.csv', rows);
+    const total = (result.total ?? rows.length) as number;
+    if (total > LIMIT) {
+      this.logger.warn(`Audit-log export truncated: ${total} available, ${LIMIT} exported (cap ${LIMIT})`);
+      res.setHeader('X-Export-Truncated', `available=${total}&limit=${LIMIT}`);
+    }
+    const safeCols = ['id', 'tenantId', 'userId', 'entityType', 'entityId', 'action', 'ipAddress', 'userAgent', 'createdAt'];
+    sendCsv(res, 'audit-logs.csv', rows, safeCols);
   }
 
   @Get(':id')

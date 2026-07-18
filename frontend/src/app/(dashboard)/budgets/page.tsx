@@ -894,6 +894,17 @@ function BudgetFormModal({
   const [overrideEnabled, setOverrideEnabled] = useState(false);
   const [overrideReason, setOverrideReason] = useState('');
 
+  const [localProducts, setLocalProducts] = useState<Product[]>(products);
+  const [localCustomers, setLocalCustomers] = useState<Customer[]>(customers);
+
+  useEffect(() => {
+    setLocalProducts(products);
+  }, [products]);
+
+  useEffect(() => {
+    setLocalCustomers(customers);
+  }, [customers]);
+
   useEffect(() => {
     let active = true;
     void Promise.resolve().then(() => {
@@ -1100,11 +1111,15 @@ function BudgetFormModal({
                         className="h-8 rounded border border-slate-200 bg-white px-2 text-xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                         required
                       >
-                        {accounts.map((acc) => (
-                          <option key={acc.id} value={acc.id}>
-                            [{acc.code}] {acc.name}
-                          </option>
-                        ))}
+                        {(() => {
+                          const revs = accounts.filter(a => a.type === 'revenue' || (a as any).accountType === 'revenue');
+                          const list = revs.length > 0 ? revs : accounts;
+                          return list.map((acc) => (
+                            <option key={acc.id} value={acc.id}>
+                              [{acc.code}] {acc.name}
+                            </option>
+                          ));
+                        })()}
                       </select>
                     </div>
 
@@ -1164,14 +1179,14 @@ function BudgetFormModal({
                       />
                     </div>
                     <div className="flex flex-col gap-1">
-                      <label htmlFor={`line-amt-${idx}`} className="text-xs font-semibold text-slate-500">{t('common.amount')} *</label>
+                      <label htmlFor={`line-amt-${idx}`} className="text-xs font-semibold text-slate-500">{t('common.amount')} {!line.quantity && '*'}</label>
                       <input
                         id={`line-amt-${idx}`}
                         type="number"
                         min="0"
-                        required
-                        value={line.amount}
-                        onChange={(e) => updateLineField(idx, 'amount', Number(e.target.value))}
+                        required={!line.quantity}
+                        value={line.amount ?? ''}
+                        onChange={(e) => updateLineField(idx, 'amount', e.target.value ? Number(e.target.value) : undefined)}
                         className="h-8 rounded border border-slate-200 bg-white px-2 text-xs text-slate-700 font-semibold text-emerald-700 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                       />
                     </div>
@@ -1205,6 +1220,24 @@ function BudgetFormModal({
                     </div>
                     <div className="flex flex-col gap-1">
                       <label htmlFor={`line-prod-${idx}`} className="text-xs font-semibold text-slate-500">{t('nav.products')}</label>
+                      <input
+                        type="text"
+                        placeholder="Search product..."
+                        className="h-7 mb-1 rounded border border-slate-200 bg-white px-2 text-xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                        onChange={async (e) => {
+                          const query = e.target.value.trim();
+                          if (query.length >= 2) {
+                            try {
+                              const res = await apiGet<PaginatedResponse<Product>>(`/products?search=${encodeURIComponent(query)}&limit=50`);
+                              setLocalProducts(res.data);
+                            } catch (err) {
+                              console.error(err);
+                            }
+                          } else if (query === '') {
+                            setLocalProducts(products);
+                          }
+                        }}
+                      />
                       <select
                         id={`line-prod-${idx}`}
                         value={line.productId ?? ''}
@@ -1212,13 +1245,31 @@ function BudgetFormModal({
                         className="h-8 rounded border border-slate-200 bg-white px-2 text-xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                       >
                         <option value="">—</option>
-                        {products.map((p) => (
-                          <option key={p.id} value={p.id}>{p.name}</option>
+                        {localProducts.map((p) => (
+                          <option key={p.id} value={p.id}>{p.name} [{p.sku}]</option>
                         ))}
                       </select>
                     </div>
                     <div className="flex flex-col gap-1">
                       <label htmlFor={`line-cust-${idx}`} className="text-xs font-semibold text-slate-500">{t('nav.customers')}</label>
+                      <input
+                        type="text"
+                        placeholder="Search customer..."
+                        className="h-7 mb-1 rounded border border-slate-200 bg-white px-2 text-xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                        onChange={async (e) => {
+                          const query = e.target.value.trim();
+                          if (query.length >= 2) {
+                            try {
+                              const res = await apiGet<PaginatedResponse<Customer>>(`/customers?search=${encodeURIComponent(query)}&limit=50`);
+                              setLocalCustomers(res.data);
+                            } catch (err) {
+                              console.error(err);
+                            }
+                          } else if (query === '') {
+                            setLocalCustomers(customers);
+                          }
+                        }}
+                      />
                       <select
                         id={`line-cust-${idx}`}
                         value={line.customerId ?? ''}
@@ -1226,8 +1277,8 @@ function BudgetFormModal({
                         className="h-8 rounded border border-slate-200 bg-white px-2 text-xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                       >
                         <option value="">—</option>
-                        {customers.map((c) => (
-                          <option key={c.id} value={c.id}>{c.name}</option>
+                        {localCustomers.map((c) => (
+                          <option key={c.id} value={c.id}>{c.name} [{c.code}]</option>
                         ))}
                       </select>
                     </div>

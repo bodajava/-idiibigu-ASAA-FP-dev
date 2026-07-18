@@ -10,6 +10,7 @@ import {
   Query,
   Request,
   Res,
+  Logger,
   BadRequestException,
 } from '@nestjs/common';
 import {
@@ -51,6 +52,7 @@ interface RequestWithUser extends ExpressRequest {
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('forecasts')
 export class ForecastsController {
+  private readonly logger = new Logger(ForecastsController.name);
   constructor(private readonly forecastsService: ForecastsService) {}
 
   @Post()
@@ -99,15 +101,22 @@ export class ForecastsController {
     @Request() req: RequestWithUser,
     @Res() res: Response,
   ) {
+    const LIMIT = 100_000;
     const result = await this.forecastsService.findAll(
       companyId,
       req.user.tenantId,
-      { ...paginationDto, page: 1, limit: 1000 },
+      { ...paginationDto, page: 1, limit: LIMIT },
       req.user.id,
       req.user.role?.name,
     );
     const rows = (result as unknown as { data?: Record<string, unknown>[] }).data ?? [];
-    sendCsv(res, 'forecast-cycles.csv', rows);
+    const total = (result as unknown as { total?: number }).total ?? rows.length;
+    if (total > LIMIT) {
+      this.logger.warn(`Forecast export truncated: ${total} available, ${LIMIT} exported (cap ${LIMIT})`);
+      res.setHeader('X-Export-Truncated', `available=${total}&limit=${LIMIT}`);
+    }
+    const safeCols = ['id', 'companyId', 'scenarioId', 'name', 'fiscalYear', 'basePeriod', 'method', 'status', 'createdBy', 'approvedBy', 'approvedAt', 'createdAt', 'updatedAt'];
+    sendCsv(res, 'forecast-cycles.csv', rows, safeCols);
   }
 
   @Get(':id')

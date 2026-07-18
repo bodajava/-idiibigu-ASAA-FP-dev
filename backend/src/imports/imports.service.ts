@@ -76,19 +76,141 @@ export interface PreviewResponse {
   rows: RowPreviewResult[];
 }
 
+export interface BatchResult {
+  batchIndex: number;
+  rowCount: number;
+  inserted: number;
+  updated: number;
+  skipped: number;
+  failed: boolean;
+  error?: string;
+}
+
 export interface ImportCommitResult {
   expectedRows: number;
   insertedRows: number;
   updatedRows: number;
   skippedRows: number;
   failedRows: number;
+  validationFailures: number;
+  commitFailures: number;
+  unprocessedRows: number;
   dbVerified: boolean;
   beforeCount: number;
   afterCount: number;
+  /** Batch-level breakdown when chunked commit is active */
+  batches?: BatchResult[];
+  /** True if at least one batch failed after earlier batches succeeded */
+  partialFailure?: boolean;
+  /** Idempotency key used for this commit (echoed from request) */
+  idempotencyKey?: string;
+  /** Commit session status: 'completed' on full success, 'partial' on partial failure */
+  status?: 'completed' | 'partial';
+  /** Indexes of batches that completed successfully (for retry/resume) */
+  completedBatchIndexes?: number[];
+  /** Total valid rows processed across all completed batches (for batchSize-independent resume) */
+  processedValidRows?: number;
 }
 
 const SUPPORTED_EXTENSIONS = /\.(csv|xlsx|xls)$/i;
 const UNSUPPORTED_EXTENSIONS = /\.(numbers)$/i;
+
+/* ─── Bounded TTL Cache for idempotent commit retry ─────────────
+ *
+ * DESIGN NOTES
+ * ─────────────
+ * This cache is in-memory (single-instance only) because the existing
+ * Prisma models (ImportJob, ActualImport) lack the fields needed for
+ * per-request idempotency (idempotencyKey, requestHash, partial state).
+ * Adding a migration is avoided per requirements.
+ *
+ * Cache guarantees:
+ *   - Max 1000 entries (LRU eviction when exceeded)
+ *   - 30-minute TTL with periodic cleanup every 10 minutes
+ *   - Keys scoped by tenantId:companyId:userId:module:idempotencyKey
+ *   - Full-completed results are returned on retry without re-execution
+ *   - Partial results are NOT returned as completed — they enable resume
+ *   - Different payload with same key → rejected with 409 Conflict
+ *
+ * SINGLE-INSTANCE LIMITATION
+ * This cache is process-local. In a multi-replica deployment, each
+ * instance has its own cache. The idempotency guarantee holds only
+ * for requests routed to the same instance. Cross-instance retries
+ * with the same key will be treated as fresh commits. To make this
+ * fully production-safe, replace with a persistent store (ImportJob
+ * or a new ImportSession model) with a database migration.
+ */
+
+interface CacheEntry {
+  result: ImportCommitResult;
+  requestHash: string;
+  scopedKey: string;
+  createdAt: number;
+  expiresAt: number;
+}
+
+const CACHE_MAX_ENTRIES = 1000;
+const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
+const CACHE_CLEANUP_INTERVAL_MS = 10 * 60 * 1000; // 10 minutes
+
+const commitCache = new Map<string, CacheEntry>();
+
+/** Periodic cache cleanup — removes expired entries */
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, entry] of commitCache) {
+    if (now > entry.expiresAt) commitCache.delete(key);
+  }
+  // Also evict LRU if over max
+  if (commitCache.size > CACHE_MAX_ENTRIES) {
+    const sorted = [...commitCache.entries()].sort((a, b) => a[1].createdAt - b[1].createdAt);
+    const toRemove = sorted.slice(0, sorted.length - CACHE_MAX_ENTRIES);
+    for (const [key] of toRemove) commitCache.delete(key);
+  }
+}, CACHE_CLEANUP_INTERVAL_MS).unref();
+
+function makeScopedKey(tenantId: bigint, companyId: bigint, userId: bigint, module: string, idempotencyKey: string): string {
+  return `${tenantId}:${companyId}:${userId}:${module}:${idempotencyKey}`;
+}
+
+function hashRequest(module: string, rows: unknown[]): string {
+  let hash = 5381;
+  const str = module + '||' + JSON.stringify(rows);
+  for (let i = 0; i < str.length; i++) {
+    hash = ((hash << 5) + hash) + str.charCodeAt(i);
+    hash |= 0;
+  }
+  return hash.toString(36);
+}
+
+/** Default number of rows per commit batch when chunked processing is active */
+export const DEFAULT_COMMIT_BATCH_SIZE = Number(process.env.IMPORT_COMMIT_BATCH_SIZE ?? 500);
+
+/** Hard maximum for client-supplied batchSize (prevents unbounded single-transaction) */
+export const MAX_COMMIT_BATCH_SIZE = Number(process.env.IMPORT_MAX_BATCH_SIZE ?? 10000);
+
+/**
+ * Validates and clamps the client-supplied batch size.
+ * - Default: 500 (env: IMPORT_COMMIT_BATCH_SIZE)
+ * - Minimum: 1
+ * - Maximum: 10 000 (env: IMPORT_MAX_BATCH_SIZE)
+ * - Non-integer, zero, negative → throw BadRequestException
+ */
+function parseBatchSize(raw: unknown): number {
+  if (raw === undefined || raw === null) return DEFAULT_COMMIT_BATCH_SIZE;
+  const n = Number(raw);
+  if (!Number.isInteger(n)) {
+    throw new BadRequestException(`batchSize must be an integer, got ${typeof raw}`);
+  }
+  if (n < 1) {
+    throw new BadRequestException(`batchSize must be at least 1, got ${n}`);
+  }
+  const max = MAX_COMMIT_BATCH_SIZE;
+  if (n > max) {
+    throw new BadRequestException(`batchSize must be at most ${max}, got ${n}`);
+  }
+  return n;
+}
 
 @Injectable()
 export class ImportsService {
@@ -97,7 +219,7 @@ export class ImportsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly fiscalLockService: FiscalLockService,
-  ) {}
+  ) { }
 
   /* ─── Resolve module key with backward compat ──────────────────────── */
 
@@ -188,7 +310,7 @@ export class ImportsService {
     // or we can dynamically build conditions. To be safe, we check if 'deletedAt' is in the prisma model delegate or
     // we simply inspect if the model is customerSector, sectorMonthlyDiscount, customerMonthlyDiscount, customerPriceList, customer, product, supplier, material, unit.
     const softDeletableModels = [
-      'customer', 'product', 'customerSector', 'customerMonthlyDiscount', 'sectorMonthlyDiscount', 
+      'customer', 'product', 'customerSector', 'customerMonthlyDiscount', 'sectorMonthlyDiscount',
       'customerPriceList', 'supplier', 'material', 'unit'
     ];
     const isSoftDeletable = softDeletableModels.includes(fk.model);
@@ -290,6 +412,92 @@ export class ImportsService {
     return null;
   }
 
+  /* ─── Bulk FK Resolution ────────────────────────────────────────────── */
+
+  private async bulkResolveFKs(
+    def: ImportDefinition,
+    normalizedRows: RowData[],
+    companyId: bigint,
+  ): Promise<Map<string, Map<string, bigint>>> {
+    // Per FK column, collect unique lookup values across all rows
+    const fkValues = new Map<string, Set<string>>();
+    const fkDefs = new Map<string, FkLookupDef>();
+    const colFieldToFkField = new Map<string, string>();
+
+    for (const col of def.columns) {
+      if (!col.fkLookup) continue;
+      const sourceField = col.field;
+      const values = new Set<string>();
+      for (const row of normalizedRows) {
+        const raw = row[sourceField];
+        if (raw == null || raw === '') continue;
+        const trimmed = String(raw)
+          .replace(/[\s\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+/g, ' ')
+          .trim()
+          .toLowerCase();
+        if (trimmed) values.add(trimmed);
+      }
+      if (values.size > 0) {
+        fkValues.set(sourceField, values);
+        fkDefs.set(sourceField, col.fkLookup);
+        colFieldToFkField.set(col.fkLookup.assignField, sourceField);
+      }
+    }
+
+    // Bulk query per FK model
+    const resultMaps = new Map<string, Map<string, bigint>>();
+
+    for (const [sourceField, uniqueValues] of fkValues) {
+      const fk = fkDefs.get(sourceField)!;
+      const valueArray = Array.from(uniqueValues);
+
+      const prismaModel = (this.prisma as any)[fk.model] as any;
+      if (!prismaModel?.findMany) continue;
+
+      const softDeletableModels = [
+        'customer', 'product', 'customerSector', 'customerMonthlyDiscount', 'sectorMonthlyDiscount',
+        'customerPriceList', 'supplier', 'material', 'unit',
+      ];
+      const isSoftDeletable = softDeletableModels.includes(fk.model);
+
+      // Build WHERE with OR across all lookup fields
+      const orConditions = fk.lookupFields.map((f) => {
+        const cond: any = {
+          [f]: { in: valueArray },
+          companyId,
+        };
+        if (isSoftDeletable) cond.deletedAt = null;
+        if (fk.model === 'customer' || fk.model === 'product') {
+          cond.isActive = true;
+        }
+        return cond;
+      });
+
+      const records = await prismaModel.findMany({
+        where: { OR: orConditions },
+        select: { id: true, ...Object.fromEntries(fk.lookupFields.map((f) => [f, true])) },
+      });
+
+      // Build map: normalized lookup value -> id
+      const lookupMap = new Map<string, bigint>();
+      for (const rec of records) {
+        for (const field of fk.lookupFields) {
+          const val = String((rec as any)[field])
+            .toLowerCase()
+            .replace(/[\s\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+/g, ' ')
+            .trim();
+          if (val) {
+            lookupMap.set(val, (rec as any).id as bigint);
+          }
+        }
+      }
+
+      resultMaps.set(sourceField, lookupMap);
+    }
+
+    return resultMaps;
+  }
+
   /* ─── Preview ──────────────────────────────────────────────────────── */
 
   async preview(
@@ -348,13 +556,13 @@ export class ImportsService {
       if (message.includes('Invalid Opening Quote') || message.includes('PK')) {
         throw new BadRequestException(
           'The uploaded file format does not match its extension. ' +
-            'The file appears to be an Excel workbook saved with a .csv extension. ' +
-            'Please rename it with the correct .xlsx extension.',
+          'The file appears to be an Excel workbook saved with a .csv extension. ' +
+          'Please rename it with the correct .xlsx extension.',
         );
       }
       throw new BadRequestException(
         'The uploaded file could not be parsed. ' +
-          'Please ensure the file is not corrupted and is in CSV or Excel format.',
+        'Please ensure the file is not corrupted and is in CSV or Excel format.',
       );
     }
 
@@ -392,6 +600,19 @@ export class ImportsService {
       }
     }
 
+    const mod = this.resolve(module) ?? module;
+    const def = getDefinition(mod);
+
+    // Phase 1: Normalize all rows
+    const normalizedRows: RowData[] = rawRows.map((row) => this.normalizeKeys(row, mod));
+
+    // Phase 2: Bulk resolve all FK values
+    let fkMaps: Map<string, Map<string, bigint>> | null = null;
+    if (def) {
+      fkMaps = await this.bulkResolveFKs(def, normalizedRows, companyId);
+    }
+
+    // Phase 3: Process rows using pre-resolved FK maps
     const results: RowPreviewResult[] = [];
     const allWarnings: string[] = [];
     const allErrors: string[] = [];
@@ -400,25 +621,50 @@ export class ImportsService {
       allWarnings.push(`Fiscal period lock detected — some rows belong to locked periods and will be rejected.`);
     }
 
-    const mod = this.resolve(module) ?? module;
-    for (let i = 0; i < rawRows.length; i++) {
-      const rawRow = rawRows[i];
-      const normalized = this.normalizeKeys(rawRow, mod);
+    for (let i = 0; i < normalizedRows.length; i++) {
+      const normalized = normalizedRows[i];
       const errors: string[] = [];
 
-      const resolved = await this.resolveTransactionReferences(
-        normalized,
-        mod,
-        companyId,
-        errors,
-        i + 1,
-      );
+      // Assign resolved FK IDs from bulk maps when available, fallback per-FK otherwise
+      const hasBulkMaps = def && fkMaps && fkMaps.size > 0;
+      for (const col of def?.columns || []) {
+        if (!col.fkLookup) continue;
+        const raw = normalized[col.field];
+        if (raw == null || raw === '') continue;
 
-      await this.validateRow(mod, resolved, companyId, tenantId, errors);
+        if (hasBulkMaps && fkMaps!.has(col.field)) {
+          // Bulk path
+          const lookupMap = fkMaps!.get(col.field)!;
+          const normalizedVal = String(raw)
+            .replace(/[\s\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+/g, ' ')
+            .trim()
+            .toLowerCase();
+          const resolvedId = lookupMap.get(normalizedVal);
+          if (resolvedId) {
+            normalized[col.fkLookup.assignField] = resolvedId;
+          } else {
+            errors.push(`${col.fkLookup.label} "${raw}" was not found (row ${i + 1}). Please import ${col.fkLookup.label}s first.`);
+          }
+        } else {
+          // Per-row fallback for this FK
+          const fkId = await this.resolveFKColumn(
+            col.fkLookup,
+            String(raw),
+            companyId,
+            errors,
+            i + 1,
+          );
+          if (fkId !== null) {
+            normalized[col.fkLookup.assignField] = fkId;
+          }
+        }
+      }
+
+      await this.validateRow(mod, normalized, companyId, tenantId, errors);
 
       // Check if row belongs to a locked fiscal period
-      const rowFy = Number(resolved.fiscalYear || resolved.fiscalyear);
-      const rowPm = Number(resolved.periodMonth || resolved.periodmonth || resolved.period_month);
+      const rowFy = Number(normalized.fiscalYear || normalized.fiscalyear);
+      const rowPm = Number(normalized.periodMonth || normalized.periodmonth || normalized.period_month);
       if (!isNaN(rowFy) && rowFy > 0) {
         const fullYearLock = lockedPairs.has(`${rowFy}-*`);
         const specificLock = !isNaN(rowPm) && rowPm >= 1 && rowPm <= 12 && lockedPairs.has(`${rowFy}-${rowPm}`);
@@ -433,7 +679,7 @@ export class ImportsService {
 
       results.push({
         index: i + 1,
-        data: rawRow,
+        data: rawRows[i],
         isValid: errors.length === 0,
         errors,
       });
@@ -465,8 +711,8 @@ export class ImportsService {
       if (message.includes('Invalid Opening Quote')) {
         throw new BadRequestException(
           'The uploaded file format does not match its extension. ' +
-            'This file appears to be an Excel workbook (.xlsx) saved with a .csv extension. ' +
-            'Please rename it with the correct .xlsx extension and upload again.',
+          'This file appears to be an Excel workbook (.xlsx) saved with a .csv extension. ' +
+          'Please rename it with the correct .xlsx extension and upload again.',
         );
       }
       throw new BadRequestException(
@@ -490,7 +736,7 @@ export class ImportsService {
       if (err instanceof BadRequestException) throw err;
       throw new BadRequestException(
         `The ${fileType === 'xlsx' ? 'Excel' : 'Excel 97-2003'} file could not be parsed. ` +
-          'Please ensure the file is not corrupted.',
+        'Please ensure the file is not corrupted.',
       );
     }
   }
@@ -539,16 +785,42 @@ export class ImportsService {
       if (val === undefined || val === null || val === '') continue;
 
       if (col.type === 'number') {
+        // Month fields can accept names (Jan, January, Arabic, Q1–Q4) — try parsing first
         if (col.field === 'periodMonth' || col.field === 'period_month' || col.display.toLowerCase().includes('month')) {
           const parsed = this.parseMonthValue(val as string | number);
           if (parsed === null) {
             errors.push(`${col.display} must be a valid month (1–12, Jan, January, Q1–Q4, or Arabic month name).`);
+            continue;
           }
-        } else {
-          const num = Number(val);
-          if (isNaN(num)) {
-            errors.push(`${col.display} must be a number.`);
+          // Use parsed numeric value for range checks below
+          const monthNum = parsed;
+          if (col.minValue !== undefined && monthNum < col.minValue) {
+            errors.push(`${col.display} must be ${col.minValue} or more.`);
           }
+          if (col.maxValue !== undefined && monthNum > col.maxValue) {
+            errors.push(`${col.display} must be ${col.maxValue} or less.`);
+          }
+          continue;
+        }
+
+        const num = Number(val);
+        if (!isFinite(num)) {
+          errors.push(`${col.display} must be a valid finite number.`);
+          continue;
+        }
+
+        if (col.minValue !== undefined && num < col.minValue) {
+          errors.push(`${col.display} must be ${col.minValue} or more.`);
+        }
+
+        if (col.maxValue !== undefined && num > col.maxValue) {
+          errors.push(`${col.display} must be ${col.maxValue} or less.`);
+        }
+      }
+
+      if (col.type === 'string' && col.maxLength !== undefined && typeof val === 'string') {
+        if (val.length > col.maxLength) {
+          errors.push(`${col.display} must be ${col.maxLength} characters or fewer.`);
         }
       }
 
@@ -655,6 +927,7 @@ export class ImportsService {
     tenantId: bigint,
     userId: bigint,
     userRole: string = '',
+    options?: { batchSize?: number; idempotencyKey?: string },
   ): Promise<ImportCommitResult> {
     const mod = this.resolve(module) ?? module;
 
@@ -663,8 +936,50 @@ export class ImportsService {
       throw new BadRequestException(`Unknown module: ${module}`);
     }
 
+    // Idempotency check — scoped key + request hash verification
+    if (options?.idempotencyKey) {
+      const scopedKey = makeScopedKey(tenantId, companyId, userId, mod, options.idempotencyKey);
+      const cached = commitCache.get(scopedKey);
+      if (cached) {
+        const expectedHash = hashRequest(mod, rows);
+        if (cached.requestHash !== expectedHash) {
+          // Hash mismatch — idempotencyKey reused with different payload. MUST reject.
+          this.logger.warn({
+            operation: 'import-commit-idempotent-hash-mismatch',
+            module: mod,
+            companyId: companyId.toString(),
+            idempotencyKey: options.idempotencyKey,
+          });
+          throw new BadRequestException(
+            `Idempotency key "${options.idempotencyKey}" was already used with a different request payload. ` +
+            'Each idempotency key is unique to a specific set of rows.',
+          );
+        }
+        // Hash matches
+        if (cached.result.status === 'completed') {
+          // Full-completed → return cached result without re-execution
+          this.logger.log({
+            operation: 'import-commit-idempotent-hit',
+            module: mod,
+            companyId: companyId.toString(),
+            idempotencyKey: options.idempotencyKey,
+          });
+          return cached.result;
+        }
+        // status === 'partial' → resume below via completedBatchIndexes
+        this.logger.log({
+          operation: 'import-commit-idempotent-resume',
+          module: mod,
+          companyId: companyId.toString(),
+          idempotencyKey: options.idempotencyKey,
+          completedBatches: cached.result.completedBatchIndexes?.length,
+        });
+      }
+    }
+
+    // Validate rows and separate validation failures
     const validRows: RowData[] = [];
-    let failCount = 0;
+    let validationFailures = 0;
 
     for (let i = 0; i < rows.length; i++) {
       const rawRow = rows[i];
@@ -681,22 +996,38 @@ export class ImportsService {
       if (errors.length === 0) {
         validRows.push(resolved);
       } else {
-        failCount++;
+        validationFailures++;
       }
     }
 
     const expectedRows = validRows.length;
     if (expectedRows === 0) {
-      return {
+      const emptyResult: ImportCommitResult = {
         expectedRows: 0,
         insertedRows: 0,
         updatedRows: 0,
         skippedRows: 0,
-        failedRows: failCount,
+        failedRows: validationFailures,
+        validationFailures,
+        commitFailures: 0,
+        unprocessedRows: 0,
         dbVerified: true,
         beforeCount: 0,
         afterCount: 0,
+        idempotencyKey: options?.idempotencyKey,
+        status: validationFailures > 0 ? 'completed' : 'completed',
       };
+      if (options?.idempotencyKey) {
+        const scopedKey = makeScopedKey(tenantId, companyId, userId, mod, options.idempotencyKey);
+        commitCache.set(scopedKey, {
+          result: emptyResult,
+          requestHash: hashRequest(mod, rows),
+          scopedKey,
+          createdAt: Date.now(),
+          expiresAt: Date.now() + CACHE_TTL_MS,
+        });
+      }
+      return emptyResult;
     }
 
     // Check fiscal period lock for the fiscal years present in import rows
@@ -714,72 +1045,238 @@ export class ImportsService {
     }
 
     const isUpdateOnly = def.updateOnly;
+    const moduleDefault = def.defaultBatchSize ?? DEFAULT_COMMIT_BATCH_SIZE;
+    const batchSize = options?.batchSize != null ? parseBatchSize(options?.batchSize) : moduleDefault;
 
-    const {
-      beforeCount,
-      afterCount,
-      actualInserts,
-      actualUpdates,
-      actualSkips,
-    } = await this.prisma.$transaction(async (tx) => {
-      const execCount = async (): Promise<number> => {
-        if (def.countQuery) {
-          return eval(`tx.${def.countQuery}`);
-        }
-        return (tx as any)[def.prismaModel].count({ where: { companyId } }) as Promise<number>;
-      };
-
-      const before = await execCount();
-
-      let ins = 0;
-      let upd = 0;
-      let skp = 0;
-
-      for (const row of validRows) {
-        const handled = await this.commitRow(mod, row, companyId, tenantId, userId, tx);
-        if (handled === 'insert') ins++;
-        else if (handled === 'update') upd++;
-        else skp++;
+    // Retry/resume: if cache entry has processedValidRows, skip already-processed rows
+    // Using absolute row count (not batchIndex × batchSize) so a retry with
+    // a different batchSize still resumes correctly.
+    let rowOffset = 0;
+    if (options?.idempotencyKey) {
+      const scopedKey = makeScopedKey(tenantId, companyId, userId, mod, options.idempotencyKey);
+      const prior = commitCache.get(scopedKey);
+      if (prior && prior.result.processedValidRows != null && prior.result.processedValidRows > 0) {
+        rowOffset = prior.result.processedValidRows;
+        this.logger.log({
+          operation: 'import-commit-resume',
+          module: mod,
+          companyId: companyId.toString(),
+          idempotencyKey: options.idempotencyKey,
+          skippedBatches: prior.result.completedBatchIndexes?.length,
+          rowOffset,
+          totalValidRows: validRows.length,
+        });
       }
+    }
 
-      const after = await execCount();
+    // If all rows were already processed by a prior attempt, return the cached result
+    if (rowOffset >= validRows.length) {
+      if (options?.idempotencyKey) {
+        const scopedKey = makeScopedKey(tenantId, companyId, userId, mod, options.idempotencyKey);
+        const prior = commitCache.get(scopedKey);
+        if (prior) {
+          this.logger.log({
+            operation: 'import-commit-all-processed',
+            module: mod,
+            companyId: companyId.toString(),
+            rowOffset,
+            validRowsLength: validRows.length,
+          });
+          return prior.result;
+        }
+      }
+      // No cache entry but offset >= length — return synthetic completed result
+      return {
+        expectedRows: 0,
+        insertedRows: 0,
+        updatedRows: 0,
+        skippedRows: 0,
+        failedRows: validationFailures,
+        validationFailures,
+        commitFailures: 0,
+        unprocessedRows: 0,
+        dbVerified: true,
+        beforeCount: 0,
+        afterCount: 0,
+        batches: [],
+        partialFailure: false,
+        idempotencyKey: options?.idempotencyKey,
+        status: 'completed' as const,
+        completedBatchIndexes: [],
+        processedValidRows: 0,
+      };
+    }
 
-      return { beforeCount: before, afterCount: after, actualInserts: ins, actualUpdates: upd, actualSkips: skp };
-    });
+    // Initial count before any batch
+    const initialCount = await this.executeCount(def, companyId, tenantId, this.prisma);
 
+    // Process rows in batches — each batch in its own transaction
+    const batches: BatchResult[] = [];
+    const completedBatchIndexes: number[] = [];
+    let totalIns = 0;
+    let totalUpd = 0;
+    let totalSkp = 0;
+    let processedValidRows = 0;
+    let partialFailure = false;
+    let commitFailures = 0;
+    let unprocessedRows = 0;
+
+    for (let b = rowOffset; b < validRows.length; b += batchSize) {
+      const chunk = validRows.slice(b, b + batchSize);
+      const batchIndex = Math.floor(b / batchSize);
+
+      try {
+        const batchResult = await this.prisma.$transaction(async (tx) => {
+          let ins = 0;
+          let upd = 0;
+          let skp = 0;
+
+          for (const row of chunk) {
+            const handled = await this.commitRow(mod, row, companyId, tenantId, userId, tx);
+            if (handled === 'insert') ins++;
+            else if (handled === 'update') upd++;
+            else skp++;
+          }
+
+          return { inserted: ins, updated: upd, skipped: skp };
+        });
+
+        batches.push({
+          batchIndex,
+          rowCount: chunk.length,
+          inserted: batchResult.inserted,
+          updated: batchResult.updated,
+          skipped: batchResult.skipped,
+          failed: false,
+        });
+        completedBatchIndexes.push(batchIndex);
+        totalIns += batchResult.inserted;
+        totalUpd += batchResult.updated;
+        totalSkp += batchResult.skipped;
+        processedValidRows += chunk.length;
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        commitFailures += chunk.length;
+        batches.push({
+          batchIndex,
+          rowCount: chunk.length,
+          inserted: 0,
+          updated: 0,
+          skipped: 0,
+          failed: true,
+          error: message,
+        });
+        partialFailure = true;
+
+        // Rows in remaining batches were never attempted
+        const remaining = validRows.length - (b + chunk.length);
+        unprocessedRows = remaining;
+
+        break;
+      }
+    }
+
+    // Final count after all completed batches
+    const finalCount = await this.executeCount(def, companyId, tenantId, this.prisma);
+    const netIncrease = finalCount - initialCount;
+
+    // DB verification
     let dbVerified = true;
-    const netIncrease = afterCount - beforeCount;
-
     if (!isUpdateOnly && def.countQuery) {
-      if (netIncrease !== actualInserts) {
+      if (netIncrease !== totalIns) {
         dbVerified = false;
         this.logger.error({
           operation: 'import-commit-verify',
           module: mod,
           companyId: companyId.toString(),
           userId: userId.toString(),
-          expectedInserts: actualInserts,
+          expectedInserts: totalIns,
           actualNetIncrease: netIncrease,
-          beforeCount,
-          afterCount,
-          message: `DB count mismatch: expected +${actualInserts} rows, got +${netIncrease}`,
+          beforeCount: initialCount,
+          afterCount: finalCount,
+          message: `DB count mismatch: expected +${totalIns} rows, got +${netIncrease}`,
         });
       }
     }
 
-    if (actualInserts > 0 && netIncrease === 0 && !isUpdateOnly && def.countQuery) {
+    if (totalIns > 0 && netIncrease === 0 && !isUpdateOnly && def.countQuery) {
       dbVerified = false;
       this.logger.error({
         operation: 'import-commit-zero-insert',
         module: mod,
         companyId: companyId.toString(),
         userId: userId.toString(),
-        error: `Expected ${actualInserts} inserts but DB count did not change (before=${beforeCount}, after=${afterCount})`,
+        error: `Expected ${totalIns} inserts but DB count did not change (before=${initialCount}, after=${finalCount})`,
         stack: new Error().stack,
       });
       throw new InternalServerErrorException(
-        `Import verification failed: expected ${actualInserts} row(s) to be inserted but the database count did not change. No data was persisted.`,
+        `Import verification failed: expected ${totalIns} row(s) to be inserted but the database count did not change. No data was persisted.`,
       );
+    }
+
+    const totalFailedRows = validationFailures + commitFailures + unprocessedRows;
+
+    // Status: 'completed' only when ALL conditions are met
+    const isFullySuccessful =
+      !partialFailure &&
+      unprocessedRows === 0 &&
+      commitFailures === 0 &&
+      dbVerified === true;
+    const commitStatus: 'completed' | 'partial' = isFullySuccessful ? 'completed' : 'partial';
+
+    // Cumulative counters: when resuming, add prior successful counts only.
+    // When the current attempt succeeds fully (no partial failure), cumulativeFailed
+    // reflects ONLY the current validation failures — prior failures that were
+    // resolved by this retry are NOT carried over.
+    let cumulativeIns = totalIns;
+    let cumulativeUpd = totalUpd;
+    let cumulativeSkp = totalSkp;
+    let cumulativeFailed = totalFailedRows;
+    if (options?.idempotencyKey && rowOffset > 0 && partialFailure) {
+      const prior = commitCache.get(makeScopedKey(tenantId, companyId, userId, mod, options.idempotencyKey));
+      if (prior && prior.result.status === 'partial') {
+        cumulativeIns += prior.result.insertedRows;
+        cumulativeUpd += prior.result.updatedRows;
+        cumulativeSkp += prior.result.skippedRows;
+        // Only carry forward failures if this retry also failed partially
+        cumulativeFailed += prior.result.validationFailures + prior.result.commitFailures + prior.result.unprocessedRows;
+      }
+    }
+
+    // ─── Counter reconciliation ────────────────────────────────────────
+    // expectedRows = validRows.length (rows that passed validation).
+    // When resuming (rowOffset > 0), the current batch only processes
+    // remaining rows, so we compare against the subset size.
+    const rowsInThisRun = validRows.length - rowOffset;
+    const processedCount = totalIns + totalUpd + totalSkp + commitFailures + unprocessedRows;
+    if (processedCount !== rowsInThisRun) {
+      this.logger.error({
+        operation: 'import-commit-counter-mismatch',
+        module: mod,
+        expectedRows,
+        rowOffset,
+        rowsInThisRun,
+        insertedRows: totalIns,
+        updatedRows: totalUpd,
+        skippedRows: totalSkp,
+        commitFailures,
+        unprocessedRows,
+        processedCount,
+        message: `Counter reconciliation failed: ${processedCount} !== ${rowsInThisRun} (expectedRows=${expectedRows}, offset=${rowOffset})`,
+      });
+    }
+
+    // Also reconcile total input rows = validationFailures + expectedRows
+    const totalInputRows = validationFailures + expectedRows;
+    if (totalInputRows !== rows.length) {
+      this.logger.error({
+        operation: 'import-commit-input-mismatch',
+        module: mod,
+        totalRows: rows.length,
+        validationFailures,
+        expectedRows,
+        message: `Input reconciliation failed: ${validationFailures} + ${expectedRows} !== ${rows.length}`,
+      });
     }
 
     await this.prisma.auditLog.create({
@@ -792,13 +1289,26 @@ export class ImportsService {
         newValues: JSON.stringify({
           module: mod,
           expectedRows,
-          insertedRows: actualInserts,
-          updatedRows: actualUpdates,
-          skippedRows: actualSkips,
-          failedRows: failCount,
-          beforeCount,
-          afterCount,
+          insertedRows: totalIns,
+          updatedRows: totalUpd,
+          skippedRows: totalSkp,
+          validationFailures,
+          commitFailures,
+          unprocessedRows,
+          failedRows: totalFailedRows,
+          status: commitStatus,
+          beforeCount: initialCount,
+          afterCount: finalCount,
           dbVerified,
+          partialFailure,
+          batchCount: batches.length,
+          completedBatchIndexes,
+          idempotencyKey: options?.idempotencyKey,
+          resumedFromPrior: rowOffset > 0,
+          cumulativeIns,
+          cumulativeUpd,
+          cumulativeSkp,
+          cumulativeFailed,
         }),
       },
     });
@@ -811,25 +1321,72 @@ export class ImportsService {
       companyId: companyId.toString(),
       userId: userId.toString(),
       expectedRows,
-      insertedRows: actualInserts,
-      updatedRows: actualUpdates,
-      skippedRows: actualSkips,
-      failedRows: failCount,
-      beforeCount,
-      afterCount,
+      insertedRows: totalIns,
+      updatedRows: totalUpd,
+      skippedRows: totalSkp,
+      validationFailures,
+      commitFailures,
+      unprocessedRows,
+      failedRows: totalFailedRows,
+      status: commitStatus,
+      beforeCount: initialCount,
+      afterCount: finalCount,
       dbVerified,
+      partialFailure,
+      resumedFromPrior: rowOffset > 0,
+      cumulativeIns,
+      cumulativeUpd,
+      cumulativeSkp,
+      cumulativeFailed,
     });
 
-    return {
+    // processedValidRows must be cumulative across all runs for correct resume
+    const cumulativeProcessedValidRows = rowOffset + processedValidRows;
+    const result: ImportCommitResult = {
       expectedRows,
-      insertedRows: actualInserts,
-      updatedRows: actualUpdates,
-      skippedRows: actualSkips,
-      failedRows: failCount,
+      insertedRows: cumulativeIns,
+      updatedRows: cumulativeUpd,
+      skippedRows: cumulativeSkp,
+      failedRows: cumulativeFailed,
+      validationFailures,
+      commitFailures,
+      unprocessedRows,
       dbVerified,
-      beforeCount,
-      afterCount,
+      beforeCount: initialCount,
+      afterCount: finalCount,
+      batches,
+      partialFailure,
+      idempotencyKey: options?.idempotencyKey,
+      status: commitStatus,
+      completedBatchIndexes,
+      processedValidRows: cumulativeProcessedValidRows,
     };
+
+    if (options?.idempotencyKey) {
+      const scopedKey = makeScopedKey(tenantId, companyId, userId, mod, options.idempotencyKey);
+      commitCache.set(scopedKey, {
+        result,
+        requestHash: hashRequest(mod, rows),
+        scopedKey,
+        createdAt: Date.now(),
+        expiresAt: Date.now() + CACHE_TTL_MS,
+      });
+    }
+
+    return result;
+  }
+
+  /** Execute the count query outside of any batch transaction */
+  private async executeCount(
+    def: ImportDefinition,
+    companyId: bigint,
+    tenantId: bigint,
+    tx: PrismaTx,
+  ): Promise<number> {
+    if (def.countQuery) {
+      return eval(`tx.${def.countQuery}`);
+    }
+    return (tx as any)[def.prismaModel].count({ where: { companyId } }) as Promise<number>;
   }
 
   /* ─── Commit Single Row (dispatched by definition strategy) ────────── */
@@ -934,7 +1491,7 @@ export class ImportsService {
     tenantId: bigint,
     userId: bigint,
     tx: PrismaTx,
-  ): Promise<'insert' | 'skip'> {
+  ): Promise<'insert' | 'update' | 'skip'> {
     const def = getDefinition(mod)!;
 
     switch (def.moduleKey) {
@@ -1018,7 +1575,7 @@ export class ImportsService {
             periodMonth,
             quantity: Number(row.quantity || row.qty || 0),
             unitPrice: Number(row.unitPrice || row.unitprice || 0),
-            amount: Number(row.amount),
+            amount: Number(row.amount || 0),
             notes: row.notes ? String(row.notes).trim() : null,
           },
         });
@@ -1130,13 +1687,18 @@ export class ImportsService {
         }
 
         // Find or create CustomerPriceListLine
-        let line = await (tx as any).customerPriceListLine.findFirst({
+        const existingLine = await (tx as any).customerPriceListLine.findFirst({
           where: { priceListId: priceList.id, productId },
         });
-        if (!line) {
+        let isNewLine = false;
+        let line;
+        if (existingLine) {
+          line = existingLine;
+        } else {
           line = await (tx as any).customerPriceListLine.create({
             data: { priceListId: priceList.id, productId },
           });
+          isNewLine = true;
         }
 
         // Upsert monthly prices for months 1-12
@@ -1159,7 +1721,7 @@ export class ImportsService {
             });
           }
         }
-        return 'insert';
+        return isNewLine ? 'insert' : 'update';
       }
 
       default:
@@ -1209,17 +1771,38 @@ export class ImportsService {
         if (!materialId) return 'skip';
 
         const effectiveDate = this.parseDateValue(row.effectiveDate || row.effectivedate) ?? new Date();
+        const priceValue = Number(row.price);
 
+        // Update material's current purchase price
         await (tx as any).material.update({
           where: { id: materialId },
-          data: { purchasePrice: Number(row.price) },
+          data: { purchasePrice: priceValue },
         });
 
+        // Check if a price record already exists for this material + date combo
+        const existing = await (tx as any).rawMaterialPrice.findFirst({
+          where: {
+            companyId,
+            materialId,
+            priceDate: effectiveDate,
+          },
+        });
+
+        if (existing) {
+          // Update existing record (re-import scenario)
+          await (tx as any).rawMaterialPrice.update({
+            where: { id: existing.id },
+            data: { price: priceValue },
+          });
+          return 'update';
+        }
+
+        // Create new record
         await (tx as any).rawMaterialPrice.create({
           data: {
             companyId,
             materialId,
-            price: Number(row.price),
+            price: priceValue,
             priceDate: effectiveDate,
           },
         });

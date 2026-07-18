@@ -1,6 +1,6 @@
 {
   "name": "backend",
-  "version": "2.3.5",
+  "version": "2.3.6",
   "description": "",
   "author": "",
   "private": true,
@@ -19,6 +19,8 @@
     "test:cov": "jest --coverage",
     "reset": "node --env-file=.env --import tsx scripts/reset-business-data.ts",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
+    "test:int": "jest --config ./test/jest-e2e.json --testPathPatterns='imports-phase1'",
+    "test:int:all": "jest --config ./test/jest-e2e.json",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "seed": "node --env-file=.env -r ts-node/register -r tsconfig-paths/register prisma/seed.ts",
     "db:seed": "tsx prisma/seed.ts",

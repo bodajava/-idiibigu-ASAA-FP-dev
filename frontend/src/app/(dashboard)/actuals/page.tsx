@@ -77,6 +77,10 @@ export default function ActualsPage() {
   const [materials, setMaterials] = useState<Material[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
 
+  // Master Data Loading States
+  const [isLoadingMasterData, setIsLoadingMasterData] = useState(false);
+  const [masterDataError, setMasterDataError] = useState<string | null>(null);
+
   // Wizard / New Import States
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizardStep, setWizardStep] = useState(1);
@@ -141,7 +145,10 @@ export default function ActualsPage() {
   // ---------------------------------------------------------------------------
   useEffect(() => {
     if (!activeCompanyId) return;
+    let cancelled = false;
     async function loadData() {
+      setIsLoadingMasterData(true);
+      setMasterDataError(null);
       try {
         const [accs, sts, ccs, prds, mats, custs, maps] = await Promise.all([
           apiGet<PaginatedResponse<Account>>('/accounts?limit=1000').then((r) => r.data),
@@ -152,6 +159,7 @@ export default function ActualsPage() {
           apiGet<PaginatedResponse<Customer>>('/customers?limit=1000').then((r) => r.data),
           apiGet<{ data: ImportMapping[] }>('/integrations/mappings?limit=1000').then((r) => r.data),
         ]);
+        if (cancelled) return;
         setAccounts(accs);
         setSites(sts);
         setCostCenters(ccs);
@@ -163,11 +171,18 @@ export default function ActualsPage() {
         if (maps.length > 0) {
           setMappingId(maps[0].id);
         }
-      } catch {
-        // Silent failure
+        setMasterDataError(null);
+      } catch (err: unknown) {
+        if (!cancelled) {
+          const msg = err instanceof Error ? err.message : 'Failed to load data';
+          setMasterDataError(msg);
+        }
+      } finally {
+        if (!cancelled) setIsLoadingMasterData(false);
       }
     }
     void loadData();
+    return () => { cancelled = true; };
   }, [activeCompanyId]);
 
   // ---------------------------------------------------------------------------
@@ -721,17 +736,93 @@ export default function ActualsPage() {
                   <Input id="w-to" label={t('page.actualImports.periodTo')} type="date" value={periodTo} onChange={(e) => setPeriodTo(e.target.value)} />
                   <div className="flex flex-col gap-1.5">
                     <label htmlFor="w-mapping" className="text-xs font-semibold text-slate-500">{t('page.actualImports.mappingTemplate')}</label>
-                    <select
-                      id="w-mapping"
-                      value={mappingId}
-                      onChange={(e) => setMappingId(e.target.value)}
-                      className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:outline-none"
-                    >
-                      <option value="">{t('page.actualImports.selectTemplate')}</option>
-                      {mappings.map((m) => (
-                        <option key={m.id} value={m.id}>{m.name}</option>
-                      ))}
-                    </select>
+                    {isLoadingMasterData ? (
+                      <div className="flex items-center gap-2 h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-400">
+                        <div className="h-3 w-3 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent" />
+                        {t('common.loading')}
+                      </div>
+                    ) : masterDataError ? (
+                      <div className="flex items-center gap-2 h-9 px-3 rounded-lg border border-red-200 bg-red-50 text-xs text-red-600">
+                        <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0" />
+                        <span className="flex-1 truncate">{masterDataError}</span>
+                        <button
+                          onClick={() => {
+                            setMasterDataError(null);
+                            setIsLoadingMasterData(true);
+                            const { activeCompanyId: cid } = { activeCompanyId };
+                            if (cid) {
+                              // Re-trigger the loadData effect
+                              setAccounts([]);
+                              setMappings([]);
+                            }
+                          }}
+                          className="text-red-700 underline hover:no-underline font-semibold"
+                        >
+                          {t('common.retry')}
+                        </button>
+                      </div>
+                    ) : mappings.length === 0 ? (
+                      <div className="flex flex-col gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
+                        <div className="flex items-center gap-1.5 text-xs text-amber-800">
+                          <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0" />
+                          <span>{t('page.actualImports.noMappingDesc')}</span>
+                        </div>
+                        <p className="text-[10px] text-amber-700 leading-relaxed">
+                          {t('page.actualImports.mappingFieldsHint')}
+                        </p>
+                        <div className="flex gap-2 mt-1">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="text-xs h-7"
+                            onClick={async () => {
+                              try {
+                                const newMapping = await apiPost<ImportMapping>('/integrations/mappings', {
+                                  name: `Excel ${importType === 'expenses' ? 'Expenses' : 'Ledger'} Mapping`,
+                                  sourceSystem: 'excel',
+                                  importType,
+                                  mappingConfig: {
+                                    accountCode: 'Account',
+                                    transactionDate: 'Date',
+                                    amount: 'Amount',
+                                    siteCode: null,
+                                    costCenterCode: null,
+                                    productSku: null,
+                                    materialCode: null,
+                                    customerCode: null,
+                                    description: 'Description',
+                                    referenceNo: 'Reference',
+                                    quantity: null,
+                                    unitPrice: null,
+                                    debit: null,
+                                    credit: null,
+                                  },
+                                });
+                                setMappings((prev) => [...prev, newMapping]);
+                                setMappingId(newMapping.id);
+                                toastSuccess(t('page.actualImports.mappingCreated'));
+                              } catch {
+                                toastError(t('page.actualImports.mappingCreateFailed'));
+                              }
+                            }}
+                          >
+                            {t('page.actualImports.createDefaultMapping')}
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <select
+                        id="w-mapping"
+                        value={mappingId}
+                        onChange={(e) => setMappingId(e.target.value)}
+                        className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:outline-none"
+                      >
+                        <option value="">{t('page.actualImports.selectTemplate')}</option>
+                        {mappings.map((m) => (
+                          <option key={m.id} value={m.id}>{m.name}</option>
+                        ))}
+                      </select>
+                    )}
                   </div>
                 </div>
 

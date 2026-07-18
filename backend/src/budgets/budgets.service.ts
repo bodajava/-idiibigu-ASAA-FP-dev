@@ -303,7 +303,7 @@ export class BudgetsService {
             periodMonth: line.periodMonth,
             quantity: line.quantity ?? 0,
             unitPrice: line.unitPrice ?? 0,
-            amount: line.amount,
+            amount: line.amount ?? 0,
             notes: line.notes,
           })),
         });
@@ -516,7 +516,7 @@ export class BudgetsService {
               periodMonth: line.periodMonth,
               quantity: line.quantity ?? 0,
               unitPrice: line.unitPrice ?? 0,
-              amount: line.amount,
+              amount: line.amount ?? 0,
               notes: line.notes,
             })),
           });

@@ -10,6 +10,7 @@ import {
   Query,
   Request,
   Res,
+  Logger,
   BadRequestException,
 } from '@nestjs/common';
 import {
@@ -47,6 +48,7 @@ interface RequestWithUser extends ExpressRequest {
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('budgets')
 export class BudgetsController {
+  private readonly logger = new Logger(BudgetsController.name);
   constructor(private readonly budgetsService: BudgetsService) {}
 
   @Post()
@@ -95,15 +97,22 @@ export class BudgetsController {
     @Request() req: RequestWithUser,
     @Res() res: Response,
   ) {
+    const LIMIT = 100_000;
     const result = await this.budgetsService.findAll(
       companyId,
       req.user.tenantId,
-      { ...paginationDto, page: 1, limit: 1000 },
+      { ...paginationDto, page: 1, limit: LIMIT },
       req.user.id,
       req.user.role?.name,
     );
     const rows = (result as unknown as { data?: Record<string, unknown>[] }).data ?? [];
-    sendCsv(res, 'budget-cycles.csv', rows);
+    const total = (result as unknown as { total?: number }).total ?? rows.length;
+    if (total > LIMIT) {
+      this.logger.warn(`Budget export truncated: ${total} available, ${LIMIT} exported (cap ${LIMIT})`);
+      res.setHeader('X-Export-Truncated', `available=${total}&limit=${LIMIT}`);
+    }
+    const safeCols = ['id', 'companyId', 'name', 'fiscalYear', 'periodType', 'version', 'status', 'createdBy', 'approvedBy', 'approvedAt', 'createdAt', 'updatedAt'];
+    sendCsv(res, 'budget-cycles.csv', rows, safeCols);
   }
 
   @Get(':id')

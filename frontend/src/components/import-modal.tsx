@@ -257,11 +257,19 @@ export function ImportModal({
   const [progress, setProgress] = useState(0);
   const [progressStatus, setProgressStatus] = useState<string>('');
 
-  // Import statistics
+  // Idempotency key — generated once per commit session, preserved on retry
+  const [idempotencyKey, setIdempotencyKey] = useState<string | null>(null);
+
+  // Import statistics (extended)
   const [importStats, setImportStats] = useState<{
     successCount: number;
     failCount: number;
     skippedCount: number;
+    validationFailures: number;
+    commitFailures: number;
+    unprocessedRows: number;
+    partialFailure: boolean;
+    completedBatchIndexes: number[];
     timeTaken: number;
   } | null>(null);
 
@@ -277,6 +285,9 @@ export function ImportModal({
   const [overrideEnabled, setOverrideEnabled] = useState(false);
   const [overrideReason, setOverrideReason] = useState('');
   const [fiscalLockMessage, setFiscalLockMessage] = useState<string | null>(null);
+
+  // Prevent double-click duplicate submissions
+  const commitInFlightRef = useRef(false);
 
   // -------------------------------------------------------------------------
   // Download sample template
@@ -528,6 +539,11 @@ export function ImportModal({
   // -------------------------------------------------------------------------
   // Commit
   // -------------------------------------------------------------------------
+  /** Generate a UUID v4 idempotency key for this commit session */
+  function generateIdempotencyKey(): string {
+    return crypto.randomUUID();
+  }
+
   async function handleCommit() {
     if (!previewRows || !token || !activeCompanyId) return;
     const validRows = previewRows.filter((r) => r.isValid).map((r) => r.data);
@@ -535,6 +551,15 @@ export function ImportModal({
       toastError(t('component.importModal.noValidRows'));
       return;
     }
+
+    // Prevent double-click duplicate submissions
+    if (commitInFlightRef.current) return;
+    commitInFlightRef.current = true;
+
+    // Generate idempotencyKey if first attempt; preserve on retry
+    const key = idempotencyKey ?? generateIdempotencyKey();
+    if (!idempotencyKey) setIdempotencyKey(key);
+
     setIsCommitting(true);
     setProgress(0);
     setProgressStatus(t('component.importModal.progressUploading'));
@@ -552,7 +577,7 @@ export function ImportModal({
     }, 150);
 
     try {
-      const commitBody: Record<string, unknown> = { module, rows: validRows };
+      const commitBody: Record<string, unknown> = { module, rows: validRows, idempotencyKey: key };
       if (overrideEnabled && overrideReason.trim()) {
         commitBody.overrideReason = overrideReason.trim();
       }
@@ -562,6 +587,12 @@ export function ImportModal({
         updatedRows: number;
         skippedRows: number;
         failedRows: number;
+        validationFailures: number;
+        commitFailures: number;
+        unprocessedRows: number;
+        partialFailure?: boolean;
+        status?: string;
+        completedBatchIndexes?: number[];
         dbVerified: boolean;
         beforeCount: number;
         afterCount: number;
@@ -579,7 +610,14 @@ export function ImportModal({
         updatedRows,
         skippedRows,
         failedRows,
+        validationFailures,
+        commitFailures,
+        unprocessedRows: unproc,
+        partialFailure,
+        completedBatchIndexes,
         dbVerified,
+        beforeCount,
+        afterCount,
       } = res.data;
 
       const modSkippedCount = skippedRows + (previewRows.length - validRows.length);
@@ -590,6 +628,11 @@ export function ImportModal({
         successCount: totalSuccess,
         failCount: failedRows,
         skippedCount: modSkippedCount,
+        validationFailures: validationFailures ?? 0,
+        commitFailures: commitFailures ?? 0,
+        unprocessedRows: unproc ?? 0,
+        partialFailure: partialFailure ?? false,
+        completedBatchIndexes: completedBatchIndexes ?? [],
         timeTaken,
       });
 
@@ -597,14 +640,25 @@ export function ImportModal({
       setOverrideReason('');
       setFiscalLockMessage(null);
 
-      if (!dbVerified) {
+      if (partialFailure) {
+        // Partial failure — DO NOT display full success; user can retry
         toastError(
-          `Import completed but DB verification failed: counts do not match. Expected ${expectedRows} rows, got ${insertedRows} inserted. Please verify the data manually.`,
+          `Import partially completed. ${insertedRows + updatedRows} rows processed, ${commitFailures + (unproc ?? 0)} rows remaining. Use Retry to resume.`,
         );
+      } else if (!dbVerified) {
+        const netIncrease = afterCount - beforeCount;
+        toastError(
+          `Import completed but DB verification failed: the database record count increased by ${netIncrease} but ${insertedRows} inserts were expected. ` +
+          `Before: ${beforeCount}, After: ${afterCount}. Please verify the data manually.`,
+        );
+        if (totalSuccess > 0) {
+          await Promise.resolve(onSuccess());
+        }
       } else if (totalSuccess > 0) {
         toastSuccess(
           t('component.importModal.importSuccess', { count: totalSuccess }),
         );
+        // Refresh the page data after complete success
         await Promise.resolve(onSuccess());
       } else if (insertedRows === 0 && updatedRows === 0) {
         toastError(t('component.importModal.noCommit'));
@@ -639,7 +693,14 @@ export function ImportModal({
       }
     } finally {
       setIsCommitting(false);
+      commitInFlightRef.current = false;
     }
+  }
+
+  /** Retry remaining batches after a partial failure (uses same idempotencyKey) */
+  async function handleRetry() {
+    if (!idempotencyKey) return;
+    await handleCommit();
   }
 
   // -------------------------------------------------------------------------
@@ -669,6 +730,7 @@ export function ImportModal({
     setProgress(0);
     setProgressStatus('');
     setExpandedErrors(new Set());
+    setIdempotencyKey(null);
     if (fileRef.current) fileRef.current.value = '';
   }
 
@@ -726,9 +788,19 @@ export function ImportModal({
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
           {/* Import Statistics (shown after commit) */}
           {importStats && (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-4">
-              <h3 className="text-sm font-semibold text-emerald-800 mb-3">
-                {t('component.importModal.importComplete')}
+            <div className={`rounded-xl border px-5 py-4 ${
+              importStats.partialFailure
+                ? 'border-amber-200 bg-amber-50'
+                : 'border-emerald-200 bg-emerald-50'
+            }`}>
+              <h3 className={`text-sm font-semibold mb-3 ${
+                importStats.partialFailure
+                  ? 'text-amber-800'
+                  : 'text-emerald-800'
+              }`}>
+                {importStats.partialFailure
+                  ? t('component.importModal.importPartial')
+                  : t('component.importModal.importComplete')}
               </h3>
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex items-center gap-2">
@@ -739,7 +811,47 @@ export function ImportModal({
                     })}
                   </span>
                 </div>
-                {importStats.failCount > 0 && (
+                {importStats.validationFailures > 0 && (
+                  <div className="flex items-center gap-2">
+                    <AlertCircle className="h-4 w-4 text-orange-500" />
+                    <span className="text-sm text-orange-600">
+                      {t('component.importModal.statValidationFailed', {
+                        n: importStats.validationFailures,
+                      })}
+                    </span>
+                  </div>
+                )}
+                {importStats.commitFailures > 0 && (
+                  <div className="flex items-center gap-2">
+                    <AlertCircle className="h-4 w-4 text-red-500" />
+                    <span className="text-sm text-red-600">
+                      {t('component.importModal.statCommitFailed', {
+                        n: importStats.commitFailures,
+                      })}
+                    </span>
+                  </div>
+                )}
+                {importStats.unprocessedRows > 0 && (
+                  <div className="flex items-center gap-2">
+                    <AlertCircle className="h-4 w-4 text-amber-500" />
+                    <span className="text-sm text-amber-600">
+                      {t('component.importModal.statUnprocessed', {
+                        n: importStats.unprocessedRows,
+                      })}
+                    </span>
+                  </div>
+                )}
+                {importStats.skippedCount > 0 && (
+                  <div className="flex items-center gap-2">
+                    <AlertCircle className="h-4 w-4 text-slate-500" />
+                    <span className="text-sm text-slate-600">
+                      {t('component.importModal.statSkipped', {
+                        n: importStats.skippedCount,
+                      })}
+                    </span>
+                  </div>
+                )}
+                {!importStats.partialFailure && importStats.failCount > 0 && (
                   <div className="flex items-center gap-2">
                     <AlertCircle className="h-4 w-4 text-red-500" />
                     <span className="text-sm text-red-600">
@@ -749,12 +861,11 @@ export function ImportModal({
                     </span>
                   </div>
                 )}
-                {importStats.skippedCount > 0 && (
+                {importStats.completedBatchIndexes && importStats.completedBatchIndexes.length > 0 && (
                   <div className="flex items-center gap-2">
-                    <AlertCircle className="h-4 w-4 text-amber-500" />
-                    <span className="text-sm text-amber-600">
-                      {t('component.importModal.statSkipped', {
-                        n: importStats.skippedCount,
+                    <span className="text-sm text-muted-foreground">
+                      {t('component.importModal.statCompletedBatches', {
+                        n: importStats.completedBatchIndexes.length,
                       })}
                     </span>
                   </div>
@@ -767,6 +878,19 @@ export function ImportModal({
                   </span>
                 </div>
               </div>
+
+              {/* Retry button for partial failure */}
+              {importStats.partialFailure && (
+                <div className="mt-4 flex gap-2">
+                  <Button
+                    size="sm"
+                    isLoading={isCommitting}
+                    onClick={handleRetry}
+                  >
+                    {t('component.importModal.retryRemaining')}
+                  </Button>
+                </div>
+              )}
             </div>
           )}
 
