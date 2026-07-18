@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { TenantService } from '../common/services/tenant.service';
 import { CreateKpiTargetDto } from './dto/create-kpi-target.dto';
+import { getPaginationArgs, paginatedResult, PaginatedResult } from '../common/utils/pagination.util';
 
 @Injectable()
 export class KpiTargetsService {
@@ -40,25 +41,38 @@ export class KpiTargetsService {
     fiscalYear?: number,
     category?: string,
     siteId?: number,
-  ) {
+    page?: number,
+    limit?: number,
+    search?: string,
+  ): Promise<PaginatedResult<any>> {
     const where: any = { companyId };
     if (fiscalYear) where.fiscalYear = fiscalYear;
     if (category) where.kpiCategory = category;
     if (siteId) where.siteId = BigInt(siteId);
+    if (search) {
+      where.kpiName = { contains: search };
+    }
 
-    const rows = await this.prisma.kpiTarget.findMany({
-      where,
-      orderBy: [
-        { fiscalYear: 'desc' },
-        { kpiCategory: 'asc' },
-        { kpiName: 'asc' },
-      ],
-      include: {
-        site: { select: { id: true, name: true } },
-      },
-    });
+    const { page: p, limit: l, skip } = getPaginationArgs({ page, limit });
 
-    return rows.map((r) => ({
+    const [total, rows] = await Promise.all([
+      this.prisma.kpiTarget.count({ where }),
+      this.prisma.kpiTarget.findMany({
+        where,
+        skip,
+        take: l,
+        orderBy: [
+          { fiscalYear: 'desc' },
+          { kpiCategory: 'asc' },
+          { kpiName: 'asc' },
+        ],
+        include: {
+          site: { select: { id: true, name: true } },
+        },
+      }),
+    ]);
+
+    const data = rows.map((r) => ({
       id: this.s(r.id),
       kpiName: r.kpiName,
       kpiCategory: r.kpiCategory,
@@ -68,6 +82,8 @@ export class KpiTargetsService {
       unit: r.unit,
       site: r.site ? { id: this.s(r.site.id), name: r.site.name } : null,
     }));
+
+    return paginatedResult(data, total, p, l);
   }
 
   async update(

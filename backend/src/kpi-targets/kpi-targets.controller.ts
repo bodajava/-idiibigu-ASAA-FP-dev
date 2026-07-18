@@ -49,7 +49,7 @@ export class KpiTargetsController {
 
   @Get()
   @Roles('admin', 'fpna_manager', 'financial_analyst', 'viewer')
-  @ApiOperation({ summary: 'Get all KPI targets' })
+  @ApiOperation({ summary: 'Get all KPI targets (paginated)' })
   findAll(
     @CompanyId() companyId: bigint,
     @Query() queryDto: KpiTargetQueryDto,
@@ -59,6 +59,9 @@ export class KpiTargetsController {
       queryDto.fiscalYear,
       queryDto.category,
       queryDto.siteId ? Number(queryDto.siteId) : undefined,
+      queryDto.page,
+      queryDto.limit,
+      queryDto.search,
     );
   }
 

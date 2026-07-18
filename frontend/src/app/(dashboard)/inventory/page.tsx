@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,8 +10,8 @@ import { useAuth } from '@/lib/auth-context';
 import { apiGet, apiPost } from '@/lib/api';
 import { useToast } from '@/components/ui/toast';
 import { useI18n } from '@/lib/i18n/i18n-context';
-import { Box, Calendar, Clock, AlertTriangle, ShieldAlert, Plus } from 'lucide-react';
-import type { InventorySnapshot, Site, Product, Material } from '@/types/api';
+import { Box, Calendar, Clock, AlertTriangle, ShieldAlert, Plus, Search, ChevronDown } from 'lucide-react';
+import type { InventorySnapshot, Site, Product, Material, PaginatedResponse } from '@/types/api';
 
 interface CoverageItem {
   id: string;
@@ -30,28 +30,52 @@ interface SlowMovingItem extends CoverageItem {
   status: 'warning' | 'critical';
 }
 
+interface DropdownState<T> {
+  items: T[];
+  loading: boolean;
+  error: string | null;
+  page: number;
+  hasMore: boolean;
+  search: string;
+}
+
+function useDebounce<T>(value: T, delay: number): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(id);
+  }, [value, delay]);
+  return debounced;
+}
+
 export default function InventoryPage() {
   const { activeCompanyId } = useAuth();
   const { success: toastSuccess, error: toastError } = useToast();
   const { t } = useI18n();
 
   const [activeTab, setActiveTab] = useState<'coverage' | 'slow-moving' | 'snapshots'>('coverage');
-  
-  // Data States
+
   const [coverage, setCoverage] = useState<CoverageItem[]>([]);
   const [slowMoving, setSlowMoving] = useState<SlowMovingItem[]>([]);
   const [snapshots, setSnapshots] = useState<InventorySnapshot[]>([]);
-  
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Form states
   const [snapshotModalOpen, setSnapshotModalOpen] = useState(false);
   const [formLoading, setFormLoading] = useState(false);
-  const [sites, setSites] = useState<Site[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [materials, setMaterials] = useState<Material[]>([]);
-  
+
+  // Independent dropdown states
+  const [siteState, setSiteState] = useState<DropdownState<Site>>({
+    items: [], loading: false, error: null, page: 1, hasMore: false, search: '',
+  });
+  const [productState, setProductState] = useState<DropdownState<Product>>({
+    items: [], loading: false, error: null, page: 1, hasMore: false, search: '',
+  });
+  const [materialState, setMaterialState] = useState<DropdownState<Material>>({
+    items: [], loading: false, error: null, page: 1, hasMore: false, search: '',
+  });
+
   // Form values
   const [siteId, setSiteId] = useState('');
   const [itemType, setItemType] = useState<'product' | 'material'>('product');
@@ -61,28 +85,162 @@ export default function InventoryPage() {
   const [qtyOnHand, setQtyOnHand] = useState('0');
   const [inventoryValue, setInventoryValue] = useState('0');
 
-  // Load dropdown data
-  useEffect(() => {
-    async function loadDropdowns() {
-      if (!activeCompanyId) return;
-      try {
-        const [sitesRes, prodRes, matRes] = await Promise.all([
-          apiGet<{ data: Site[] }>('/sites?limit=100'),
-          apiGet<{ data: Product[] }>('/products?limit=1000'),
-          apiGet<{ data: Material[] }>('/materials?limit=1000'),
-        ]);
-        setSites(sitesRes.data ?? []);
-        setProducts(prodRes.data ?? []);
-        setMaterials(matRes.data ?? []);
-        if (sitesRes.data && sitesRes.data.length > 0) setSiteId(sitesRes.data[0].id);
-        if (prodRes.data && prodRes.data.length > 0) setProductId(prodRes.data[0].id);
-        if (matRes.data && matRes.data.length > 0) setMaterialId(matRes.data[0].id);
-      } catch {
-        // Failed to load dropdowns
+  // Debounced search values
+  const debouncedProductSearch = useDebounce(productState.search, 400);
+  const debouncedMaterialSearch = useDebounce(materialState.search, 400);
+  const debouncedSiteSearch = useDebounce(siteState.search, 400);
+
+  // Track whether initial load has been done for each entity
+  const sitesLoadedRef = useRef(false);
+
+  // ── Stale-response guards (AbortController + sequence counter) ─────────
+
+  const abortRef = useRef<{ products?: AbortController; materials?: AbortController; sites?: AbortController }>({});
+  const productReqIdRef = useRef(0);
+  const materialReqIdRef = useRef(0);
+
+  // ── Load sites (fetch all once, reasonable limit) ──────────────────────
+
+  const loadSites = useCallback(async (append = false) => {
+    if (!activeCompanyId) return;
+    abortRef.current.sites?.abort();
+    const controller = new AbortController();
+    abortRef.current.sites = controller;
+    setSiteState(prev => ({ ...prev, loading: true, error: null }));
+    try {
+      const params = new URLSearchParams();
+      params.set('limit', '100');
+      if (debouncedSiteSearch.trim()) params.set('search', debouncedSiteSearch.trim());
+      if (append) params.set('page', String(siteState.page + 1));
+      const res = await apiGet<PaginatedResponse<Site>>(`/sites?${params.toString()}`, { signal: controller.signal });
+      const data = res.data ?? [];
+      setSiteState(prev => ({
+        ...prev,
+        items: append ? [...prev.items, ...data] : data,
+        loading: false,
+        page: append ? prev.page + 1 : 1,
+        hasMore: (res.page ?? 1) < (res.totalPages ?? 1),
+      }));
+      if (data.length > 0) {
+        setSiteId(prev => prev || data[0].id);
       }
+    } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+      setSiteState(prev => ({ ...prev, loading: false, error: 'Failed to load sites' }));
     }
-    void loadDropdowns();
-  }, [activeCompanyId]);
+  }, [activeCompanyId, debouncedSiteSearch, siteState.page]);
+
+  // ── Load products (search + pagination, stale-response safe) ───────────
+
+  const loadProducts = useCallback(async (append = false) => {
+    if (!activeCompanyId) return;
+    abortRef.current.products?.abort();
+    const controller = new AbortController();
+    abortRef.current.products = controller;
+    const reqId = ++productReqIdRef.current;
+    setProductState(prev => ({ ...prev, loading: true, error: null }));
+    try {
+      const params = new URLSearchParams();
+      params.set('limit', '50');
+      if (debouncedProductSearch.trim()) params.set('search', debouncedProductSearch.trim());
+      if (append) params.set('page', String(productState.page + 1));
+      const res = await apiGet<PaginatedResponse<Product>>(`/products?${params.toString()}`, { signal: controller.signal });
+      // Ignore stale response from a superseded request
+      if (reqId !== productReqIdRef.current) return;
+      const data = res.data ?? [];
+      setProductState(prev => ({
+        ...prev,
+        items: append ? [...prev.items, ...data] : data,
+        loading: false,
+        page: append ? prev.page + 1 : 1,
+        hasMore: (res.page ?? 1) < (res.totalPages ?? 1),
+      }));
+      if (data.length > 0) {
+        setProductId(prev => prev || data[0].id);
+      }
+    } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+      setProductState(prev => ({ ...prev, loading: false, error: 'Failed to load products' }));
+    }
+  }, [activeCompanyId, debouncedProductSearch, productState.page]);
+
+  // ── Load materials (search + pagination, stale-response safe) ──────────
+
+  const loadMaterials = useCallback(async (append = false) => {
+    if (!activeCompanyId) return;
+    abortRef.current.materials?.abort();
+    const controller = new AbortController();
+    abortRef.current.materials = controller;
+    const reqId = ++materialReqIdRef.current;
+    setMaterialState(prev => ({ ...prev, loading: true, error: null }));
+    try {
+      const params = new URLSearchParams();
+      params.set('limit', '50');
+      if (debouncedMaterialSearch.trim()) params.set('search', debouncedMaterialSearch.trim());
+      if (append) params.set('page', String(materialState.page + 1));
+      const res = await apiGet<PaginatedResponse<Material>>(`/materials?${params.toString()}`, { signal: controller.signal });
+      // Ignore stale response from a superseded request
+      if (reqId !== materialReqIdRef.current) return;
+      const data = res.data ?? [];
+      setMaterialState(prev => ({
+        ...prev,
+        items: append ? [...prev.items, ...data] : data,
+        loading: false,
+        page: append ? prev.page + 1 : 1,
+        hasMore: (res.page ?? 1) < (res.totalPages ?? 1),
+      }));
+      if (data.length > 0) {
+        setMaterialId(prev => prev || data[0].id);
+      }
+    } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+      setMaterialState(prev => ({ ...prev, loading: false, error: 'Failed to load materials' }));
+    }
+  }, [activeCompanyId, debouncedMaterialSearch, materialState.page]);
+
+  // ── Reset and reload when debounced search changes ─────────────────────
+
+  useEffect(() => {
+    if (!activeCompanyId) return;
+    if (debouncedSiteSearch !== siteState.search) return;
+    if (sitesLoadedRef.current) { loadSites(false); }
+  }, [debouncedSiteSearch]);
+
+  useEffect(() => {
+    if (!activeCompanyId) return;
+    setProductState(prev => ({ ...prev, items: [], page: 1, hasMore: false }));
+    loadProducts(false);
+  }, [debouncedProductSearch]);
+
+  useEffect(() => {
+    if (!activeCompanyId) return;
+    setMaterialState(prev => ({ ...prev, items: [], page: 1, hasMore: false }));
+    loadMaterials(false);
+  }, [debouncedMaterialSearch]);
+
+  // ── Initial load when modal opens or activeCompanyId becomes available ──
+
+  const loadAllDropdowns = useCallback(() => {
+    if (!activeCompanyId) return;
+    sitesLoadedRef.current = true;
+    loadSites(false);
+    loadProducts(false);
+    loadMaterials(false);
+  }, [activeCompanyId, loadSites, loadProducts, loadMaterials]);
+
+  useEffect(() => {
+    if (activeCompanyId && snapshotModalOpen) {
+      loadAllDropdowns();
+    }
+  }, [activeCompanyId, snapshotModalOpen, loadAllDropdowns]);
+
+  // Reset product/material selection when itemType changes
+  useEffect(() => {
+    if (itemType === 'product') setMaterialId('');
+    if (itemType === 'material') setProductId('');
+  }, [itemType]);
+
+  // ── Tab data fetching ──────────────────────────────────────────────────
 
   const fetchData = useCallback(async () => {
     if (!activeCompanyId) return;
@@ -127,7 +285,7 @@ export default function InventoryPage() {
       toastSuccess(t('page.inventory.snapshotRecorded'));
       setSnapshotModalOpen(false);
       void fetchData();
-    } catch (err) {
+    } catch {
       toastError(t('page.inventory.snapshotFailed'));
     } finally {
       setFormLoading(false);
@@ -209,7 +367,6 @@ export default function InventoryPage() {
         </div>
       </PageHeader>
 
-      {/* Stats Summary Panel */}
       {activeTab === 'coverage' && coverage.length > 0 && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="rounded-xl border border-slate-100 bg-white p-5 shadow-sm flex items-center gap-4">
@@ -246,7 +403,6 @@ export default function InventoryPage() {
         </div>
       )}
 
-      {/* Tabs */}
       <div className="flex border-b border-slate-200 gap-0">
         {[
           { key: 'coverage', label: t('page.inventory.coverageAnalysis') },
@@ -267,7 +423,6 @@ export default function InventoryPage() {
         ))}
       </div>
 
-      {/* Main Content Area */}
       {loading ? (
         <LoadingState rows={8} />
       ) : error ? (
@@ -298,7 +453,6 @@ export default function InventoryPage() {
         )
       )}
 
-      {/* Snapshot Entry Modal */}
       {snapshotModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setSnapshotModalOpen(false)} />
@@ -307,20 +461,43 @@ export default function InventoryPage() {
               <h2 className="text-base font-semibold text-slate-900">{t('page.inventory.recordSnapshot')}</h2>
             </div>
             <form onSubmit={handleCreateSnapshot} className="px-6 py-5 flex flex-col gap-4">
-              
+
+              {/* Sites dropdown */}
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-medium text-slate-500">{t('page.inventory.warehouseSite')}</label>
                 <select
                   value={siteId}
                   onChange={(e) => setSiteId(e.target.value)}
                   className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  disabled={siteState.loading}
                 >
-                  {sites.map((s) => (
-                    <option key={s.id} value={s.id}>{s.name}</option>
-                  ))}
+                  {siteState.loading ? (
+                    <option value="">Loading sites...</option>
+                  ) : siteState.error ? (
+                    <option value="">Failed to load sites</option>
+                  ) : siteState.items.length === 0 ? (
+                    <option value="">No sites found — import Sites first</option>
+                  ) : (
+                    siteState.items.map((s) => (
+                      <option key={s.id} value={s.id}>{s.name}</option>
+                    ))
+                  )}
                 </select>
+                {siteState.error && (
+                  <div className="flex items-center gap-2 mt-1">
+                    <p className="text-xs text-red-500">{siteState.error}</p>
+                    <button
+                      type="button"
+                      onClick={() => loadSites(false)}
+                      className="text-xs text-emerald-600 hover:underline"
+                    >
+                      Retry
+                    </button>
+                  </div>
+                )}
               </div>
 
+              {/* Item Type */}
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-medium text-slate-500">{t('page.inventory.itemType')}</label>
                 <div className="flex gap-4">
@@ -335,36 +512,124 @@ export default function InventoryPage() {
                 </div>
               </div>
 
-              {itemType === 'product' ? (
+              {/* Products dropdown with search */}
+              {itemType === 'product' && (
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-medium text-slate-500">{t('page.inventory.product')}</label>
+                  <div className="relative">
+                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                    <input
+                      type="text"
+                      placeholder="Search products..."
+                      value={productState.search}
+                      onChange={(e) => setProductState(prev => ({ ...prev, search: e.target.value }))}
+                      className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-8 pr-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                  </div>
                   <select
                     value={productId}
                     onChange={(e) => setProductId(e.target.value)}
                     className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    disabled={productState.loading}
+                    size={Math.min(productState.items.length || 1, 5)}
                   >
-                    {products.map((p) => (
-                      <option key={p.id} value={p.id}>[{p.sku}] {p.name}</option>
-                    ))}
+                    {productState.loading ? (
+                      <option value="">Loading products...</option>
+                    ) : productState.error ? (
+                      <option value="">Failed to load products</option>
+                    ) : productState.items.length === 0 ? (
+                      <option value="">No products found — import Products first</option>
+                    ) : (
+                      productState.items.map((p) => (
+                        <option key={p.id} value={p.id}>[{p.sku}] {p.name}</option>
+                      ))
+                    )}
                   </select>
+                  {productState.error && (
+                    <div className="flex items-center gap-2 mt-1">
+                      <p className="text-xs text-red-500">{productState.error}</p>
+                      <button
+                        type="button"
+                        onClick={() => loadProducts(false)}
+                        className="text-xs text-emerald-600 hover:underline"
+                      >
+                        Retry
+                      </button>
+                    </div>
+                  )}
+                  {productState.hasMore && !productState.loading && productState.items.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => loadProducts(true)}
+                      className="flex items-center justify-center gap-1 text-xs text-emerald-600 hover:text-emerald-700 py-1"
+                    >
+                      <ChevronDown className="h-3 w-3" />
+                      Load more products
+                    </button>
+                  )}
                 </div>
-              ) : (
+              )}
+
+              {/* Materials dropdown with search */}
+              {itemType === 'material' && (
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-medium text-slate-500">{t('page.inventory.material')}</label>
+                  <div className="relative">
+                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                    <input
+                      type="text"
+                      placeholder="Search materials..."
+                      value={materialState.search}
+                      onChange={(e) => setMaterialState(prev => ({ ...prev, search: e.target.value }))}
+                      className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-8 pr-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                  </div>
                   <select
                     value={materialId}
                     onChange={(e) => setMaterialId(e.target.value)}
                     className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    disabled={materialState.loading}
+                    size={Math.min(materialState.items.length || 1, 5)}
                   >
-                    {materials.map((m) => (
-                      <option key={m.id} value={m.id}>[{m.code}] {m.name}</option>
-                    ))}
+                    {materialState.loading ? (
+                      <option value="">Loading materials...</option>
+                    ) : materialState.error ? (
+                      <option value="">Failed to load materials</option>
+                    ) : materialState.items.length === 0 ? (
+                      <option value="">No materials found — import Materials first</option>
+                    ) : (
+                      materialState.items.map((m) => (
+                        <option key={m.id} value={m.id}>[{m.code}] {m.name}</option>
+                      ))
+                    )}
                   </select>
+                  {materialState.error && (
+                    <div className="flex items-center gap-2 mt-1">
+                      <p className="text-xs text-red-500">{materialState.error}</p>
+                      <button
+                        type="button"
+                        onClick={() => loadMaterials(false)}
+                        className="text-xs text-emerald-600 hover:underline"
+                      >
+                        Retry
+                      </button>
+                    </div>
+                  )}
+                  {materialState.hasMore && !materialState.loading && materialState.items.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => loadMaterials(true)}
+                      className="flex items-center justify-center gap-1 text-xs text-emerald-600 hover:text-emerald-700 py-1"
+                    >
+                      <ChevronDown className="h-3 w-3" />
+                      Load more materials
+                    </button>
+                  )}
                 </div>
               )}
 
               <Input id="snap-date" type="date" label={t('page.inventory.snapshotDate')} value={snapshotDate} onChange={(e) => setSnapshotDate(e.target.value)} />
-              
+
               <div className="grid grid-cols-2 gap-4">
                 <Input id="snap-qty" type="number" label={t('page.inventory.qtyOnHand')} value={qtyOnHand} onChange={(e) => setQtyOnHand(e.target.value)} />
                 <Input id="snap-val" type="number" label={t('page.inventory.totalValuation')} value={inventoryValue} onChange={(e) => setInventoryValue(e.target.value)} />

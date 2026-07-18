@@ -5,6 +5,7 @@ import {
   UseGuards,
   Request,
   Res,
+  Logger,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -41,6 +42,7 @@ interface RequestWithUser extends ExpressRequest {
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('variance')
 export class VarianceController {
+  private readonly logger = new Logger(VarianceController.name);
   constructor(private readonly varianceService: VarianceService) {}
 
   @Get('budget-vs-actual')
@@ -197,12 +199,18 @@ export class VarianceController {
       return;
     }
 
+    const LIMIT = 100_000;
     const result = await method(companyId, req.user.tenantId, {
       ...queryDto,
-      limit: 10000,
+      limit: LIMIT,
       page: 1,
     });
     const records = result.data;
+    const total = (result.total ?? records.length) as number;
+    if (total > LIMIT) {
+      this.logger.warn(`Variance export truncated: ${total} available, ${LIMIT} exported (cap ${LIMIT})`);
+      res.setHeader('X-Export-Truncated', `available=${total}&limit=${LIMIT}`);
+    }
 
     const headers = [
       'Account',
@@ -217,16 +225,16 @@ export class VarianceController {
       'Variance Amount',
       'Variance %',
     ];
-    const csvRows = [headers.join(',')];
+    const csvRows = ['\uFEFF' + headers.join(',')];
 
     for (const r of records) {
       const row = [
-        `"${r.account_id ?? ''}"`,
+        `"${(r.account_id ?? '').replace(/"/g, '""')}"`,
         r.fiscal_year,
         r.period_month,
-        `"${r.site_id ?? ''}"`,
-        `"${r.product_id ?? ''}"`,
-        `"${r.customer_id ?? ''}"`,
+        `"${(r.site_id ?? '').replace(/"/g, '""')}"`,
+        `"${(r.product_id ?? '').replace(/"/g, '""')}"`,
+        `"${(r.customer_id ?? '').replace(/"/g, '""')}"`,
         r.budget_amount ?? '',
         r.actual_amount ?? '',
         r.forecast_amount ?? '',
@@ -236,11 +244,11 @@ export class VarianceController {
       csvRows.push(row.join(','));
     }
 
-    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader(
       'Content-Disposition',
       `attachment; filename="variance_${compareType}_export.csv"`,
     );
-    res.send(csvRows.join('\n'));
+    res.send(csvRows.join('\r\n'));
   }
 }

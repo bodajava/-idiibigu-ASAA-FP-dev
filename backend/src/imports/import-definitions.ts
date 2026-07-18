@@ -70,6 +70,15 @@ export interface ImportColumnDef {
 
   /** Prisma create field name when it differs from `field` */
   prismaField?: string;
+
+  /** Minimum value (inclusive) for number-type columns */
+  minValue?: number;
+
+  /** Maximum value (inclusive) for number-type columns */
+  maxValue?: number;
+
+  /** Maximum string length for string-type columns */
+  maxLength?: number;
 }
 
 export interface ImportDefinition {
@@ -117,6 +126,15 @@ export interface ImportDefinition {
   /* ── Count query (for import verification) ────────────────────────────── */
   /** Returns a count of records for the given company */
   countQuery: string;
+
+  /* ── Batch behavior ──────────────────────────────────────────────────── */
+  /**
+   * Module-specific default batch size for commit transactions.
+   * Overrides the global IMPORT_COMMIT_BATCH_SIZE env default.
+   * Modules with heavy rows (customer-price-lists with 12 upserts each)
+   * should use smaller values (25-50). Simple inserts can use larger (500+).
+   */
+  defaultBatchSize?: number;
 }
 
 /* ==============================================================================
@@ -858,7 +876,8 @@ export const customerPriceLists = register({
     },
   ],
   sampleRows: [],
-  countQuery: 'customerPriceList.count({ where: { companyId } })',
+  countQuery: 'customerPriceListLine.count({ where: { priceList: { companyId } } })',
+  defaultBatchSize: 25,
 });
 
 export const customerMonthlyDiscounts = register({
@@ -904,6 +923,8 @@ export const customerMonthlyDiscounts = register({
       type: 'number',
       required: true,
       description: 'Month number (1-12)',
+      minValue: 1,
+      maxValue: 12,
       aliases: ['periodmonth', 'period_month', 'period month', 'month', 'month#'],
     },
     {
@@ -913,7 +934,28 @@ export const customerMonthlyDiscounts = register({
       required: true,
       description: 'Discount percentage (0-100)',
       defaultValue: 0,
+      minValue: 0,
+      maxValue: 100,
       aliases: ['discountpct', 'discount_pct', 'discount pct', 'discount %', 'discountpercent', 'discount_percent'],
+    },
+    {
+      field: 'fixedDiscountAmount',
+      display: 'Fixed Discount Amount',
+      type: 'number',
+      required: false,
+      description: 'Fixed discount amount override',
+      defaultValue: 0,
+      minValue: 0,
+      aliases: ['fixeddiscountamount', 'fixed_discount_amount', 'fixed discount amount', 'fixedamt', 'fixedamount'],
+    },
+    {
+      field: 'notes',
+      display: 'Notes',
+      type: 'string',
+      required: false,
+      description: 'Notes or justifications for the discount',
+      maxLength: 500,
+      aliases: ['notes', 'note', 'description', 'remarks', 'comment', 'reason'],
     },
   ],
   sampleRows: [],
@@ -963,6 +1005,8 @@ export const sectorMonthlyDiscounts = register({
       type: 'number',
       required: true,
       description: 'Month number (1-12)',
+      minValue: 1,
+      maxValue: 12,
       aliases: ['periodmonth', 'period_month', 'period month', 'month', 'month#'],
     },
     {
@@ -972,7 +1016,28 @@ export const sectorMonthlyDiscounts = register({
       required: true,
       description: 'Discount percentage (0-100)',
       defaultValue: 0,
+      minValue: 0,
+      maxValue: 100,
       aliases: ['discountpct', 'discount_pct', 'discount pct', 'discount %', 'discountpercent', 'discount_percent'],
+    },
+    {
+      field: 'fixedDiscountAmount',
+      display: 'Fixed Discount Amount',
+      type: 'number',
+      required: false,
+      description: 'Fixed discount amount override',
+      defaultValue: 0,
+      minValue: 0,
+      aliases: ['fixeddiscountamount', 'fixed_discount_amount', 'fixed discount amount', 'fixedamt', 'fixedamount'],
+    },
+    {
+      field: 'notes',
+      display: 'Notes',
+      type: 'string',
+      required: false,
+      description: 'Notes or justifications for the discount',
+      maxLength: 500,
+      aliases: ['notes', 'note', 'description', 'remarks', 'comment', 'reason'],
     },
   ],
   sampleRows: [],
@@ -1560,6 +1625,7 @@ export const rawMaterialPrices = register({
   ],
   sampleRows: [],
   countQuery: 'rawMaterialPrice.count({ where: { companyId } })',
+  defaultBatchSize: 100,
 });
 
 /* ==============================================================================
@@ -1963,7 +2029,7 @@ export const budgetLines = register({
       field: 'amount',
       display: 'Amount',
       type: 'number',
-      required: true,
+      required: false,
       description: 'Budget amount',
       aliases: ['amount', 'value', 'budgetamt', 'budget_amt'],
     },
@@ -1978,6 +2044,7 @@ export const budgetLines = register({
   ],
   sampleRows: [],
   countQuery: 'budgetLine.count({ where: { budgetCycle: { companyId } } })',
+  defaultBatchSize: 50,
 });
 
 export const forecastLines = register({
@@ -2148,6 +2215,7 @@ export const forecastLines = register({
   ],
   sampleRows: [],
   countQuery: 'forecastLine.count({ where: { forecastCycle: { companyId } } })',
+  defaultBatchSize: 50,
 });
 
 export const actualLines = register({

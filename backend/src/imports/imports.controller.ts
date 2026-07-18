@@ -19,7 +19,7 @@ import {
   ApiOperation,
   ApiQuery,
 } from '@nestjs/swagger';
-import { ImportsService } from './imports.service';
+import { ImportsService, MAX_COMMIT_BATCH_SIZE } from './imports.service';
 import { EnterpriseImportService } from './enterprise-import.service';
 import { TemplateGeneratorService } from '../excel-integration/template-generator.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -36,6 +36,7 @@ import {
   IsInt,
   IsOptional,
   Min,
+  Max,
 } from 'class-validator';
 import {
   Request as ExpressRequest,
@@ -68,6 +69,16 @@ export class CommitImportDto {
   @IsArray()
   @IsNotEmpty()
   rows!: Record<string, unknown>[];
+
+  @IsInt()
+  @Min(1)
+  @Max(MAX_COMMIT_BATCH_SIZE)
+  @IsOptional()
+  batchSize?: number;
+
+  @IsString()
+  @IsOptional()
+  idempotencyKey?: string;
 }
 
 export class ErrorCsvDto {
@@ -244,6 +255,7 @@ export class ImportsController {
       req.user.tenantId,
       req.user.id,
       req.user.role?.name ?? '',
+      { batchSize: dto.batchSize, idempotencyKey: dto.idempotencyKey },
     );
   }
 

@@ -1,0 +1,174 @@
+{
+  "generated": "2026-07-15",
+  "source": "backend/src/imports/import-definitions.ts",
+  "modules": [
+    {
+      "name": "companies",
+      "importOrder": 1,
+      "dependencies": [],
+      "fields": ["Company Name", "Legal Name", "Industry Type", "Currency Code", "Tax Number", "Fiscal Year Start Month"]
+    },
+    {
+      "name": "sites",
+      "importOrder": 2,
+      "dependencies": ["companies"],
+      "fields": ["Site Name", "Type", "Region", "Address", "Status"]
+    },
+    {
+      "name": "units",
+      "importOrder": 3,
+      "dependencies": ["companies"],
+      "fields": ["Unit Name", "Symbol"]
+    },
+    {
+      "name": "accounts",
+      "importOrder": 4,
+      "dependencies": ["companies"],
+      "fields": ["Account Code", "Account Name", "Type", "Parent Code", "Is Active"]
+    },
+    {
+      "name": "cost-centers",
+      "importOrder": 5,
+      "dependencies": ["companies", "sites"],
+      "fields": ["Cost Center Code", "Cost Center Name", "Type", "Site Name", "Parent Code"]
+    },
+    {
+      "name": "product-categories",
+      "importOrder": 6,
+      "dependencies": ["companies"],
+      "fields": ["Category Name", "Parent Category"]
+    },
+    {
+      "name": "customer-sectors",
+      "importOrder": 7,
+      "dependencies": ["companies"],
+      "fields": ["Sector Code", "Sector Name", "Description", "Is Active"]
+    },
+    {
+      "name": "customers",
+      "importOrder": 8,
+      "dependencies": ["companies", "customer-sectors"],
+      "fields": ["Customer Code", "Customer Number", "Customer Name", "Customer Type", "Sector Code", "Region", "Phone", "Email", "Credit Limit", "Payment Terms", "Is Active"]
+    },
+    {
+      "name": "customer-price-lists",
+      "importOrder": 9,
+      "dependencies": ["companies", "customers", "products"],
+      "fields": ["Name", "Customer Code", "Product SKU", "Fiscal Year", "Currency Code", "January Price", "February Price", "March Price", "April Price", "May Price", "June Price", "July Price", "August Price", "September Price", "October Price", "November Price", "December Price"]
+    },
+    {
+      "name": "customer-monthly-discounts",
+      "importOrder": 10,
+      "dependencies": ["companies", "customers"],
+      "fields": ["Customer Code", "Fiscal Year", "Period Month", "Discount Pct", "Fixed Discount Amount", "Notes"]
+    },
+    {
+      "name": "sector-monthly-discounts",
+      "importOrder": 11,
+      "dependencies": ["companies", "customer-sectors"],
+      "fields": ["Sector Code", "Fiscal Year", "Period Month", "Discount Pct", "Fixed Discount Amount", "Notes"]
+    },
+    {
+      "name": "suppliers",
+      "importOrder": 12,
+      "dependencies": ["companies"],
+      "fields": ["Supplier Name", "Phone", "Email"]
+    },
+    {
+      "name": "materials",
+      "importOrder": 13,
+      "dependencies": ["companies", "units", "suppliers"],
+      "fields": ["Material Code", "Material Name", "Material Type", "Unit Symbol", "Purchase Price", "Supplier Name", "Safety Stock Qty", "Is Active"]
+    },
+    {
+      "name": "products",
+      "importOrder": 14,
+      "dependencies": ["companies", "product-categories", "units"],
+      "fields": ["SKU", "Product Name", "Product Type", "Category Name", "Unit Symbol", "Standard Cost", "Selling Price", "Is Active"]
+    },
+    {
+      "name": "bom-recipes",
+      "importOrder": 15,
+      "dependencies": ["companies", "products", "materials"],
+      "fields": ["Product SKU", "Version", "Output Qty", "Wastage %", "Labor Cost", "Overhead Cost", "Material Code", "Qty Per Output", "BOM Line Wastage %"]
+    },
+    {
+      "name": "exchange-rates",
+      "importOrder": 16,
+      "dependencies": ["companies"],
+      "fields": ["From Currency", "To Currency", "Rate", "Rate Date", "Source"]
+    },
+    {
+      "name": "kpi-targets",
+      "importOrder": 17,
+      "dependencies": ["companies", "sites"],
+      "fields": ["KPI Name", "KPI Category", "Fiscal Year", "Period Month", "Target Value", "Unit", "Site Name"]
+    },
+    {
+      "name": "raw-material-prices",
+      "importOrder": 18,
+      "dependencies": ["companies", "materials"],
+      "fields": ["Material Code", "Price", "Effective Date", "Source"]
+    },
+    {
+      "name": "production-plans",
+      "importOrder": 19,
+      "dependencies": ["companies", "products", "sites"],
+      "fields": ["Product SKU", "Site Name", "Fiscal Year", "Period Month", "Planned Qty", "Actual Qty", "Estimated Cost", "Actual Cost", "Plan Source"]
+    },
+    {
+      "name": "production-allocations",
+      "importOrder": 20,
+      "dependencies": ["companies", "sites"],
+      "fields": ["Site Name", "Period", "Allocated Amount", "Cost Category", "Allocation Method", "Product SKU", "Description"]
+    },
+    {
+      "name": "yield-waste",
+      "importOrder": 21,
+      "dependencies": ["companies", "products", "bom-recipes"],
+      "fields": ["Product SKU", "Wastage %"]
+    },
+    {
+      "name": "budget-lines",
+      "importOrder": 22,
+      "dependencies": ["companies", "accounts", "sites", "cost-centers", "products", "materials", "customers"],
+      "fields": ["Budget Cycle", "Fiscal Year", "Account", "Site", "Cost Center", "Product", "Material", "Customer", "Month", "Quantity", "Unit Price", "Amount", "Notes"]
+    },
+    {
+      "name": "forecast-lines",
+      "importOrder": 23,
+      "dependencies": ["companies", "accounts", "sites", "cost-centers", "products", "materials", "customers"],
+      "fields": ["Forecast Cycle", "Fiscal Year", "Account", "Site", "Cost Center", "Product", "Material", "Customer", "Month", "Quantity", "Unit Price", "Amount", "Driver Type", "Notes"]
+    },
+    {
+      "name": "actual-lines",
+      "importOrder": 24,
+      "dependencies": ["companies", "accounts", "sites", "cost-centers", "products", "materials", "customers"],
+      "fields": ["Account", "Site", "Cost Center", "Product", "Material", "Customer", "Transaction Date", "Quantity", "Unit Price", "Amount", "Reference No"]
+    },
+    {
+      "name": "promotions",
+      "importOrder": 25,
+      "dependencies": ["companies", "products", "customers"],
+      "fields": ["Promotion Name", "Description", "Product SKU", "Customer Code", "Discount %", "Discount Amount", "Start Date", "End Date", "Budget Amount", "Actual Cost", "Incremental Revenue", "ROI", "Is Active"]
+    },
+    {
+      "name": "headcount-plans",
+      "importOrder": 26,
+      "dependencies": ["companies", "budget-lines?", "sites", "cost-centers"],
+      "fields": ["Budget Cycle", "Site Name", "Cost Center", "Job Title", "Department", "Employment Type", "Period Month", "Headcount", "Basic Salary", "Allowances", "Social Insurance", "Total Cost", "Notes"]
+    },
+    {
+      "name": "notification-rules",
+      "importOrder": 27,
+      "dependencies": ["companies", "accounts", "sites"],
+      "fields": ["Rule Name", "Trigger Type", "Threshold Value", "Account Code", "Site Name", "Notification Channel", "Is Active"]
+    },
+    {
+      "name": "sales-plans",
+      "importOrder": 28,
+      "dependencies": ["companies", "products", "sites"],
+      "fields": ["Product SKU", "Site Name", "Fiscal Year", "Period Month", "Planned Sales Qty", "Actual Sales Qty"]
+    }
+  ]
+}
