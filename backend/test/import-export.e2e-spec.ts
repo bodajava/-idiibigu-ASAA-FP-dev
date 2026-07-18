@@ -3,6 +3,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { json, urlencoded } from 'express';
+import { seedTestEnv, destroyTestEnv, TestEnv } from './integration-env.helper';
 
 // ─── Type helpers ──────────────────────────────────────────────────────
 
@@ -25,7 +26,7 @@ interface ModuleTestData {
 
 describe('Import/Export Pipeline — All 24 Modules (e2e)', () => {
   let app: INestApplication;
-  let authToken: string;
+  let env: TestEnv;
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -41,26 +42,19 @@ describe('Import/Export Pipeline — All 24 Modules (e2e)', () => {
     );
     await app.init();
 
-    const loginRes = await request(app.getHttpServer())
-      .post('/api/auth/login')
-      .send({ email: 'admin@idiibi.com', password: 'Admin@123456' });
-
-    authToken = loginRes.body.accessToken;
-    expect(authToken).toBeDefined();
+    env = await seedTestEnv(app);
+    expect(env.authToken).toBeDefined();
   }, 30_000);
 
   afterAll(async () => {
+    await destroyTestEnv(env);
     await app.close();
   });
 
   // ─── Helpers ─────────────────────────────────────────────────────
 
   function h() {
-    return {
-      Authorization: `Bearer ${authToken}`,
-      'x-company-id': '1',
-      'x-tenant-id': '1',
-    };
+    return env.headers;
   }
 
   function toBase64(buffer: Buffer): string {

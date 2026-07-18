@@ -1104,6 +1104,11 @@ export type TranslationKey =
   | 'page.actualImports.fileLoaded'
   | 'page.actualImports.noCompanyDesc'
   | 'page.actualImports.pasteValidationError'
+  | 'page.actualImports.noMappingDesc'
+  | 'page.actualImports.mappingFieldsHint'
+  | 'page.actualImports.createDefaultMapping'
+  | 'page.actualImports.mappingCreated'
+  | 'page.actualImports.mappingCreateFailed'
   /* ── Audit Logs page ──────────────────────────────────────────────────── */
   | 'page.auditLogs.description'
   | 'page.auditLogs.searchFilter'
@@ -1194,6 +1199,12 @@ export type TranslationKey =
   | 'component.importModal.statFailed'
   | 'component.importModal.statSkipped'
   | 'component.importModal.statTime'
+  | 'component.importModal.importPartial'
+  | 'component.importModal.statCommitFailed'
+  | 'component.importModal.statUnprocessed'
+  | 'component.importModal.statCompletedBatches'
+  | 'component.importModal.retryRemaining'
+  | 'component.importModal.statValidationFailed'
   /* ── Auth page ──────────────────────────────────────────────────────── */
   | 'auth.signInTitle'
   | 'auth.signInSubtitle'
@@ -3132,6 +3143,11 @@ export const translations: Record<Locale, Record<TranslationKey, string>> = {
     'page.actualImports.fileLoaded': 'Loaded {name} successfully.',
     'page.actualImports.noCompanyDesc': 'Please select a company from the sidebar before importing actual data.',
     'page.actualImports.pasteValidationError': 'Ensure you paste valid spreadsheet rows.',
+    'page.actualImports.noMappingDesc': 'No mapping template found. A mapping template tells the system how to match your spreadsheet columns to financial fields (account, amount, date).',
+    'page.actualImports.mappingFieldsHint': 'Required mapping fields: account code, date/period, amount. Optional: debit/credit, site, cost center, product, material, customer, description, reference.',
+    'page.actualImports.createDefaultMapping': 'Create Default Excel Mapping',
+    'page.actualImports.mappingCreated': 'Default mapping template created successfully.',
+    'page.actualImports.mappingCreateFailed': 'Failed to create mapping template.',
 
     /* Audit Logs */
     'page.auditLogs.description': 'Read-only compliance logging of all model calculations, scenario saves, and manual ledger adjustments',
@@ -3190,7 +3206,7 @@ export const translations: Record<Locale, Record<TranslationKey, string>> = {
     'component.importModal.importFailed': 'Import failed.',
     'component.importModal.downloadFailed': 'Failed to download template.',
     'component.importModal.noValidRows': 'No valid rows to import.',
-    'component.importModal.importSuccess': 'Imported {count} record{plural} successfully.{failMsg}',
+    'component.importModal.importSuccess': 'Imported {count} record(s) successfully.',
     'component.importModal.noCommit': 'Import completed, but no records were committed.',
     'component.importModal.rowFail': '{n} row(s) failed.',
     'component.importModal.progressValidating': 'Validating...',
@@ -3224,6 +3240,12 @@ export const translations: Record<Locale, Record<TranslationKey, string>> = {
     'component.importModal.statTime': 'Time taken: {s}s',
     'component.importModal.close': 'Close',
     'component.importModal.fileName': 'Loaded {name} successfully.',
+    'component.importModal.importPartial': 'Partial import completed. {completed} of {total} batches committed.',
+    'component.importModal.statCommitFailed': '{n} rows failed to commit',
+    'component.importModal.statUnprocessed': '{n} rows unprocessed',
+    'component.importModal.statCompletedBatches': '{n} batch(es) completed',
+    'component.importModal.retryRemaining': 'Retry remaining {n} row(s)',
+    'component.importModal.statValidationFailed': '{n} rows failed validation',
 
     /* Auth */
     'auth.signInTitle': 'Sign in to your account',
@@ -5206,6 +5228,11 @@ export const translations: Record<Locale, Record<TranslationKey, string>> = {
     'page.actualImports.fileLoaded': 'تم تحميل {name} بنجاح.',
     'page.actualImports.noCompanyDesc': 'يرجى اختيار شركة من الشريط الجانبي قبل استيراد البيانات الفعلية.',
     'page.actualImports.pasteValidationError': 'تأكد من لصق صفوف جدول بيانات صالحة.',
+    'page.actualImports.noMappingDesc': 'لم يتم العثور على قالب تعيين. يخبر قالب التعيين النظام بكيفية مطابقة أعمدة جدول البيانات مع الحقول المالية (الحساب، المبلغ، التاريخ).',
+    'page.actualImports.mappingFieldsHint': 'حقول التعيين المطلوبة: رمز الحساب، التاريخ/الفترة، المبلغ. اختيارية: مدين/دائن، موقع، مركز تكلفة، منتج، خام، عميل، وصف، مرجع.',
+    'page.actualImports.createDefaultMapping': 'إنشاء قالب تعيين Excel افتراضي',
+    'page.actualImports.mappingCreated': 'تم إنشاء قالب التعيين الافتراضي بنجاح.',
+    'page.actualImports.mappingCreateFailed': 'فشل إنشاء قالب التعيين.',
 
     /* Audit Logs */
     'page.auditLogs.description': 'سجل امتثال للقراءة فقط لجميع حسابات النماذج وحفظ السيناريوهات وتعديلات الأستاذ اليدوية',
@@ -5264,7 +5291,7 @@ export const translations: Record<Locale, Record<TranslationKey, string>> = {
     'component.importModal.importFailed': 'فشل الاستيراد.',
     'component.importModal.downloadFailed': 'فشل تنزيل القالب.',
     'component.importModal.noValidRows': 'لا توجد صفوف صالحة للاستيراد.',
-    'component.importModal.importSuccess': 'تم استيراد {count} سجل بنجاح.{failMsg}',
+    'component.importModal.importSuccess': 'تم استيراد {count} سجل بنجاح.',
     'component.importModal.noCommit': 'اكتمل الاستيراد، ولكن لم يتم تنفيذ أي سجلات.',
     'component.importModal.rowFail': 'فشل {n} صف.',
     'component.importModal.progressValidating': 'جارٍ التحقق...',
@@ -5298,6 +5325,12 @@ export const translations: Record<Locale, Record<TranslationKey, string>> = {
     'component.importModal.statTime': 'الوقت المستغرق: {s} ثانية',
     'component.importModal.close': 'إغلاق',
     'component.importModal.fileName': 'تم تحميل {name} بنجاح.',
+    'component.importModal.importPartial': 'اكتمل الاستيراد الجزئي. تم تنفيذ {completed} من أصل {total} دفعة.',
+    'component.importModal.statCommitFailed': 'فشل تنفيذ {n} صف',
+    'component.importModal.statUnprocessed': '{n} صف غير معالج',
+    'component.importModal.statCompletedBatches': 'اكتملت {n} دفعة',
+    'component.importModal.retryRemaining': 'إعادة محاولة {n} صف متبقي',
+    'component.importModal.statValidationFailed': 'فشل التحقق من {n} صف',
 
     /* Auth */
     'auth.signInTitle': 'تسجيل الدخول إلى حسابك',

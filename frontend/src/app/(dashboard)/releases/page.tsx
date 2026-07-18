@@ -8,6 +8,17 @@ import { useI18n } from '@/lib/i18n/i18n-context';
 
 const LOCAL_RELEASES: GitHubRelease[] = [
   {
+    id: 24,
+    tag_name: 'v2.4.1',
+    name: 'idiibi FPA pro v2.4.1 — Import reliability and complete launcher package',
+    body: `## What's New\n- Ships the complete import and dashboard reliability work on top of v2.4.0.\n- Includes aligned Excel templates, chunked and retry-safe import commits, and expanded import verification coverage.\n- Publishes both the main Launcher and the authorized License Manager installers with SHA-256 checksums.\n## Bug Fixes\n- Fixes customer price-list verification semantics, discount validation, KPI pagination, budget/forecast import handling, and import-modal retry feedback.\n- Keeps the v2.4.0 launcher reliability fixes while synchronizing Backend, Frontend, and Launcher versions.`,
+    published_at: '2026-07-18T00:00:00Z',
+    html_url: 'https://github.com/idiibigu/ASAA-FP-A/releases/tag/v2.4.1',
+    prerelease: false,
+    draft: false,
+    assets: [],
+  },
+  {
     id: 23,
     tag_name: 'v2.4.0',
     name: 'idiibi FPA pro v2.4.0 — Reliability Milestone: schema auto-sync, customer pricing engine',

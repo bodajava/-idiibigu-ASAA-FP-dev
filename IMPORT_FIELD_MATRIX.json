@@ -1,0 +1,3343 @@
+{
+  "generated": "2026-07-14",
+  "project": "SASS_FP&A",
+  "totalModules": 28,
+  "verifiedCount": 28,
+  "templateStatusSummary": {
+    "HAS_SAMPLE_DATA": 7,
+    "HEADERS_ONLY": 21
+  },
+  "mismatchSummary": {
+    "CRITICAL_MODEL_MISMATCH": 1,
+    "FK_DATA_MISMATCH": 1,
+    "AMOUNT_OPTIONAL_INCONSISTENCY": 1,
+    "TEMPLATE_MISSING_FIELDS": 1,
+    "EMPTY_SAMPLE_ROWS_IN_DEFINITIONS": 28,
+    "EMPTY_SAMPLE_IN_STATIC_FILE": 21
+  },
+  "modules": [
+    {
+      "route": "/settings/companies",
+      "createUiFile": "frontend/src/app/(dashboard)/settings/companies/page.tsx",
+      "createFields": [
+        "name",
+        "legalName",
+        "industryType",
+        "currencyCode",
+        "taxNumber",
+        "fiscalYearStartMonth"
+      ],
+      "frontendPayload": [
+        "name",
+        "legalName",
+        "industryType",
+        "currencyCode",
+        "taxNumber",
+        "fiscalYearStartMonth"
+      ],
+      "createDtoFile": "backend/src/companies/dto/create-company.dto.ts",
+      "createDtoFields": [
+        "name",
+        "legalName",
+        "industryType",
+        "currencyCode",
+        "fiscalYearStartMonth",
+        "taxNumber"
+      ],
+      "updateDtoFile": "backend/src/companies/dto/update-company.dto.ts",
+      "updateDtoFields": [
+        "name",
+        "legalName",
+        "industryType",
+        "currencyCode",
+        "fiscalYearStartMonth",
+        "taxNumber"
+      ],
+      "prismaModelFields": [
+        "id",
+        "tenantId",
+        "name",
+        "legalName",
+        "industryType",
+        "currencyCode",
+        "fiscalYearStartMonth",
+        "taxNumber",
+        "createdAt",
+        "updatedAt"
+      ],
+      "importFields": [
+        "name",
+        "legalName",
+        "industryType",
+        "currencyCode",
+        "taxNumber",
+        "fiscalYearStartMonth"
+      ],
+      "templateHeaders": [
+        "Company Name",
+        "Legal Name",
+        "Industry Type",
+        "Currency Code",
+        "Tax Number",
+        "Fiscal Year Start Month"
+      ],
+      "staticTemplatePath": "backend/static-templates/companies_template.xlsx",
+      "aliases": [
+        "name",
+        "companyname",
+        "companyName"
+      ],
+      "enumValues": [
+        {
+          "field": "industryType",
+          "values": [
+            "food_manufacturing",
+            "food_retail",
+            "mixed",
+            "other"
+          ]
+        }
+      ],
+      "foreignKeys": [],
+      "dependencies": [],
+      "mismatches": [],
+      "relevantFiles": [
+        "backend/src/companies/dto/create-company.dto.ts",
+        "backend/src/imports/import-definitions.ts",
+        "backend/static-templates/companies_template.xlsx",
+        "backend/prisma/schema.prisma"
+      ]
+    },
+    {
+      "route": "/sites",
+      "createUiFile": "frontend/src/app/(dashboard)/sites/page.tsx",
+      "createFields": [
+        "name",
+        "type",
+        "region",
+        "address",
+        "status"
+      ],
+      "frontendPayload": [
+        "name",
+        "type",
+        "region",
+        "address",
+        "status"
+      ],
+      "createDtoFile": "backend/src/sites/dto/create-site.dto.ts",
+      "createDtoFields": [
+        "name",
+        "type",
+        "managerUserId",
+        "region",
+        "address",
+        "status"
+      ],
+      "updateDtoFile": "backend/src/sites/dto/update-site.dto.ts",
+      "updateDtoFields": [
+        "name",
+        "type",
+        "region",
+        "address",
+        "status"
+      ],
+      "prismaModelFields": [
+        "id",
+        "companyId",
+        "managerUserId",
+        "name",
+        "type",
+        "region",
+        "address",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ],
+      "importFields": [
+        "name",
+        "type",
+        "region",
+        "address",
+        "status"
+      ],
+      "templateHeaders": [
+        "Site Name",
+        "Type",
+        "Region",
+        "Address",
+        "Status"
+      ],
+      "staticTemplatePath": "backend/static-templates/sites_template.xlsx",
+      "aliases": [
+        "name",
+        "sitename",
+        "site_name"
+      ],
+      "enumValues": [
+        {
+          "field": "type",
+          "values": [
+            "factory",
+            "branch",
+            "warehouse",
+            "office",
+            "distribution_center"
+          ]
+        },
+        {
+          "field": "status",
+          "values": [
+            "active",
+            "inactive"
+          ]
+        }
+      ],
+      "foreignKeys": [],
+      "dependencies": [
+        "companies"
+      ],
+      "mismatches": [],
+      "relevantFiles": [
+        "backend/src/sites/dto/create-site.dto.ts",
+        "backend/src/imports/import-definitions.ts",
+        "backend/static-templates/sites_template.xlsx",
+        "backend/prisma/schema.prisma"
+      ]
+    },
+    {
+      "route": "/units",
+      "createUiFile": "frontend/src/app/(dashboard)/units/page.tsx",
+      "createFields": [
+        "name",
+        "symbol"
+      ],
+      "frontendPayload": [
+        "name",
+        "symbol"
+      ],
+      "createDtoFile": "backend/src/units/dto/create-unit.dto.ts",
+      "createDtoFields": [
+        "name",
+        "symbol"
+      ],
+      "updateDtoFile": "backend/src/units/dto/update-unit.dto.ts",
+      "updateDtoFields": [
+        "name",
+        "symbol"
+      ],
+      "prismaModelFields": [
+        "id",
+        "companyId",
+        "name",
+        "symbol",
+        "createdAt",
+        "updatedAt",
+        "deletedAt"
+      ],
+      "importFields": [
+        "name",
+        "symbol"
+      ],
+      "templateHeaders": [
+        "Unit Name",
+        "Symbol"
+      ],
+      "staticTemplatePath": "backend/static-templates/units_template.xlsx",
+      "aliases": [
+        "name",
+        "unitname",
+        "unit_name"
+      ],
+      "enumValues": [],
+      "foreignKeys": [],
+      "dependencies": [
+        "companies"
+      ],
+      "mismatches": [],
+      "relevantFiles": [
+        "backend/src/units/dto/create-unit.dto.ts",
+        "backend/src/imports/import-definitions.ts",
+        "backend/static-templates/units_template.xlsx",
+        "backend/prisma/schema.prisma"
+      ]
+    },
+    {
+      "route": "/accounts",
+      "createUiFile": "frontend/src/app/(dashboard)/accounts/page.tsx",
+      "createFields": [
+        "code",
+        "name",
+        "type",
+        "parentCode",
+        "isActive"
+      ],
+      "frontendPayload": [
+        "code",
+        "name",
+        "type",
+        "parentCode",
+        "isActive"
+      ],
+      "createDtoFile": "backend/src/accounts/dto/create-account.dto.ts",
+      "createDtoFields": [
+        "code",
+        "name",
+        "type",
+        "parentId",
+        "isActive"
+      ],
+      "updateDtoFile": "backend/src/accounts/dto/update-account.dto.ts",
+      "updateDtoFields": [
+        "code",
+        "name",
+        "type",
+        "parentId",
+        "isActive"
+      ],
+      "prismaModelFields": [
+        "id",
+        "companyId",
+        "parentId",
+        "code",
+        "name",
+        "type",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ],
+      "importFields": [
+        "code",
+        "name",
+        "type",
+        "parentCode",
+        "isActive"
+      ],
+      "templateHeaders": [
+        "Account Code",
+        "Account Name",
+        "Type",
+        "Parent Code",
+        "Is Active"
+      ],
+      "staticTemplatePath": "backend/static-templates/accounts_template.xlsx",
+      "aliases": [
+        "code",
+        "accountcode",
+        "account_code"
+      ],
+      "enumValues": [
+        {
+          "field": "type",
+          "values": [
+            "revenue",
+            "cogs",
+            "expense",
+            "asset",
+            "liability",
+            "equity",
+            "cashflow"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "Parent Code",
+          "model": "account",
+          "lookupFields": [
+            "code"
+          ],
+          "assignField": "parentId"
+        }
+      ],
+      "dependencies": [
+        "companies"
+      ],
+      "mismatches": [
+        {
+          "type": "DTO_FIELD_MISMATCH",
+          "detail": "import-definitions uses parentCode (string) but DTO uses parentId (numeric string)",
+          "severity": "LOW"
+        }
+      ],
+      "relevantFiles": [
+        "backend/src/accounts/dto/create-account.dto.ts",
+        "backend/src/imports/import-definitions.ts",
+        "backend/static-templates/accounts_template.xlsx",
+        "backend/prisma/schema.prisma"
+      ]
+    },
+    {
+      "route": "/cost-centers",
+      "createUiFile": "frontend/src/app/(dashboard)/cost-centers/page.tsx",
+      "createFields": [
+        "code",
+        "name",
+        "type",
+        "siteName",
+        "parentCode"
+      ],
+      "frontendPayload": [
+        "code",
+        "name",
+        "type",
+        "siteName",
+        "parentCode"
+      ],
+      "createDtoFile": "backend/src/cost-centers/dto/create-cost-center.dto.ts",
+      "createDtoFields": [
+        "name",
+        "code",
+        "type",
+        "siteId",
+        "parentId"
+      ],
+      "updateDtoFile": "backend/src/cost-centers/dto/update-cost-center.dto.ts",
+      "updateDtoFields": [
+        "name",
+        "code",
+        "type",
+        "siteId",
+        "parentId"
+      ],
+      "prismaModelFields": [
+        "id",
+        "companyId",
+        "siteId",
+        "parentId",
+        "code",
+        "name",
+        "type",
+        "createdAt",
+        "updatedAt"
+      ],
+      "importFields": [
+        "code",
+        "name",
+        "type",
+        "siteName",
+        "parentCode"
+      ],
+      "templateHeaders": [
+        "Cost Center Code",
+        "Cost Center Name",
+        "Type",
+        "Site Name",
+        "Parent Code"
+      ],
+      "staticTemplatePath": "backend/static-templates/cost-centers_template.xlsx",
+      "aliases": [
+        "code",
+        "costcentercode",
+        "cost_center_code"
+      ],
+      "enumValues": [
+        {
+          "field": "type",
+          "values": [
+            "sales",
+            "production",
+            "admin",
+            "marketing",
+            "logistics",
+            "maintenance",
+            "other"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "Site Name",
+          "model": "site",
+          "lookupFields": [
+            "name"
+          ],
+          "assignField": "siteId"
+        },
+        {
+          "column": "Parent Code",
+          "model": "costCenter",
+          "lookupFields": [
+            "code"
+          ],
+          "assignField": "parentId"
+        }
+      ],
+      "dependencies": [
+        "companies",
+        "sites"
+      ],
+      "mismatches": [
+        {
+          "type": "DTO_FIELD_MISMATCH",
+          "detail": "import-definitions uses code (required) but DTO has code as optional",
+          "severity": "MEDIUM"
+        }
+      ],
+      "relevantFiles": [
+        "backend/src/cost-centers/dto/create-cost-center.dto.ts",
+        "backend/src/imports/import-definitions.ts",
+        "backend/static-templates/cost-centers_template.xlsx",
+        "backend/prisma/schema.prisma"
+      ]
+    },
+    {
+      "route": "/product-categories",
+      "createUiFile": "frontend/src/app/(dashboard)/product-categories/page.tsx",
+      "createFields": [
+        "name",
+        "parentCategoryName"
+      ],
+      "frontendPayload": [
+        "name",
+        "parentCategoryName"
+      ],
+      "createDtoFile": "backend/src/product-categories/dto/create-product-category.dto.ts",
+      "createDtoFields": [
+        "name",
+        "parentId"
+      ],
+      "updateDtoFile": "backend/src/product-categories/dto/update-product-category.dto.ts",
+      "updateDtoFields": [
+        "name",
+        "parentId"
+      ],
+      "prismaModelFields": [
+        "id",
+        "companyId",
+        "name",
+        "parentId",
+        "createdAt",
+        "updatedAt"
+      ],
+      "importFields": [
+        "name",
+        "parentCategoryName"
+      ],
+      "templateHeaders": [
+        "Category Name",
+        "Parent Category"
+      ],
+      "staticTemplatePath": "backend/static-templates/product-categories_template.xlsx",
+      "aliases": [
+        "name",
+        "categoryname",
+        "category_name"
+      ],
+      "enumValues": [],
+      "foreignKeys": [
+        {
+          "column": "Parent Category",
+          "model": "productCategory",
+          "lookupFields": [
+            "name"
+          ],
+          "assignField": "parentId"
+        }
+      ],
+      "dependencies": [
+        "companies"
+      ],
+      "mismatches": [],
+      "relevantFiles": [
+        "backend/src/product-categories/dto/create-product-category.dto.ts",
+        "backend/src/imports/import-definitions.ts",
+        "backend/static-templates/product-categories_template.xlsx",
+        "backend/prisma/schema.prisma"
+      ]
+    },
+    {
+      "route": "/customer-sectors",
+      "createUiFile": "frontend/src/app/(dashboard)/customer-sectors/page.tsx",
+      "createFields": [
+        "code",
+        "name",
+        "description",
+        "isActive"
+      ],
+      "frontendPayload": [
+        "code",
+        "name",
+        "description",
+        "isActive"
+      ],
+      "createDtoFile": "backend/src/customer-sectors/dto/create-customer-sector.dto.ts",
+      "createDtoFields": [
+        "code",
+        "name",
+        "description",
+        "isActive"
+      ],
+      "updateDtoFile": "backend/src/customer-sectors/dto/update-customer-sector.dto.ts",
+      "updateDtoFields": [
+        "code",
+        "name",
+        "description",
+        "isActive",
+        "version"
+      ],
+      "prismaModelFields": [
+        "id",
+        "companyId",
+        "code",
+        "name",
+        "description",
+        "isActive",
+        "version",
+        "createdAt",
+        "updatedAt",
+        "deletedAt"
+      ],
+      "importFields": [
+        "code",
+        "name",
+        "description",
+        "isActive"
+      ],
+      "templateHeaders": [
+        "Sector Code",
+        "Sector Name",
+        "Description",
+        "Is Active"
+      ],
+      "staticTemplatePath": "backend/static-templates/customer-sectors_template.xlsx",
+      "aliases": [
+        "code",
+        "sectorcode",
+        "sector_code"
+      ],
+      "enumValues": [],
+      "foreignKeys": [],
+      "dependencies": [
+        "companies"
+      ],
+      "mismatches": [],
+      "relevantFiles": [
+        "backend/src/customers/dto/create-customer-sector.dto.ts",
+        "backend/src/imports/import-definitions.ts",
+        "backend/static-templates/customer-sectors_template.xlsx",
+        "backend/prisma/schema.prisma"
+      ]
+    },
+    {
+      "route": "/customers",
+      "createUiFile": "frontend/src/app/(dashboard)/customers/page.tsx",
+      "createFields": [
+        "code",
+        "customerNumber",
+        "name",
+        "customerType",
+        "sectorCode",
+        "region",
+        "phone",
+        "email",
+        "creditLimit",
+        "paymentTerms",
+        "isActive"
+      ],
+      "frontendPayload": [
+        "code",
+        "customerNumber",
+        "name",
+        "customerType",
+        "sectorCode",
+        "region",
+        "phone",
+        "email",
+        "creditLimit",
+        "paymentTerms",
+        "isActive"
+      ],
+      "createDtoFile": "backend/src/customers/dto/create-customer.dto.ts",
+      "createDtoFields": [
+        "code",
+        "customerNumber",
+        "name",
+        "customerType",
+        "sectorId",
+        "region",
+        "phone",
+        "email",
+        "creditLimit",
+        "paymentTerms",
+        "isActive"
+      ],
+      "updateDtoFile": "backend/src/customers/dto/update-customer.dto.ts",
+      "updateDtoFields": [
+        "code",
+        "customerNumber",
+        "name",
+        "customerType",
+        "sectorId",
+        "region",
+        "phone",
+        "email",
+        "creditLimit",
+        "paymentTerms",
+        "isActive"
+      ],
+      "prismaModelFields": [
+        "id",
+        "companyId",
+        "sectorId",
+        "code",
+        "customerNumber",
+        "name",
+        "customerType",
+        "region",
+        "phone",
+        "email",
+        "creditLimit",
+        "paymentTerms",
+        "isActive",
+        "createdAt",
+        "updatedAt",
+        "deletedAt"
+      ],
+      "importFields": [
+        "code",
+        "customerNumber",
+        "name",
+        "customerType",
+        "sectorCode",
+        "region",
+        "phone",
+        "email",
+        "creditLimit",
+        "paymentTerms",
+        "isActive"
+      ],
+      "templateHeaders": [
+        "Customer Code",
+        "Customer Number",
+        "Customer Name",
+        "Customer Type",
+        "Sector Code",
+        "Region",
+        "Phone",
+        "Email",
+        "Credit Limit",
+        "Payment Terms",
+        "Is Active"
+      ],
+      "staticTemplatePath": "backend/static-templates/customers_template.xlsx",
+      "aliases": [
+        "code",
+        "customercode",
+        "customer_code",
+        "customerCode"
+      ],
+      "enumValues": [
+        {
+          "field": "customerType",
+          "values": [
+            "retail",
+            "wholesale",
+            "export",
+            "internal",
+            "distributor"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "Sector Code",
+          "model": "customerSector",
+          "lookupFields": [
+            "code"
+          ],
+          "assignField": "sectorId"
+        }
+      ],
+      "dependencies": [
+        "companies",
+        "customer-sectors"
+      ],
+      "mismatches": [],
+      "relevantFiles": [
+        "backend/src/customers/dto/create-customer.dto.ts",
+        "backend/src/imports/import-definitions.ts",
+        "backend/static-templates/customers_template.xlsx",
+        "backend/prisma/schema.prisma"
+      ]
+    },
+    {
+      "route": "/customer-price-lists",
+      "createUiFile": "frontend/src/app/(dashboard)/customer-price-lists/page.tsx",
+      "createFields": [
+        "name",
+        "customerCode",
+        "productSku",
+        "fiscalYear",
+        "currencyCode",
+        "janPrice",
+        "febPrice",
+        "marPrice",
+        "aprPrice",
+        "mayPrice",
+        "junPrice",
+        "julPrice",
+        "augPrice",
+        "sepPrice",
+        "octPrice",
+        "novPrice",
+        "decPrice"
+      ],
+      "frontendPayload": [
+        "name",
+        "customerCode",
+        "productSku",
+        "fiscalYear",
+        "currencyCode",
+        "janPrice",
+        "febPrice",
+        "marPrice",
+        "aprPrice",
+        "mayPrice",
+        "junPrice",
+        "julPrice",
+        "augPrice",
+        "sepPrice",
+        "octPrice",
+        "novPrice",
+        "decPrice"
+      ],
+      "createDtoFile": "backend/src/customer-price-lists/dto/create-customer-price-list.dto.ts",
+      "createDtoFields": [
+        "name",
+        "customerId",
+        "productId",
+        "fiscalYear",
+        "currencyCode",
+        "janPrice",
+        "febPrice",
+        "marPrice",
+        "aprPrice",
+        "mayPrice",
+        "junPrice",
+        "julPrice",
+        "augPrice",
+        "sepPrice",
+        "octPrice",
+        "novPrice",
+        "decPrice"
+      ],
+      "updateDtoFile": "backend/src/customer-price-lists/dto/update-customer-price-list.dto.ts",
+      "updateDtoFields": [
+        "name",
+        "customerId",
+        "productId",
+        "fiscalYear",
+        "currencyCode",
+        "janPrice",
+        "febPrice",
+        "marPrice",
+        "aprPrice",
+        "mayPrice",
+        "junPrice",
+        "julPrice",
+        "augPrice",
+        "sepPrice",
+        "octPrice",
+        "novPrice",
+        "decPrice"
+      ],
+      "prismaModelFields": [
+        "id",
+        "companyId",
+        "customerId",
+        "productId",
+        "name",
+        "fiscalYear",
+        "currencyCode",
+        "janPrice",
+        "febPrice",
+        "marPrice",
+        "aprPrice",
+        "mayPrice",
+        "junPrice",
+        "julPrice",
+        "augPrice",
+        "sepPrice",
+        "octPrice",
+        "novPrice",
+        "decPrice",
+        "createdAt",
+        "updatedAt"
+      ],
+      "importFields": [
+        "name",
+        "customerCode",
+        "productSku",
+        "fiscalYear",
+        "currencyCode",
+        "janPrice",
+        "febPrice",
+        "marPrice",
+        "aprPrice",
+        "mayPrice",
+        "junPrice",
+        "julPrice",
+        "augPrice",
+        "sepPrice",
+        "octPrice",
+        "novPrice",
+        "decPrice"
+      ],
+      "templateHeaders": [
+        "Name",
+        "Customer Code",
+        "Product SKU",
+        "Fiscal Year",
+        "Currency Code",
+        "January Price",
+        "February Price",
+        "March Price",
+        "April Price",
+        "May Price",
+        "June Price",
+        "July Price",
+        "August Price",
+        "September Price",
+        "October Price",
+        "November Price",
+        "December Price"
+      ],
+      "staticTemplatePath": "backend/static-templates/customer-price-lists_template.xlsx",
+      "aliases": [
+        "name",
+        "pricelistname",
+        "price_list_name"
+      ],
+      "enumValues": [
+        {
+          "field": "currencyCode",
+          "values": [
+            "USD",
+            "EUR",
+            "EGP",
+            "SAR",
+            "AED"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "Customer Code",
+          "model": "customer",
+          "lookupFields": [
+            "code"
+          ],
+          "assignField": "customerId"
+        },
+        {
+          "column": "Product SKU",
+          "model": "product",
+          "lookupFields": [
+            "sku"
+          ],
+          "assignField": "productId"
+        }
+      ],
+      "dependencies": [
+        "companies",
+        "customers",
+        "products"
+      ],
+      "mismatches": [
+        {
+          "type": "FK_DATA_MISMATCH",
+          "detail": "Product SKU 37202 in sample data has no matching product record",
+          "severity": "HIGH"
+        }
+      ],
+      "relevantFiles": [
+        "backend/src/customer-price-lists/dto/create-customer-price-list.dto.ts",
+        "backend/src/imports/import-definitions.ts",
+        "backend/static-templates/customer-price-lists_template.xlsx",
+        "backend/prisma/schema.prisma"
+      ]
+    },
+    {
+      "route": "/customer-monthly-discounts",
+      "createUiFile": "frontend/src/app/(dashboard)/customer-monthly-discounts/page.tsx",
+      "createFields": [
+        "customerCode",
+        "fiscalYear",
+        "periodMonth",
+        "discountPct"
+      ],
+      "frontendPayload": [
+        "customerCode",
+        "fiscalYear",
+        "periodMonth",
+        "discountPct"
+      ],
+      "createDtoFile": "backend/src/customer-monthly-discounts/dto/create-customer-monthly-discount.dto.ts",
+      "createDtoFields": [
+        "customerId",
+        "fiscalYear",
+        "periodMonth",
+        "discountPct"
+      ],
+      "updateDtoFile": "backend/src/customer-monthly-discounts/dto/update-customer-monthly-discount.dto.ts",
+      "updateDtoFields": [
+        "customerId",
+        "fiscalYear",
+        "periodMonth",
+        "discountPct"
+      ],
+      "prismaModelFields": [
+        "id",
+        "companyId",
+        "customerId",
+        "fiscalYear",
+        "periodMonth",
+        "discountPct",
+        "createdAt",
+        "updatedAt"
+      ],
+      "importFields": [
+        "customerCode",
+        "fiscalYear",
+        "periodMonth",
+        "discountPct"
+      ],
+      "templateHeaders": [
+        "Customer Code",
+        "Fiscal Year",
+        "Period Month",
+        "Discount Pct"
+      ],
+      "staticTemplatePath": "backend/static-templates/customer-monthly-discounts_template.xlsx",
+      "aliases": [
+        "customerCode",
+        "customercode",
+        "customer_code"
+      ],
+      "enumValues": [],
+      "foreignKeys": [
+        {
+          "column": "Customer Code",
+          "model": "customer",
+          "lookupFields": [
+            "code"
+          ],
+          "assignField": "customerId"
+        }
+      ],
+      "dependencies": [
+        "companies",
+        "customers"
+      ],
+      "mismatches": [],
+      "relevantFiles": [
+        "backend/src/customer-monthly-discounts/dto/create-customer-monthly-discount.dto.ts",
+        "backend/src/imports/import-definitions.ts",
+        "backend/static-templates/customer-monthly-discounts_template.xlsx",
+        "backend/prisma/schema.prisma"
+      ]
+    },
+    {
+      "route": "/sector-monthly-discounts",
+      "createUiFile": "frontend/src/app/(dashboard)/sector-monthly-discounts/page.tsx",
+      "createFields": [
+        "sectorCode",
+        "fiscalYear",
+        "periodMonth",
+        "discountPct"
+      ],
+      "frontendPayload": [
+        "sectorCode",
+        "fiscalYear",
+        "periodMonth",
+        "discountPct"
+      ],
+      "createDtoFile": "backend/src/sector-monthly-discounts/dto/create-sector-monthly-discount.dto.ts",
+      "createDtoFields": [
+        "sectorId",
+        "fiscalYear",
+        "periodMonth",
+        "discountPct"
+      ],
+      "updateDtoFile": "backend/src/sector-monthly-discounts/dto/update-sector-monthly-discount.dto.ts",
+      "updateDtoFields": [
+        "sectorId",
+        "fiscalYear",
+        "periodMonth",
+        "discountPct"
+      ],
+      "prismaModelFields": [
+        "id",
+        "companyId",
+        "sectorId",
+        "fiscalYear",
+        "periodMonth",
+        "discountPct",
+        "createdAt",
+        "updatedAt"
+      ],
+      "importFields": [
+        "sectorCode",
+        "fiscalYear",
+        "periodMonth",
+        "discountPct"
+      ],
+      "templateHeaders": [
+        "Sector Code",
+        "Fiscal Year",
+        "Period Month",
+        "Discount Pct"
+      ],
+      "staticTemplatePath": "backend/static-templates/sector-monthly-discounts_template.xlsx",
+      "aliases": [
+        "sectorCode",
+        "sectorcode",
+        "sector_code"
+      ],
+      "enumValues": [],
+      "foreignKeys": [
+        {
+          "column": "Sector Code",
+          "model": "customerSector",
+          "lookupFields": [
+            "code"
+          ],
+          "assignField": "sectorId"
+        }
+      ],
+      "dependencies": [
+        "companies",
+        "customer-sectors"
+      ],
+      "mismatches": [],
+      "relevantFiles": [
+        "backend/src/sector-monthly-discounts/dto/create-sector-monthly-discount.dto.ts",
+        "backend/src/imports/import-definitions.ts",
+        "backend/static-templates/sector-monthly-discounts_template.xlsx",
+        "backend/prisma/schema.prisma"
+      ]
+    },
+    {
+      "route": "/suppliers",
+      "createUiFile": "frontend/src/app/(dashboard)/suppliers/page.tsx",
+      "createFields": [
+        "name",
+        "phone",
+        "email",
+        "address",
+        "taxNumber"
+      ],
+      "frontendPayload": [
+        "name",
+        "phone",
+        "email",
+        "address",
+        "taxNumber"
+      ],
+      "createDtoFile": "backend/src/suppliers/dto/create-supplier.dto.ts",
+      "createDtoFields": [
+        "name",
+        "phone",
+        "email",
+        "address",
+        "taxNumber"
+      ],
+      "updateDtoFile": "backend/src/suppliers/dto/update-supplier.dto.ts",
+      "updateDtoFields": [
+        "name",
+        "phone",
+        "email",
+        "address",
+        "taxNumber"
+      ],
+      "prismaModelFields": [
+        "id",
+        "companyId",
+        "name",
+        "phone",
+        "email",
+        "address",
+        "taxNumber",
+        "createdAt",
+        "updatedAt",
+        "deletedAt"
+      ],
+      "importFields": [
+        "name",
+        "phone",
+        "email"
+      ],
+      "templateHeaders": [
+        "Supplier Name",
+        "Phone",
+        "Email"
+      ],
+      "staticTemplatePath": "backend/static-templates/suppliers_template.xlsx",
+      "aliases": [
+        "name",
+        "suppliername",
+        "supplier_name"
+      ],
+      "enumValues": [],
+      "foreignKeys": [],
+      "dependencies": [
+        "companies"
+      ],
+      "mismatches": [
+        {
+          "type": "TEMPLATE_MISSING_FIELDS",
+          "detail": "Template headers missing: Address, Tax Number",
+          "severity": "HIGH"
+        }
+      ],
+      "relevantFiles": [
+        "backend/src/suppliers/dto/create-supplier.dto.ts",
+        "backend/src/imports/import-definitions.ts",
+        "backend/static-templates/suppliers_template.xlsx",
+        "backend/prisma/schema.prisma"
+      ]
+    },
+    {
+      "route": "/materials",
+      "createUiFile": "frontend/src/app/(dashboard)/materials/page.tsx",
+      "createFields": [
+        "code",
+        "name",
+        "materialType",
+        "unitSymbol",
+        "purchasePrice",
+        "supplierName",
+        "safetyStockQty",
+        "isActive"
+      ],
+      "frontendPayload": [
+        "code",
+        "name",
+        "materialType",
+        "unitSymbol",
+        "purchasePrice",
+        "supplierName",
+        "safetyStockQty",
+        "isActive"
+      ],
+      "createDtoFile": "backend/src/materials/dto/create-material.dto.ts",
+      "createDtoFields": [
+        "code",
+        "name",
+        "materialType",
+        "unitId",
+        "purchasePrice",
+        "supplierId",
+        "safetyStockQty",
+        "isActive"
+      ],
+      "updateDtoFile": "backend/src/materials/dto/update-material.dto.ts",
+      "updateDtoFields": [
+        "code",
+        "name",
+        "materialType",
+        "unitId",
+        "purchasePrice",
+        "supplierId",
+        "safetyStockQty",
+        "isActive"
+      ],
+      "prismaModelFields": [
+        "id",
+        "companyId",
+        "unitId",
+        "supplierId",
+        "code",
+        "name",
+        "materialType",
+        "purchasePrice",
+        "safetyStockQty",
+        "isActive",
+        "createdAt",
+        "updatedAt",
+        "deletedAt"
+      ],
+      "importFields": [
+        "code",
+        "name",
+        "materialType",
+        "unitSymbol",
+        "purchasePrice",
+        "supplierName",
+        "safetyStockQty",
+        "isActive"
+      ],
+      "templateHeaders": [
+        "Material Code",
+        "Material Name",
+        "Material Type",
+        "Unit Symbol",
+        "Purchase Price",
+        "Supplier Name",
+        "Safety Stock Qty",
+        "Is Active"
+      ],
+      "staticTemplatePath": "backend/static-templates/materials_template.xlsx",
+      "aliases": [
+        "code",
+        "materialcode",
+        "material_code"
+      ],
+      "enumValues": [
+        {
+          "field": "materialType",
+          "values": [
+            "raw",
+            "packaging",
+            "semi_finished",
+            "consumable"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "Unit Symbol",
+          "model": "unit",
+          "lookupFields": [
+            "symbol"
+          ],
+          "assignField": "unitId"
+        },
+        {
+          "column": "Supplier Name",
+          "model": "supplier",
+          "lookupFields": [
+            "name"
+          ],
+          "assignField": "supplierId"
+        }
+      ],
+      "dependencies": [
+        "companies",
+        "units",
+        "suppliers"
+      ],
+      "mismatches": [],
+      "relevantFiles": [
+        "backend/src/materials/dto/create-material.dto.ts",
+        "backend/src/imports/import-definitions.ts",
+        "backend/static-templates/materials_template.xlsx",
+        "backend/prisma/schema.prisma"
+      ]
+    },
+    {
+      "route": "/products",
+      "createUiFile": "frontend/src/app/(dashboard)/products/page.tsx",
+      "createFields": [
+        "sku",
+        "name",
+        "productType",
+        "categoryName",
+        "unitSymbol",
+        "standardCost",
+        "sellingPrice",
+        "isActive"
+      ],
+      "frontendPayload": [
+        "sku",
+        "name",
+        "productType",
+        "categoryName",
+        "unitSymbol",
+        "standardCost",
+        "sellingPrice",
+        "isActive"
+      ],
+      "createDtoFile": "backend/src/products/dto/create-product.dto.ts",
+      "createDtoFields": [
+        "sku",
+        "name",
+        "productType",
+        "categoryId",
+        "unitId",
+        "standardCost",
+        "sellingPrice",
+        "isActive"
+      ],
+      "updateDtoFile": "backend/src/products/dto/update-product.dto.ts",
+      "updateDtoFields": [
+        "sku",
+        "name",
+        "productType",
+        "categoryId",
+        "unitId",
+        "standardCost",
+        "sellingPrice",
+        "isActive"
+      ],
+      "prismaModelFields": [
+        "id",
+        "companyId",
+        "categoryId",
+        "unitId",
+        "sku",
+        "name",
+        "productType",
+        "standardCost",
+        "sellingPrice",
+        "isActive",
+        "createdAt",
+        "updatedAt",
+        "deletedAt"
+      ],
+      "importFields": [
+        "sku",
+        "name",
+        "productType",
+        "categoryName",
+        "unitSymbol",
+        "standardCost",
+        "sellingPrice",
+        "isActive"
+      ],
+      "templateHeaders": [
+        "SKU",
+        "Product Name",
+        "Product Type",
+        "Category Name",
+        "Unit Symbol",
+        "Standard Cost",
+        "Selling Price",
+        "Is Active"
+      ],
+      "staticTemplatePath": "backend/static-templates/products_template.xlsx",
+      "aliases": [
+        "sku",
+        "productsku",
+        "product_sku",
+        "productCode"
+      ],
+      "enumValues": [
+        {
+          "field": "productType",
+          "values": [
+            "finished_good",
+            "semi_finished",
+            "raw_material",
+            "trading"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "Category Name",
+          "model": "productCategory",
+          "lookupFields": [
+            "name"
+          ],
+          "assignField": "categoryId"
+        },
+        {
+          "column": "Unit Symbol",
+          "model": "unit",
+          "lookupFields": [
+            "symbol"
+          ],
+          "assignField": "unitId"
+        }
+      ],
+      "dependencies": [
+        "companies",
+        "product-categories",
+        "units"
+      ],
+      "mismatches": [],
+      "relevantFiles": [
+        "backend/src/products/dto/create-product.dto.ts",
+        "backend/src/imports/import-definitions.ts",
+        "backend/static-templates/products_template.xlsx",
+        "backend/prisma/schema.prisma"
+      ]
+    },
+    {
+      "route": "/bom-recipes",
+      "createUiFile": "frontend/src/app/(dashboard)/bom-recipes/page.tsx",
+      "createFields": [
+        "productSku",
+        "version",
+        "outputQty",
+        "wastage",
+        "laborCost",
+        "overheadCost",
+        "materialCode",
+        "qtyPerOutput",
+        "lineWastage"
+      ],
+      "frontendPayload": [
+        "productSku",
+        "version",
+        "outputQty",
+        "wastage",
+        "laborCost",
+        "overheadCost",
+        "materialCode",
+        "qtyPerOutput",
+        "lineWastage"
+      ],
+      "createDtoFile": "backend/src/bom-recipes/dto/create-bom-recipe.dto.ts",
+      "createDtoFields": [
+        "productId",
+        "version",
+        "outputQty",
+        "wastage",
+        "laborCost",
+        "overheadCost",
+        "materialId",
+        "qtyPerOutput",
+        "lineWastage"
+      ],
+      "updateDtoFile": "backend/src/bom-recipes/dto/update-bom-recipe.dto.ts",
+      "updateDtoFields": [
+        "productId",
+        "version",
+        "outputQty",
+        "wastage",
+        "laborCost",
+        "overheadCost",
+        "materialId",
+        "qtyPerOutput",
+        "lineWastage"
+      ],
+      "prismaModelFields": [
+        "id",
+        "companyId",
+        "productId",
+        "materialId",
+        "version",
+        "outputQty",
+        "wastage",
+        "laborCost",
+        "overheadCost",
+        "qtyPerOutput",
+        "lineWastage",
+        "createdAt",
+        "updatedAt"
+      ],
+      "importFields": [
+        "productSku",
+        "version",
+        "outputQty",
+        "wastage",
+        "laborCost",
+        "overheadCost",
+        "materialCode",
+        "qtyPerOutput",
+        "lineWastage"
+      ],
+      "templateHeaders": [
+        "Product SKU",
+        "Version",
+        "Output Qty",
+        "Wastage %",
+        "Labor Cost",
+        "Overhead Cost",
+        "Material Code",
+        "Qty Per Output",
+        "BOM Line Wastage %"
+      ],
+      "staticTemplatePath": "backend/static-templates/bom-recipes_template.xlsx",
+      "aliases": [
+        "productSku",
+        "productsku",
+        "product_sku"
+      ],
+      "enumValues": [],
+      "foreignKeys": [
+        {
+          "column": "Product SKU",
+          "model": "product",
+          "lookupFields": [
+            "sku",
+            "name"
+          ],
+          "assignField": "productId"
+        },
+        {
+          "column": "Material Code",
+          "model": "material",
+          "lookupFields": [
+            "code",
+            "name"
+          ],
+          "assignField": "materialId"
+        }
+      ],
+      "dependencies": [
+        "companies",
+        "products",
+        "materials"
+      ],
+      "mismatches": [],
+      "relevantFiles": [
+        "backend/src/bom-recipes/dto/create-bom-recipe.dto.ts",
+        "backend/src/imports/import-definitions.ts",
+        "backend/static-templates/bom-recipes_template.xlsx",
+        "backend/prisma/schema.prisma"
+      ]
+    },
+    {
+      "route": "/exchange-rates",
+      "createUiFile": "frontend/src/app/(dashboard)/exchange-rates/page.tsx",
+      "createFields": [
+        "fromCurrency",
+        "toCurrency",
+        "rate",
+        "rateDate",
+        "source"
+      ],
+      "frontendPayload": [
+        "fromCurrency",
+        "toCurrency",
+        "rate",
+        "rateDate",
+        "source"
+      ],
+      "createDtoFile": "backend/src/exchange-rates/dto/create-exchange-rate.dto.ts",
+      "createDtoFields": [
+        "fromCurrency",
+        "toCurrency",
+        "rate",
+        "rateDate",
+        "source"
+      ],
+      "updateDtoFile": "backend/src/exchange-rates/dto/update-exchange-rate.dto.ts",
+      "updateDtoFields": [
+        "fromCurrency",
+        "toCurrency",
+        "rate",
+        "rateDate",
+        "source"
+      ],
+      "prismaModelFields": [
+        "id",
+        "companyId",
+        "fromCurrency",
+        "toCurrency",
+        "rate",
+        "rateDate",
+        "source",
+        "createdAt",
+        "updatedAt"
+      ],
+      "importFields": [
+        "fromCurrency",
+        "toCurrency",
+        "rate",
+        "rateDate",
+        "source"
+      ],
+      "templateHeaders": [
+        "From Currency",
+        "To Currency",
+        "Rate",
+        "Rate Date",
+        "Source"
+      ],
+      "staticTemplatePath": "backend/static-templates/exchange-rates_template.xlsx",
+      "aliases": [
+        "fromCurrency",
+        "fromcurrency",
+        "from_currency"
+      ],
+      "enumValues": [
+        {
+          "field": "fromCurrency",
+          "values": [
+            "USD",
+            "EUR",
+            "EGP",
+            "SAR",
+            "AED",
+            "GBP"
+          ]
+        },
+        {
+          "field": "toCurrency",
+          "values": [
+            "USD",
+            "EUR",
+            "EGP",
+            "SAR",
+            "AED",
+            "GBP"
+          ]
+        }
+      ],
+      "foreignKeys": [],
+      "dependencies": [
+        "companies"
+      ],
+      "mismatches": [],
+      "relevantFiles": [
+        "backend/src/exchange-rates/dto/create-exchange-rate.dto.ts",
+        "backend/src/imports/import-definitions.ts",
+        "backend/static-templates/exchange-rates_template.xlsx",
+        "backend/prisma/schema.prisma"
+      ]
+    },
+    {
+      "route": "/kpi-targets",
+      "createUiFile": "frontend/src/app/(dashboard)/kpi-targets/page.tsx",
+      "createFields": [
+        "name",
+        "category",
+        "fiscalYear",
+        "periodMonth",
+        "targetValue",
+        "unit",
+        "siteName"
+      ],
+      "frontendPayload": [
+        "name",
+        "category",
+        "fiscalYear",
+        "periodMonth",
+        "targetValue",
+        "unit",
+        "siteName"
+      ],
+      "createDtoFile": "backend/src/kpi-targets/dto/create-kpi-target.dto.ts",
+      "createDtoFields": [
+        "name",
+        "category",
+        "fiscalYear",
+        "periodMonth",
+        "targetValue",
+        "unit",
+        "siteId"
+      ],
+      "updateDtoFile": "backend/src/kpi-targets/dto/update-kpi-target.dto.ts",
+      "updateDtoFields": [
+        "name",
+        "category",
+        "fiscalYear",
+        "periodMonth",
+        "targetValue",
+        "unit",
+        "siteId"
+      ],
+      "prismaModelFields": [
+        "id",
+        "companyId",
+        "siteId",
+        "name",
+        "category",
+        "fiscalYear",
+        "periodMonth",
+        "targetValue",
+        "unit",
+        "createdAt",
+        "updatedAt"
+      ],
+      "importFields": [
+        "name",
+        "category",
+        "fiscalYear",
+        "periodMonth",
+        "targetValue",
+        "unit",
+        "siteName"
+      ],
+      "templateHeaders": [
+        "KPI Name",
+        "KPI Category",
+        "Fiscal Year",
+        "Period Month",
+        "Target Value",
+        "Unit",
+        "Site Name"
+      ],
+      "staticTemplatePath": "backend/static-templates/kpi-targets_template.xlsx",
+      "aliases": [
+        "name",
+        "kpiname",
+        "kpi_name"
+      ],
+      "enumValues": [
+        {
+          "field": "unit",
+          "values": [
+            "percentage",
+            "amount",
+            "count",
+            "days",
+            "hours"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "Site Name",
+          "model": "site",
+          "lookupFields": [
+            "name"
+          ],
+          "assignField": "siteId"
+        }
+      ],
+      "dependencies": [
+        "companies",
+        "sites"
+      ],
+      "mismatches": [],
+      "relevantFiles": [
+        "backend/src/kpi-targets/dto/create-kpi-target.dto.ts",
+        "backend/src/imports/import-definitions.ts",
+        "backend/static-templates/kpi-targets_template.xlsx",
+        "backend/prisma/schema.prisma"
+      ]
+    },
+    {
+      "route": "/raw-material-prices",
+      "createUiFile": "frontend/src/app/(dashboard)/raw-material-prices/page.tsx",
+      "createFields": [
+        "materialCode",
+        "price",
+        "effectiveDate",
+        "source"
+      ],
+      "frontendPayload": [
+        "materialCode",
+        "price",
+        "effectiveDate",
+        "source"
+      ],
+      "createDtoFile": "backend/src/raw-material-prices/dto/create-raw-material-price.dto.ts",
+      "createDtoFields": [
+        "materialId",
+        "price",
+        "effectiveDate",
+        "source"
+      ],
+      "updateDtoFile": "backend/src/raw-material-prices/dto/update-raw-material-price.dto.ts",
+      "updateDtoFields": [
+        "materialId",
+        "price",
+        "effectiveDate",
+        "source"
+      ],
+      "prismaModelFields": [
+        "id",
+        "companyId",
+        "materialId",
+        "price",
+        "effectiveDate",
+        "source",
+        "createdAt",
+        "updatedAt"
+      ],
+      "importFields": [
+        "materialCode",
+        "price",
+        "effectiveDate",
+        "source"
+      ],
+      "templateHeaders": [
+        "Material Code",
+        "Price",
+        "Effective Date",
+        "Source"
+      ],
+      "staticTemplatePath": "backend/static-templates/raw-material-prices_template.xlsx",
+      "aliases": [
+        "materialCode",
+        "materialcode",
+        "material_code"
+      ],
+      "enumValues": [],
+      "foreignKeys": [
+        {
+          "column": "Material Code",
+          "model": "material",
+          "lookupFields": [
+            "code",
+            "name"
+          ],
+          "assignField": "materialId"
+        }
+      ],
+      "dependencies": [
+        "companies",
+        "materials"
+      ],
+      "mismatches": [],
+      "relevantFiles": [
+        "backend/src/raw-material-prices/dto/create-raw-material-price.dto.ts",
+        "backend/src/imports/import-definitions.ts",
+        "backend/static-templates/raw-material-prices_template.xlsx",
+        "backend/prisma/schema.prisma"
+      ]
+    },
+    {
+      "route": "/production-plans",
+      "createUiFile": "frontend/src/app/(dashboard)/production-plans/page.tsx",
+      "createFields": [
+        "productSku",
+        "siteName",
+        "fiscalYear",
+        "periodMonth",
+        "plannedQty",
+        "actualQty",
+        "estimatedCost",
+        "actualCost",
+        "planSource"
+      ],
+      "frontendPayload": [
+        "productSku",
+        "siteName",
+        "fiscalYear",
+        "periodMonth",
+        "plannedQty",
+        "actualQty",
+        "estimatedCost",
+        "actualCost",
+        "planSource"
+      ],
+      "createDtoFile": "backend/src/production-plans/dto/create-production-plan.dto.ts",
+      "createDtoFields": [
+        "productId",
+        "siteId",
+        "fiscalYear",
+        "periodMonth",
+        "plannedQty",
+        "actualQty",
+        "estimatedCost",
+        "actualCost",
+        "planSource"
+      ],
+      "updateDtoFile": "backend/src/production-plans/dto/update-production-plan.dto.ts",
+      "updateDtoFields": [
+        "productId",
+        "siteId",
+        "fiscalYear",
+        "periodMonth",
+        "plannedQty",
+        "actualQty",
+        "estimatedCost",
+        "actualCost",
+        "planSource"
+      ],
+      "prismaModelFields": [
+        "id",
+        "companyId",
+        "productId",
+        "siteId",
+        "fiscalYear",
+        "periodMonth",
+        "plannedQty",
+        "actualQty",
+        "estimatedCost",
+        "actualCost",
+        "planSource",
+        "createdAt",
+        "updatedAt"
+      ],
+      "importFields": [
+        "productSku",
+        "siteName",
+        "fiscalYear",
+        "periodMonth",
+        "plannedQty",
+        "actualQty",
+        "estimatedCost",
+        "actualCost",
+        "planSource"
+      ],
+      "templateHeaders": [
+        "Product SKU",
+        "Site Name",
+        "Fiscal Year",
+        "Period Month",
+        "Planned Qty",
+        "Actual Qty",
+        "Estimated Cost",
+        "Actual Cost",
+        "Plan Source"
+      ],
+      "staticTemplatePath": "backend/static-templates/production-plans_template.xlsx",
+      "aliases": [
+        "productSku",
+        "productsku",
+        "product_sku"
+      ],
+      "enumValues": [
+        {
+          "field": "planSource",
+          "values": [
+            "manual",
+            "forecast",
+            "sales_order",
+            "reorder"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "Product SKU",
+          "model": "product",
+          "lookupFields": [
+            "sku",
+            "name"
+          ],
+          "assignField": "productId"
+        },
+        {
+          "column": "Site Name",
+          "model": "site",
+          "lookupFields": [
+            "name"
+          ],
+          "assignField": "siteId"
+        }
+      ],
+      "dependencies": [
+        "companies",
+        "products",
+        "sites"
+      ],
+      "mismatches": [],
+      "relevantFiles": [
+        "backend/src/production-plans/dto/create-production-plan.dto.ts",
+        "backend/src/imports/import-definitions.ts",
+        "backend/static-templates/production-plans_template.xlsx",
+        "backend/prisma/schema.prisma"
+      ]
+    },
+    {
+      "route": "/production-allocations",
+      "createUiFile": "frontend/src/app/(dashboard)/production-allocations/page.tsx",
+      "createFields": [
+        "siteName",
+        "period",
+        "allocatedAmount",
+        "costCategory",
+        "allocationMethod",
+        "productSku",
+        "description"
+      ],
+      "frontendPayload": [
+        "siteName",
+        "period",
+        "allocatedAmount",
+        "costCategory",
+        "allocationMethod",
+        "productSku",
+        "description"
+      ],
+      "createDtoFile": "backend/src/production-allocations/dto/create-production-allocation.dto.ts",
+      "createDtoFields": [
+        "siteId",
+        "period",
+        "allocatedAmount",
+        "costCategory",
+        "allocationMethod",
+        "productId",
+        "description"
+      ],
+      "updateDtoFile": "backend/src/production-allocations/dto/update-production-allocation.dto.ts",
+      "updateDtoFields": [
+        "siteId",
+        "period",
+        "allocatedAmount",
+        "costCategory",
+        "allocationMethod",
+        "productId",
+        "description"
+      ],
+      "prismaModelFields": [
+        "id",
+        "companyId",
+        "siteId",
+        "productId",
+        "period",
+        "allocatedAmount",
+        "costCategory",
+        "allocationMethod",
+        "description",
+        "createdAt",
+        "updatedAt"
+      ],
+      "importFields": [
+        "siteName",
+        "period",
+        "allocatedAmount",
+        "costCategory",
+        "allocationMethod",
+        "productSku",
+        "description"
+      ],
+      "templateHeaders": [
+        "Site Name",
+        "Period",
+        "Allocated Amount",
+        "Cost Category",
+        "Allocation Method",
+        "Product SKU",
+        "Description"
+      ],
+      "staticTemplatePath": "backend/static-templates/production-allocations_template.xlsx",
+      "aliases": [
+        "siteName",
+        "sitename",
+        "site_name"
+      ],
+      "enumValues": [
+        {
+          "field": "costCategory",
+          "values": [
+            "labor",
+            "variable_oh",
+            "fixed_oh",
+            "depreciation"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "Site Name",
+          "model": "site",
+          "lookupFields": [
+            "name"
+          ],
+          "assignField": "siteId"
+        },
+        {
+          "column": "Product SKU",
+          "model": "product",
+          "lookupFields": [
+            "sku",
+            "name"
+          ],
+          "assignField": "productId"
+        }
+      ],
+      "dependencies": [
+        "companies",
+        "sites",
+        "products"
+      ],
+      "mismatches": [],
+      "relevantFiles": [
+        "backend/src/production-allocations/dto/create-production-allocation.dto.ts",
+        "backend/src/imports/import-definitions.ts",
+        "backend/static-templates/production-allocations_template.xlsx",
+        "backend/prisma/schema.prisma"
+      ]
+    },
+    {
+      "route": "/yield-waste",
+      "createUiFile": "frontend/src/app/(dashboard)/yield-waste/page.tsx",
+      "createFields": [
+        "productSku",
+        "wastage"
+      ],
+      "frontendPayload": [
+        "productSku",
+        "wastage"
+      ],
+      "createDtoFile": "backend/src/yield-waste/dto/create-yield-waste.dto.ts",
+      "createDtoFields": [
+        "productId",
+        "wastage"
+      ],
+      "updateDtoFile": "backend/src/yield-waste/dto/update-yield-waste.dto.ts",
+      "updateDtoFields": [
+        "productId",
+        "wastage"
+      ],
+      "prismaModelFields": [
+        "id",
+        "companyId",
+        "productId",
+        "wastage",
+        "createdAt",
+        "updatedAt"
+      ],
+      "importFields": [
+        "productSku",
+        "wastage"
+      ],
+      "templateHeaders": [
+        "Product SKU",
+        "Wastage %"
+      ],
+      "staticTemplatePath": "backend/static-templates/yield-waste_template.xlsx",
+      "aliases": [
+        "productSku",
+        "productsku",
+        "product_sku"
+      ],
+      "enumValues": [],
+      "foreignKeys": [
+        {
+          "column": "Product SKU",
+          "model": "product",
+          "lookupFields": [
+            "sku",
+            "name"
+          ],
+          "assignField": "productId"
+        }
+      ],
+      "dependencies": [
+        "companies",
+        "products"
+      ],
+      "mismatches": [],
+      "relevantFiles": [
+        "backend/src/yield-waste/dto/create-yield-waste.dto.ts",
+        "backend/src/imports/import-definitions.ts",
+        "backend/static-templates/yield-waste_template.xlsx",
+        "backend/prisma/schema.prisma"
+      ]
+    },
+    {
+      "route": "/budgets",
+      "createUiFile": "frontend/src/app/(dashboard)/budget-lines/page.tsx",
+      "createFields": [
+        "budgetCycleName",
+        "fiscalYear",
+        "accountCode",
+        "siteCode",
+        "costCenterCode",
+        "productSku",
+        "materialCode",
+        "customerCode",
+        "month",
+        "quantity",
+        "unitPrice",
+        "amount",
+        "notes"
+      ],
+      "frontendPayload": [
+        "budgetCycleName",
+        "fiscalYear",
+        "accountCode",
+        "siteCode",
+        "costCenterCode",
+        "productSku",
+        "materialCode",
+        "customerCode",
+        "month",
+        "quantity",
+        "unitPrice",
+        "amount",
+        "notes"
+      ],
+      "createDtoFile": "backend/src/budgets/dto/create-budget-line.dto.ts",
+      "createDtoFields": [
+        "budgetCycleName",
+        "fiscalYear",
+        "accountId",
+        "siteId",
+        "costCenterId",
+        "productId",
+        "materialId",
+        "customerId",
+        "month",
+        "quantity",
+        "unitPrice",
+        "amount",
+        "notes"
+      ],
+      "updateDtoFile": "backend/src/budgets/dto/update-budget-line.dto.ts",
+      "updateDtoFields": [
+        "budgetCycleName",
+        "fiscalYear",
+        "accountId",
+        "siteId",
+        "costCenterId",
+        "productId",
+        "materialId",
+        "customerId",
+        "month",
+        "quantity",
+        "unitPrice",
+        "amount",
+        "notes"
+      ],
+      "prismaModelFields": [
+        "id",
+        "companyId",
+        "accountId",
+        "siteId",
+        "costCenterId",
+        "productId",
+        "materialId",
+        "customerId",
+        "budgetCycleName",
+        "fiscalYear",
+        "month",
+        "quantity",
+        "unitPrice",
+        "amount",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ],
+      "importFields": [
+        "budgetCycleName",
+        "fiscalYear",
+        "accountCode",
+        "siteCode",
+        "costCenterCode",
+        "productSku",
+        "materialCode",
+        "customerCode",
+        "month",
+        "quantity",
+        "unitPrice",
+        "amount",
+        "notes"
+      ],
+      "templateHeaders": [
+        "Budget Cycle",
+        "Fiscal Year",
+        "Account",
+        "Site",
+        "Cost Center",
+        "Product",
+        "Material",
+        "Customer",
+        "Month",
+        "Quantity",
+        "Unit Price",
+        "Amount",
+        "Notes"
+      ],
+      "staticTemplatePath": "backend/static-templates/budget-lines_template.xlsx",
+      "aliases": [
+        "budgetCycleName",
+        "budgetcycle",
+        "budget_cycle"
+      ],
+      "enumValues": [],
+      "foreignKeys": [
+        {
+          "column": "Account",
+          "model": "account",
+          "lookupFields": [
+            "code",
+            "name"
+          ],
+          "assignField": "accountId"
+        },
+        {
+          "column": "Site",
+          "model": "site",
+          "lookupFields": [
+            "name"
+          ],
+          "assignField": "siteId"
+        },
+        {
+          "column": "Cost Center",
+          "model": "costCenter",
+          "lookupFields": [
+            "code",
+            "name"
+          ],
+          "assignField": "costCenterId"
+        },
+        {
+          "column": "Product",
+          "model": "product",
+          "lookupFields": [
+            "sku",
+            "name"
+          ],
+          "assignField": "productId"
+        },
+        {
+          "column": "Material",
+          "model": "material",
+          "lookupFields": [
+            "code",
+            "name"
+          ],
+          "assignField": "materialId"
+        },
+        {
+          "column": "Customer",
+          "model": "customer",
+          "lookupFields": [
+            "code",
+            "name"
+          ],
+          "assignField": "customerId"
+        }
+      ],
+      "dependencies": [
+        "companies",
+        "accounts",
+        "sites",
+        "cost-centers",
+        "products",
+        "materials",
+        "customers"
+      ],
+      "mismatches": [
+        {
+          "type": "AMOUNT_OPTIONAL_INCONSISTENCY",
+          "detail": "amount is optional in budget-lines but required in actual-lines and forecast-lines",
+          "severity": "MEDIUM"
+        }
+      ],
+      "relevantFiles": [
+        "backend/src/budgets/dto/create-budget-line.dto.ts",
+        "backend/src/imports/import-definitions.ts",
+        "backend/static-templates/budget-lines_template.xlsx",
+        "backend/prisma/schema.prisma"
+      ]
+    },
+    {
+      "route": "/forecasts",
+      "createUiFile": "frontend/src/app/(dashboard)/forecast-lines/page.tsx",
+      "createFields": [
+        "forecastCycleName",
+        "fiscalYear",
+        "accountCode",
+        "siteCode",
+        "costCenterCode",
+        "productSku",
+        "materialCode",
+        "customerCode",
+        "month",
+        "quantity",
+        "unitPrice",
+        "amount",
+        "driverType",
+        "notes"
+      ],
+      "frontendPayload": [
+        "forecastCycleName",
+        "fiscalYear",
+        "accountCode",
+        "siteCode",
+        "costCenterCode",
+        "productSku",
+        "materialCode",
+        "customerCode",
+        "month",
+        "quantity",
+        "unitPrice",
+        "amount",
+        "driverType",
+        "notes"
+      ],
+      "createDtoFile": "backend/src/forecasts/dto/create-forecast-line.dto.ts",
+      "createDtoFields": [
+        "forecastCycleName",
+        "fiscalYear",
+        "accountId",
+        "siteId",
+        "costCenterId",
+        "productId",
+        "materialId",
+        "customerId",
+        "month",
+        "quantity",
+        "unitPrice",
+        "amount",
+        "driverType",
+        "notes"
+      ],
+      "updateDtoFile": "backend/src/forecasts/dto/update-forecast-line.dto.ts",
+      "updateDtoFields": [
+        "forecastCycleName",
+        "fiscalYear",
+        "accountId",
+        "siteId",
+        "costCenterId",
+        "productId",
+        "materialId",
+        "customerId",
+        "month",
+        "quantity",
+        "unitPrice",
+        "amount",
+        "driverType",
+        "notes"
+      ],
+      "prismaModelFields": [
+        "id",
+        "companyId",
+        "accountId",
+        "siteId",
+        "costCenterId",
+        "productId",
+        "materialId",
+        "customerId",
+        "forecastCycleName",
+        "fiscalYear",
+        "month",
+        "quantity",
+        "unitPrice",
+        "amount",
+        "driverType",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ],
+      "importFields": [
+        "forecastCycleName",
+        "fiscalYear",
+        "accountCode",
+        "siteCode",
+        "costCenterCode",
+        "productSku",
+        "materialCode",
+        "customerCode",
+        "month",
+        "quantity",
+        "unitPrice",
+        "amount",
+        "driverType",
+        "notes"
+      ],
+      "templateHeaders": [
+        "Forecast Cycle",
+        "Fiscal Year",
+        "Account",
+        "Site",
+        "Cost Center",
+        "Product",
+        "Material",
+        "Customer",
+        "Month",
+        "Quantity",
+        "Unit Price",
+        "Amount",
+        "Driver Type",
+        "Notes"
+      ],
+      "staticTemplatePath": "backend/static-templates/forecast-lines_template.xlsx",
+      "aliases": [
+        "forecastCycleName",
+        "forecastcycle",
+        "forecast_cycle"
+      ],
+      "enumValues": [
+        {
+          "field": "driverType",
+          "values": [
+            "volume",
+            "price",
+            "mix",
+            "other"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "Account",
+          "model": "account",
+          "lookupFields": [
+            "code",
+            "name"
+          ],
+          "assignField": "accountId"
+        },
+        {
+          "column": "Site",
+          "model": "site",
+          "lookupFields": [
+            "name"
+          ],
+          "assignField": "siteId"
+        },
+        {
+          "column": "Cost Center",
+          "model": "costCenter",
+          "lookupFields": [
+            "code",
+            "name"
+          ],
+          "assignField": "costCenterId"
+        },
+        {
+          "column": "Product",
+          "model": "product",
+          "lookupFields": [
+            "sku",
+            "name"
+          ],
+          "assignField": "productId"
+        },
+        {
+          "column": "Material",
+          "model": "material",
+          "lookupFields": [
+            "code",
+            "name"
+          ],
+          "assignField": "materialId"
+        },
+        {
+          "column": "Customer",
+          "model": "customer",
+          "lookupFields": [
+            "code",
+            "name"
+          ],
+          "assignField": "customerId"
+        }
+      ],
+      "dependencies": [
+        "companies",
+        "accounts",
+        "sites",
+        "cost-centers",
+        "products",
+        "materials",
+        "customers"
+      ],
+      "mismatches": [],
+      "relevantFiles": [
+        "backend/src/forecasts/dto/create-forecast-line.dto.ts",
+        "backend/src/imports/import-definitions.ts",
+        "backend/static-templates/forecast-lines_template.xlsx",
+        "backend/prisma/schema.prisma"
+      ]
+    },
+    {
+      "route": "/actuals",
+      "createUiFile": "frontend/src/app/(dashboard)/actual-lines/page.tsx",
+      "createFields": [
+        "accountCode",
+        "siteCode",
+        "costCenterCode",
+        "productSku",
+        "materialCode",
+        "customerCode",
+        "transactionDate",
+        "quantity",
+        "unitPrice",
+        "amount",
+        "referenceNo"
+      ],
+      "frontendPayload": [
+        "accountCode",
+        "siteCode",
+        "costCenterCode",
+        "productSku",
+        "materialCode",
+        "customerCode",
+        "transactionDate",
+        "quantity",
+        "unitPrice",
+        "amount",
+        "referenceNo"
+      ],
+      "createDtoFile": "backend/src/actuals/dto/create-actual-line.dto.ts",
+      "createDtoFields": [
+        "accountId",
+        "siteId",
+        "costCenterId",
+        "productId",
+        "materialId",
+        "customerId",
+        "transactionDate",
+        "quantity",
+        "unitPrice",
+        "amount",
+        "referenceNo"
+      ],
+      "updateDtoFile": "backend/src/actuals/dto/update-actual-line.dto.ts",
+      "updateDtoFields": [
+        "accountId",
+        "siteId",
+        "costCenterId",
+        "productId",
+        "materialId",
+        "customerId",
+        "transactionDate",
+        "quantity",
+        "unitPrice",
+        "amount",
+        "referenceNo"
+      ],
+      "prismaModelFields": [
+        "id",
+        "companyId",
+        "accountId",
+        "siteId",
+        "costCenterId",
+        "productId",
+        "materialId",
+        "customerId",
+        "transactionDate",
+        "quantity",
+        "unitPrice",
+        "amount",
+        "referenceNo",
+        "createdAt",
+        "updatedAt"
+      ],
+      "importFields": [
+        "accountCode",
+        "siteCode",
+        "costCenterCode",
+        "productSku",
+        "materialCode",
+        "customerCode",
+        "transactionDate",
+        "quantity",
+        "unitPrice",
+        "amount",
+        "referenceNo"
+      ],
+      "templateHeaders": [
+        "Account",
+        "Site",
+        "Cost Center",
+        "Product",
+        "Material",
+        "Customer",
+        "Transaction Date",
+        "Quantity",
+        "Unit Price",
+        "Amount",
+        "Reference No"
+      ],
+      "staticTemplatePath": "backend/static-templates/actual-lines_template.xlsx",
+      "aliases": [
+        "accountCode",
+        "accountcode",
+        "account_code"
+      ],
+      "enumValues": [],
+      "foreignKeys": [
+        {
+          "column": "Account",
+          "model": "account",
+          "lookupFields": [
+            "code",
+            "name"
+          ],
+          "assignField": "accountId"
+        },
+        {
+          "column": "Site",
+          "model": "site",
+          "lookupFields": [
+            "name"
+          ],
+          "assignField": "siteId"
+        },
+        {
+          "column": "Cost Center",
+          "model": "costCenter",
+          "lookupFields": [
+            "code",
+            "name"
+          ],
+          "assignField": "costCenterId"
+        },
+        {
+          "column": "Product",
+          "model": "product",
+          "lookupFields": [
+            "sku",
+            "name"
+          ],
+          "assignField": "productId"
+        },
+        {
+          "column": "Material",
+          "model": "material",
+          "lookupFields": [
+            "code",
+            "name"
+          ],
+          "assignField": "materialId"
+        },
+        {
+          "column": "Customer",
+          "model": "customer",
+          "lookupFields": [
+            "code",
+            "name"
+          ],
+          "assignField": "customerId"
+        }
+      ],
+      "dependencies": [
+        "companies",
+        "accounts",
+        "sites",
+        "cost-centers",
+        "products",
+        "materials",
+        "customers"
+      ],
+      "mismatches": [],
+      "relevantFiles": [
+        "backend/src/actuals/dto/create-actual-line.dto.ts",
+        "backend/src/imports/import-definitions.ts",
+        "backend/static-templates/actual-lines_template.xlsx",
+        "backend/prisma/schema.prisma"
+      ]
+    },
+    {
+      "route": "/promotions",
+      "createUiFile": "frontend/src/app/(dashboard)/promotions/page.tsx",
+      "createFields": [
+        "name",
+        "description",
+        "productSku",
+        "customerCode",
+        "discountPct",
+        "discountAmt",
+        "startDate",
+        "endDate",
+        "budgetAmt",
+        "actualCost",
+        "incrementalRevenue",
+        "roi",
+        "isActive"
+      ],
+      "frontendPayload": [
+        "name",
+        "description",
+        "productSku",
+        "customerCode",
+        "discountPct",
+        "discountAmt",
+        "startDate",
+        "endDate",
+        "budgetAmt",
+        "actualCost",
+        "incrementalRevenue",
+        "roi",
+        "isActive"
+      ],
+      "createDtoFile": "backend/src/promotions/dto/create-promotion.dto.ts",
+      "createDtoFields": [
+        "name",
+        "description",
+        "productId",
+        "customerId",
+        "discountPct",
+        "discountAmt",
+        "startDate",
+        "endDate",
+        "budgetAmt",
+        "actualCost",
+        "incrementalRevenue",
+        "roi",
+        "isActive"
+      ],
+      "updateDtoFile": "backend/src/promotions/dto/update-promotion.dto.ts",
+      "updateDtoFields": [
+        "name",
+        "description",
+        "productId",
+        "customerId",
+        "discountPct",
+        "discountAmt",
+        "startDate",
+        "endDate",
+        "budgetAmt",
+        "actualCost",
+        "incrementalRevenue",
+        "roi",
+        "isActive"
+      ],
+      "prismaModelFields": [
+        "id",
+        "companyId",
+        "productId",
+        "customerId",
+        "name",
+        "description",
+        "discountPct",
+        "discountAmt",
+        "startDate",
+        "endDate",
+        "budgetAmt",
+        "actualCost",
+        "incrementalRevenue",
+        "roi",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ],
+      "importFields": [
+        "name",
+        "description",
+        "productSku",
+        "customerCode",
+        "discountPct",
+        "discountAmt",
+        "startDate",
+        "endDate",
+        "budgetAmt",
+        "actualCost",
+        "incrementalRevenue",
+        "roi",
+        "isActive"
+      ],
+      "templateHeaders": [
+        "Promotion Name",
+        "Description",
+        "Product SKU",
+        "Customer Code",
+        "Discount %",
+        "Discount Amount",
+        "Start Date",
+        "End Date",
+        "Budget Amount",
+        "Actual Cost",
+        "Incremental Revenue",
+        "ROI",
+        "Is Active"
+      ],
+      "staticTemplatePath": "backend/static-templates/promotions_template.xlsx",
+      "aliases": [
+        "name",
+        "promotionname",
+        "promotion_name"
+      ],
+      "enumValues": [
+        {
+          "field": "discountType",
+          "values": [
+            "percentage",
+            "fixed_amount"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "Product SKU",
+          "model": "product",
+          "lookupFields": [
+            "sku",
+            "name"
+          ],
+          "assignField": "productId"
+        },
+        {
+          "column": "Customer Code",
+          "model": "customer",
+          "lookupFields": [
+            "code",
+            "name"
+          ],
+          "assignField": "customerId"
+        }
+      ],
+      "dependencies": [
+        "companies",
+        "products",
+        "customers"
+      ],
+      "mismatches": [],
+      "relevantFiles": [
+        "backend/src/promotions/dto/create-promotion.dto.ts",
+        "backend/src/imports/import-definitions.ts",
+        "backend/static-templates/promotions_template.xlsx",
+        "backend/prisma/schema.prisma"
+      ]
+    },
+    {
+      "route": "/headcount-plans",
+      "createUiFile": "frontend/src/app/(dashboard)/headcount-plans/page.tsx",
+      "createFields": [
+        "budgetCycleName",
+        "siteName",
+        "costCenterCode",
+        "jobTitle",
+        "department",
+        "employmentType",
+        "periodMonth",
+        "headcount",
+        "basicSalary",
+        "allowances",
+        "socialInsurance",
+        "totalCost",
+        "notes"
+      ],
+      "frontendPayload": [
+        "budgetCycleName",
+        "siteName",
+        "costCenterCode",
+        "jobTitle",
+        "department",
+        "employmentType",
+        "periodMonth",
+        "headcount",
+        "basicSalary",
+        "allowances",
+        "socialInsurance",
+        "totalCost",
+        "notes"
+      ],
+      "createDtoFile": "backend/src/headcount-plans/dto/create-headcount-plan.dto.ts",
+      "createDtoFields": [
+        "budgetCycleName",
+        "siteId",
+        "costCenterId",
+        "jobTitle",
+        "department",
+        "employmentType",
+        "periodMonth",
+        "headcount",
+        "basicSalary",
+        "allowances",
+        "socialInsurance",
+        "totalCost",
+        "notes"
+      ],
+      "updateDtoFile": "backend/src/headcount-plans/dto/update-headcount-plan.dto.ts",
+      "updateDtoFields": [
+        "budgetCycleName",
+        "siteId",
+        "costCenterId",
+        "jobTitle",
+        "department",
+        "employmentType",
+        "periodMonth",
+        "headcount",
+        "basicSalary",
+        "allowances",
+        "socialInsurance",
+        "totalCost",
+        "notes"
+      ],
+      "prismaModelFields": [
+        "id",
+        "companyId",
+        "siteId",
+        "costCenterId",
+        "budgetCycleName",
+        "jobTitle",
+        "department",
+        "employmentType",
+        "periodMonth",
+        "headcount",
+        "basicSalary",
+        "allowances",
+        "socialInsurance",
+        "totalCost",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ],
+      "importFields": [
+        "budgetCycleName",
+        "siteName",
+        "costCenterCode",
+        "jobTitle",
+        "department",
+        "employmentType",
+        "periodMonth",
+        "headcount",
+        "basicSalary",
+        "allowances",
+        "socialInsurance",
+        "totalCost",
+        "notes"
+      ],
+      "templateHeaders": [
+        "Budget Cycle",
+        "Site Name",
+        "Cost Center",
+        "Job Title",
+        "Department",
+        "Employment Type",
+        "Period Month",
+        "Headcount",
+        "Basic Salary",
+        "Allowances",
+        "Social Insurance",
+        "Total Cost",
+        "Notes"
+      ],
+      "staticTemplatePath": "backend/static-templates/headcount-plans_template.xlsx",
+      "aliases": [
+        "jobTitle",
+        "jobtitle",
+        "job_title"
+      ],
+      "enumValues": [
+        {
+          "field": "employmentType",
+          "values": [
+            "permanent",
+            "contract",
+            "part_time",
+            "seasonal"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "Site Name",
+          "model": "site",
+          "lookupFields": [
+            "name"
+          ],
+          "assignField": "siteId"
+        },
+        {
+          "column": "Cost Center",
+          "model": "costCenter",
+          "lookupFields": [
+            "code",
+            "name"
+          ],
+          "assignField": "costCenterId"
+        }
+      ],
+      "dependencies": [
+        "companies",
+        "sites",
+        "cost-centers"
+      ],
+      "mismatches": [],
+      "relevantFiles": [
+        "backend/src/headcount-plans/dto/create-headcount-plan.dto.ts",
+        "backend/src/imports/import-definitions.ts",
+        "backend/static-templates/headcount-plans_template.xlsx",
+        "backend/prisma/schema.prisma"
+      ]
+    },
+    {
+      "route": "/notification-rules",
+      "createUiFile": "frontend/src/app/(dashboard)/notification-rules/page.tsx",
+      "createFields": [
+        "ruleName",
+        "triggerType",
+        "thresholdValue",
+        "accountCode",
+        "siteName",
+        "channel",
+        "isActive"
+      ],
+      "frontendPayload": [
+        "ruleName",
+        "triggerType",
+        "thresholdValue",
+        "accountCode",
+        "siteName",
+        "channel",
+        "isActive"
+      ],
+      "createDtoFile": "backend/src/notification-rules/dto/create-notification-rule.dto.ts",
+      "createDtoFields": [
+        "ruleName",
+        "triggerType",
+        "thresholdValue",
+        "accountId",
+        "siteId",
+        "channel",
+        "isActive"
+      ],
+      "updateDtoFile": "backend/src/notification-rules/dto/update-notification-rule.dto.ts",
+      "updateDtoFields": [
+        "ruleName",
+        "triggerType",
+        "thresholdValue",
+        "accountId",
+        "siteId",
+        "channel",
+        "isActive"
+      ],
+      "prismaModelFields": [
+        "id",
+        "companyId",
+        "accountId",
+        "siteId",
+        "ruleName",
+        "triggerType",
+        "thresholdValue",
+        "channel",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ],
+      "importFields": [
+        "ruleName",
+        "triggerType",
+        "thresholdValue",
+        "accountCode",
+        "siteName",
+        "channel",
+        "isActive"
+      ],
+      "templateHeaders": [
+        "Rule Name",
+        "Trigger Type",
+        "Threshold Value",
+        "Account Code",
+        "Site Name",
+        "Notification Channel",
+        "Is Active"
+      ],
+      "staticTemplatePath": "backend/static-templates/notification-rules_template.xlsx",
+      "aliases": [
+        "ruleName",
+        "rulename",
+        "rule_name"
+      ],
+      "enumValues": [
+        {
+          "field": "triggerType",
+          "values": [
+            "threshold_exceeded",
+            "budget_variance",
+            "period_close"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "Account Code",
+          "model": "account",
+          "lookupFields": [
+            "code"
+          ],
+          "assignField": "accountId"
+        },
+        {
+          "column": "Site Name",
+          "model": "site",
+          "lookupFields": [
+            "name"
+          ],
+          "assignField": "siteId"
+        }
+      ],
+      "dependencies": [
+        "companies",
+        "accounts",
+        "sites"
+      ],
+      "mismatches": [],
+      "relevantFiles": [
+        "backend/src/notification-rules/dto/create-notification-rule.dto.ts",
+        "backend/src/imports/import-definitions.ts",
+        "backend/static-templates/notification-rules_template.xlsx",
+        "backend/prisma/schema.prisma"
+      ]
+    },
+    {
+      "route": "/sales-plans",
+      "createUiFile": "frontend/src/app/(dashboard)/sales-plans/page.tsx",
+      "createFields": [
+        "productSku",
+        "siteName",
+        "fiscalYear",
+        "periodMonth",
+        "plannedQty",
+        "actualQty"
+      ],
+      "frontendPayload": [
+        "productSku",
+        "siteName",
+        "fiscalYear",
+        "periodMonth",
+        "plannedQty",
+        "actualQty"
+      ],
+      "createDtoFile": "backend/src/production-plans/dto/create-production-plan.dto.ts",
+      "createDtoFields": [
+        "productId",
+        "siteId",
+        "fiscalYear",
+        "periodMonth",
+        "plannedQty",
+        "actualQty"
+      ],
+      "updateDtoFile": "backend/src/production-plans/dto/update-production-plan.dto.ts",
+      "updateDtoFields": [
+        "productId",
+        "siteId",
+        "fiscalYear",
+        "periodMonth",
+        "plannedQty",
+        "actualQty"
+      ],
+      "prismaModelFields": [
+        "id",
+        "companyId",
+        "productId",
+        "siteId",
+        "fiscalYear",
+        "periodMonth",
+        "plannedQty",
+        "actualQty",
+        "createdAt",
+        "updatedAt"
+      ],
+      "importFields": [
+        "productSku",
+        "siteName",
+        "fiscalYear",
+        "periodMonth",
+        "plannedQty",
+        "actualQty"
+      ],
+      "templateHeaders": [
+        "Product SKU",
+        "Site Name",
+        "Fiscal Year",
+        "Period Month",
+        "Planned Sales Qty",
+        "Actual Sales Qty"
+      ],
+      "staticTemplatePath": "backend/static-templates/sales-plans_template.xlsx",
+      "aliases": [
+        "productSku",
+        "productsku",
+        "product_sku"
+      ],
+      "enumValues": [],
+      "foreignKeys": [
+        {
+          "column": "Product SKU",
+          "model": "product",
+          "lookupFields": [
+            "sku",
+            "name"
+          ],
+          "assignField": "productId"
+        },
+        {
+          "column": "Site Name",
+          "model": "site",
+          "lookupFields": [
+            "name"
+          ],
+          "assignField": "siteId"
+        }
+      ],
+      "dependencies": [
+        "companies",
+        "products",
+        "sites"
+      ],
+      "mismatches": [
+        {
+          "type": "CRITICAL_MODEL_MISMATCH",
+          "detail": "Sales plan import maps to productionPlan model instead of dedicated salesPlan model — shares production_plans table with no discriminator",
+          "severity": "CRITICAL"
+        }
+      ],
+      "relevantFiles": [
+        "backend/src/production-plans/dto/create-production-plan.dto.ts",
+        "backend/src/imports/import-definitions.ts",
+        "backend/static-templates/sales-plans_template.xlsx",
+        "backend/prisma/schema.prisma"
+      ]
+    }
+  ]
+}

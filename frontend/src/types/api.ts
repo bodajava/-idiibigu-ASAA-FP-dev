@@ -162,7 +162,6 @@ export type UpdateProductCategoryPayload = Partial<CreateProductCategoryPayload>
 // ---------------------------------------------------------------------------
 export interface Supplier {
   id: string;
-  code: string;
   name: string;
   email?: string;
   phone?: string;
@@ -173,7 +172,6 @@ export interface Supplier {
 }
 
 export interface CreateSupplierPayload {
-  code: string;
   name: string;
   email?: string;
   phone?: string;

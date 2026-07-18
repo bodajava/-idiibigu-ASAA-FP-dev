@@ -117,6 +117,24 @@ jobs:
           npm ci
           npm run dist:all
 
+      - name: Verify release artifacts and generate checksums
+        shell: pwsh
+        run: |
+          $launcher = Get-ChildItem "launcher/release/launcher/*.exe" -ErrorAction Stop
+          $admin = Get-ChildItem "launcher/release/admin/*.exe" -ErrorAction Stop
+          if ($launcher.Count -lt 1) { throw "Launcher installer was not generated." }
+          if ($admin.Count -lt 1) { throw "Admin installer was not generated." }
+
+          $artifacts = @($launcher) + @($admin)
+          $checksums = foreach ($artifact in $artifacts) {
+            $hash = (Get-FileHash $artifact.FullName -Algorithm SHA256).Hash.ToLower()
+            "$hash  $($artifact.Name)"
+          }
+          $checksums | Set-Content "SHA256SUMS.txt" -Encoding ascii
+
+          Write-Host "Verified release artifacts:"
+          $artifacts | ForEach-Object { Write-Host " - $($_.FullName) ($($_.Length) bytes)" }
+
       # ── Create GitHub Release ─────────────────────────────────────
 
       - name: Generate release notes
@@ -128,12 +146,15 @@ jobs:
 
           ### What's included
           - idiibi FPA Launcher (Windows x64 Electron Application)
+          - idiibi License Manager (Windows x64 Electron Application)
           - Embedded MariaDB database server
           - Embedded backend server (running inside Electron Node runtime)
 
           ### Installation
           1. Download `idiibi FPA Launcher Setup ${{ env.VERSION }}.exe` for the main app.
-          2. Follow the installation wizard and launch the application.
+          2. Download the License Manager installer only for authorized administrators.
+          3. Verify the downloaded file against `SHA256SUMS.txt`.
+          4. Follow the installation wizard and launch the application.
 
           ### System Requirements
           - Windows 10/11 (64-bit)
@@ -152,8 +173,11 @@ jobs:
           body: ${{ steps.release_notes.outputs.notes }}
           draft: false
           prerelease: false
+          fail_on_unmatched_files: true
           files: |
             launcher/release/launcher/*.exe
+            launcher/release/admin/*.exe
+            SHA256SUMS.txt
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
